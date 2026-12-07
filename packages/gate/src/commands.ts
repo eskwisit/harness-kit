@@ -1,0 +1,58 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { git, load, PROFILE_FILE, resolveBase, type Command } from '@cbx/harness';
+import { checkProse, defaultLexicon, dictionaryPath, extract, SOFTWARE_TERMS } from '@cbx/ste';
+import { gate } from './gate.ts';
+
+const gateCommand: Command = (args, ctx) => {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { ticket: { type: 'string' }, base: { type: 'string' }, 'no-commands': { type: 'boolean' }, json: { type: 'boolean' } },
+  });
+  const profile = load(ctx.root());
+  const ticketId = values.ticket ?? process.env['HK_TICKET'];
+  const ticket = ticketId ? readTicket(profile.root, ticketId) : null;
+  const role = ticket?.role ?? positionals[0] ?? 'all';
+  const base = ticket?.base ?? resolveBase(profile.root, values.base ?? profile.base);
+  const proof = gate(profile, { role, base, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'] });
+  if (values.json) ctx.out(JSON.stringify(proof));
+  else {
+    const failed = proof.steps.find((s) => !s.ok);
+    ctx.out(`gate ${role}: ${proof.ok ? 'pass' : `fail at ${failed?.name}`} (${proof.steps.map((s) => s.name).join(', ')})`);
+    if (failed?.out) ctx.out(failed.out);
+  }
+  return proof.ok ? 0 : 1;
+};
+
+function readTicket(root: string, id: string): { role: string; base: string; paths: string[] } {
+  const dir = git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+  return JSON.parse(readFileSync(join(dir, 'hk', 'tickets', `${id}.json`), 'utf8')) as { role: string; base: string; paths: string[] };
+}
+
+const steCommand: Command = async (args, ctx) => {
+  if (args[0] === 'import') {
+    if (!args[1]) return ctx.fail('give the path of the ASD-STE100 PDF');
+    const dict = await extract(resolve(args[1]));
+    const target = dictionaryPath();
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, JSON.stringify(dict));
+    ctx.out(`wrote ${target}: ${dict.approved.length} approved, ${Object.keys(dict.rejected).length} not approved`);
+    return 0;
+  }
+  const profile = existsSync(PROFILE_FILE) ? load(ctx.root()) : null;
+  const opts = { lexicon: defaultLexicon(), terms: new Set([...SOFTWARE_TERMS, ...(profile?.ste.terms ?? [])]) };
+  const inputs = args.length ? args.map((f) => [f, readFileSync(f, 'utf8')]) : [['-', readFileSync(0, 'utf8')]];
+  let issues = 0;
+  for (const [file, text] of inputs) {
+    for (const i of checkProse(text!, opts)) {
+      issues++;
+      ctx.out(`${file}:${i.line} ${i.message}`);
+    }
+  }
+  return issues ? 1 : 0;
+};
+
+/** The hk subcommands of the gate harness. */
+export const commands: Record<string, Command> = { gate: gateCommand, ste: steCommand };

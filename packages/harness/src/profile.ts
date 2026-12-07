@@ -35,7 +35,7 @@ export type Profile = {
 
 export const PROFILE_FILE = 'harness.json';
 
-export const DEFAULT_CHECKS = ['protected', 'bypass', 'comments', 'docs', 'limits', 'i18n', 'ste'];
+export const DEFAULT_CHECKS = ['protected', 'bypass', 'comments', 'docs', 'limits', 'i18n', 'notes', 'ste'];
 
 export const DEFAULT_LIMITS: Limits = { ts: 200, fn: 40, html: 80, scss: 120, spec: 300, md: 60 };
 
