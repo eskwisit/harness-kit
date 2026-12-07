@@ -1,0 +1,136 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export type Limits = {
+  ts: number;
+  fn: number;
+  html: number;
+  scss: number;
+  spec: number;
+  md: number;
+};
+
+export type Profile = {
+  name: string;
+  root: string;
+  workspace: 'nx' | 'angular-cli';
+  pm: 'pnpm' | 'npm';
+  prefix: string;
+  packs: string[];
+  designSystem: string[];
+  figma: string;
+  base: string;
+  commands: Record<string, string>;
+  commit: { types: string[]; scopes: string[] };
+  limits: Limits;
+  ste: { globs: string[]; terms: string[] };
+  i18n: { files: string; reference: string; singleRoot: boolean };
+  checks: string[];
+  exclude: string[];
+  ignore: Record<string, string[]>;
+  protected: string[];
+  catalogs: Record<string, string[]>;
+  models: Record<string, string>;
+};
+
+export const PROFILE_FILE = 'harness.json';
+
+export const DEFAULT_CHECKS = ['protected', 'bypass', 'comments', 'docs', 'limits', 'i18n', 'ste'];
+
+export const DEFAULT_LIMITS: Limits = { ts: 200, fn: 40, html: 80, scss: 120, spec: 300, md: 60 };
+
+export const COMMIT_TYPES = ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'test'];
+
+export const DEFAULT_PROTECTED = [
+  'harness.json',
+  'AGENTS.md',
+  'CLAUDE.md',
+  '.claude/**',
+  '.pi/**',
+  'eslint.config.*',
+  '**/eslint.config.*',
+  '.stylelintrc*',
+  '.commitlintrc*',
+  '.prettierrc*',
+  'tsconfig*.json',
+  '.husky/**',
+  'lefthook.yml',
+];
+
+const readJson = (file: string): Record<string, unknown> | null =>
+  existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>) : null;
+
+export function detect(root: string): Profile {
+  const pkg = readJson(join(root, 'package.json')) ?? {};
+  const nx = existsSync(join(root, 'nx.json'));
+  const pm = existsSync(join(root, 'pnpm-lock.yaml')) ? 'pnpm' : 'npm';
+  const run = pm === 'pnpm' ? 'pnpm' : 'npx';
+  return {
+    name: String(pkg['name'] ?? 'repo'),
+    root,
+    workspace: nx ? 'nx' : 'angular-cli',
+    pm,
+    prefix: detectPrefix(root),
+    packs: nx ? ['angular', 'nx'] : ['angular'],
+    designSystem: [],
+    figma: '',
+    base: 'origin/main',
+    commands: nx ? nxCommands(run) : cliCommands(run),
+    commit: { types: COMMIT_TYPES, scopes: detectScopes(root) },
+    limits: DEFAULT_LIMITS,
+    ste: { globs: ['**/*.md'], terms: [] },
+    i18n: { files: '**/i18n/*.{ts,json}', reference: 'en', singleRoot: false },
+    checks: DEFAULT_CHECKS,
+    exclude: [],
+    ignore: {},
+    protected: DEFAULT_PROTECTED,
+    catalogs: {},
+    models: {},
+  };
+}
+
+function nxCommands(run: string): Record<string, string> {
+  const affected = (t: string) => `${run} nx affected -t ${t} --base={base}`;
+  return { lint: affected('lint'), test: affected('test'), build: affected('build') };
+}
+
+function cliCommands(run: string): Record<string, string> {
+  return {
+    lint: `${run} ng lint`,
+    test: `${run} ng test --watch=false --browsers=ChromeHeadless`,
+    build: `${run} ng build`,
+  };
+}
+
+function detectPrefix(root: string): string {
+  const angular = readJson(join(root, 'angular.json'));
+  const projects = Object.values((angular?.['projects'] ?? {}) as Record<string, { prefix?: string }>);
+  return projects.find((p) => p.prefix)?.prefix ?? 'app';
+}
+
+function detectScopes(root: string): string[] {
+  const rc = readJson(join(root, '.commitlintrc')) ?? readJson(join(root, '.commitlintrc.json'));
+  const rule = (rc?.['rules'] as Record<string, unknown[]> | undefined)?.['scope-enum'];
+  return Array.isArray(rule?.[2]) ? (rule[2] as string[]) : [];
+}
+
+export function load(root: string): Profile {
+  const file = readJson(join(root, PROFILE_FILE));
+  if (!file) throw new Error(`${PROFILE_FILE} missing in ${root}. Run: hk init`);
+  const base = detect(root);
+  return {
+    ...base,
+    ...file,
+    root,
+    commit: { ...base.commit, ...(file['commit'] as object) },
+    limits: { ...base.limits, ...(file['limits'] as object) },
+    ste: { ...base.ste, ...(file['ste'] as object) },
+    i18n: { ...base.i18n, ...(file['i18n'] as object) },
+    commands: (file['commands'] as Record<string, string> | undefined) ?? base.commands,
+  } as Profile;
+}
+
+export function serialize(p: Profile): string {
+  const { root: _root, ...rest } = p;
+  return `${JSON.stringify(rest, null, 2)}\n`;
+}
