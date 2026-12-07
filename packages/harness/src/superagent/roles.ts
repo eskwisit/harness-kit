@@ -22,6 +22,7 @@ export const ROLES: Role[] = [
   { id: 'state', does: 'signal stores, store features, rxjs flows', write: STATE, tier: 'mid', commands: ['lint', 'test'], lines: ['Update or add the store spec.'] },
   { id: 'data-access', does: 'API classes, DTOs, mappers', write: DATA, tier: 'mid', commands: ['lint', 'test'], lines: ['Assert the exact request in the spec.'] },
   { id: 'charts', does: 'chart components and chart data', write: ['**/charts/**', '**/*chart*'], tier: 'mid', commands: ['lint', 'test'], lines: ['Give each chart a text alternative.'] },
+  { id: 'util', does: 'pure functions, types and constants', write: ['**/*.ts'], tier: 'small', commands: ['lint', 'test'], lines: ['Write pure functions with no Angular dependency.', 'Add or update the spec.'] },
   { id: 'i18n', does: 'translation keys and wiring', write: ['**/i18n/**', '**/*.ts', '**/*.html'], tier: 'small', commands: ['lint', 'build'], lines: ['Keep all language files in parity.'] },
   { id: 'styles', does: 'SCSS, tokens, Tailwind classes', write: ['**/*.scss', '**/*.css', '**/*.html'], tier: 'small', commands: ['lint', 'stylelint'], lines: ['Use tokens. Do not write raw colors or fonts.'] },
   { id: 'unit-tester', does: 'unit specs and test helpers', write: ['**/*.spec.ts', 'testing/**'], tier: 'mid', commands: ['test'], lines: ['Do not change production code. Report a bug you find as BLOCKED.'] },
