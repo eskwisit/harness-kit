@@ -1,0 +1,32 @@
+{
+  "name": "@cbx/harness",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "hk": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "hk-source": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.8"
+  },
+  "dependencies": {
+    "@cbx/ste": "workspace:^"
+  }
+}
