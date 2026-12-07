@@ -30,3 +30,15 @@ export type Lexicon = { approved: Set<string>; rejected: Map<string, Rejected> }
 export function lexicon(dict: Dictionary): Lexicon {
   return { approved: new Set(dict.approved), rejected: new Map(Object.entries(dict.rejected)) };
 }
+
+let cached: { path: string | undefined; lex: Lexicon } | null = null;
+
+/**
+ * Gives the lexicon of the dictionary at the configured path, or of the dictionary in this package.
+ * @param configured - The path of a dictionary file, from the repo profile.
+ * @returns The approved and rejected words, cached for each path.
+ */
+export function defaultLexicon(configured?: string): Lexicon {
+  if (cached?.path !== configured || !cached) cached = { path: configured, lex: lexicon(loadDictionary(configured)) };
+  return cached.lex;
+}
