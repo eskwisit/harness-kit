@@ -8,6 +8,24 @@ importers:
 
   .:
     devDependencies:
+      '@cbx/commit':
+        specifier: workspace:*
+        version: link:packages/commit
+      '@cbx/gate':
+        specifier: workspace:*
+        version: link:packages/gate
+      '@cbx/harness':
+        specifier: workspace:*
+        version: link:packages/harness
+      '@cbx/harness-notes':
+        specifier: workspace:*
+        version: link:packages/notes
+      '@cbx/ste':
+        specifier: workspace:*
+        version: link:packages/ste
+      '@cbx/superagent':
+        specifier: workspace:*
+        version: link:packages/superagent
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.4
@@ -15,11 +33,34 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
-  packages/harness:
+  packages/commit:
     dependencies:
+      '@cbx/harness':
+        specifier: workspace:^
+        version: link:../harness
       '@cbx/ste':
         specifier: workspace:^
         version: link:../ste
+      typescript:
+        specifier: '>=5.8'
+        version: 6.0.3
+
+  packages/gate:
+    dependencies:
+      '@cbx/harness':
+        specifier: workspace:^
+        version: link:../harness
+      '@cbx/harness-notes':
+        specifier: workspace:^
+        version: link:../notes
+      '@cbx/ste':
+        specifier: workspace:^
+        version: link:../ste
+      typescript:
+        specifier: '>=5.8'
+        version: 6.0.3
+
+  packages/harness:
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -35,11 +76,35 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
 
+  packages/notes:
+    dependencies:
+      '@cbx/harness':
+        specifier: workspace:^
+        version: link:../harness
+      typescript:
+        specifier: '>=5.8'
+        version: 6.0.3
+
   packages/ste:
     devDependencies:
       pdfjs-dist:
         specifier: ^4.10.38
         version: 4.10.38
+
+  packages/superagent:
+    dependencies:
+      '@cbx/gate':
+        specifier: workspace:^
+        version: link:../gate
+      '@cbx/harness':
+        specifier: workspace:^
+        version: link:../harness
+      '@cbx/harness-notes':
+        specifier: workspace:^
+        version: link:../notes
+      typescript:
+        specifier: '>=5.8'
+        version: 6.0.3
 
 packages:
 
