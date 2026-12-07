@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { exportNames } from './export-names.ts';
 import type { Profile } from './profile.ts';
 import { packRules, select } from './rules.ts';
-import { role as getRole } from './superagent/roles.ts';
+import { role as getRole } from './roles.ts';
 
 export function context(profile: Profile, paths: string[], roleId?: string): string {
   const r = roleId ? getRole(roleId) : null;

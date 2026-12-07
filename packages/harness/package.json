@@ -9,6 +9,10 @@
     ".": {
       "hk-source": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./testing": {
+      "hk-source": "./src/testing/repo.ts",
+      "default": "./dist/testing/repo.js"
     }
   },
   "files": [
@@ -20,13 +24,12 @@
   "engines": {
     "node": ">=24"
   },
-  "devDependencies": {
-    "typescript": "^6.0.3"
-  },
+  "dependencies": {},
   "peerDependencies": {
     "typescript": ">=5.8"
   },
-  "dependencies": {
-    "@eskwisit/ste": "workspace:^"
+  "optionalDependencies": {},
+  "devDependencies": {
+    "typescript": "^6.0.3"
   }
 }
