@@ -1,13 +1,18 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, chmodSync, existsSync, globSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import { DIFF, git, gitRaw, writeTree } from '../git.ts';
 import { hkDir } from './store.ts';
 
 export type Tree = { dir: string; base: string };
 
+export const treeDir = (root: string, id: string) =>
+  join(tmpdir(), 'hk-worktrees', `${basename(root)}-${createHash('sha256').update(root).digest('hex').slice(0, 8)}`, id);
+
 export function prepare(root: string, id: string): Tree {
-  const dir = join(hkDir(root), 'worktrees', id);
+  const dir = treeDir(root, id);
   if (existsSync(dir)) remove(root, id);
   const base = writeTree(root);
   git(root, ['worktree', 'add', '--detach', dir, 'HEAD']);
@@ -36,7 +41,7 @@ function linkModules(root: string, dir: string) {
 }
 
 export function remove(root: string, id: string) {
-  const dir = join(hkDir(root), 'worktrees', id);
+  const dir = treeDir(root, id);
   try {
     git(root, ['worktree', 'remove', '--force', dir]);
   } catch {
