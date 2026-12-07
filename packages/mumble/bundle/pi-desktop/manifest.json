@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "cbx.mumble",
+  "name": "Mumble",
+  "version": "0.1.0",
+  "description": "Drop talk, keep facts: voice rules, a voice check on each reply and shrunk tool output with the original on disk.",
+  "author": "cbx",
+  "license": "UNLICENSED",
+  "categories": ["coding"],
+  "main": "main.js",
+  "safetyNotes": "agent.extension loads one agent module in each session. It adds the voice section to the system prompt of each provider request, a one-line voice reminder to each human message of the request, and a voice check of each final reply. A text tool result above 3000 characters is shrunk: errors, start and end stay. The exact original goes to cbx-mumble in the temporary folder of the system, readable only by you, and the shrunk result gives its path. It does not shrink Read, Edit, Write, Task, Skill, TodoWrite and asktool results. The /mumble command changes the voice; the voice is saved in ~/.config/cbx-mumble/config.json. When ~/.config/cbh-harness/ste-dictionary.json exists, the STE voice check reads it. No network requests and no processes.",
+  "contributes": { "agentExtensions": ["extension/mumble.js"] },
+  "permissions": ["agent.extension"],
+  "engines": { "piDesktop": ">=0.21.0" },
+  "activationEvents": ["onStartup"]
+}

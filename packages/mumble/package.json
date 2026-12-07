@@ -1,0 +1,37 @@
+{
+  "name": "@cbx/mumble",
+  "version": "0.1.0",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "exports": {
+    ".": {
+      "hk-source": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "bundle",
+    ".claude-plugin",
+    "hooks"
+  ],
+  "pi": {
+    "extensions": [
+      "./bundle/pi-extension.js"
+    ]
+  },
+  "scripts": {
+    "build": "tsc -b && node scripts/bundle.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@cbx/ste": "workspace:^"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
