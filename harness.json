@@ -1,0 +1,104 @@
+{
+  "name": "harness-kit",
+  "workspace": "angular-cli",
+  "pm": "pnpm",
+  "prefix": "hk",
+  "packs": [],
+  "base": "HEAD",
+  "commands": {
+    "lint": "pnpm typecheck",
+    "test": "pnpm test",
+    "build": "pnpm build"
+  },
+  "commit": {
+    "types": [
+      "build",
+      "chore",
+      "ci",
+      "docs",
+      "feat",
+      "fix",
+      "perf",
+      "refactor",
+      "revert",
+      "test"
+    ],
+    "scopes": [
+      "harness",
+      "ste",
+      "mumble",
+      "deps",
+      "workspace"
+    ],
+    "map": {
+      "packages/harness/**": "harness",
+      "packages/ste/**": "ste",
+      "packages/mumble/**": "mumble"
+    }
+  },
+  "limits": {
+    "ts": 200,
+    "fn": 40,
+    "html": 80,
+    "scss": 120,
+    "spec": 300,
+    "md": 80
+  },
+  "ste": {
+    "globs": [
+      "**/*.md"
+    ],
+    "terms": [
+      "harness",
+      "Nx",
+      "pnpm",
+      "npm",
+      "pi",
+      "Claude",
+      "STE",
+      "ASD-STE100",
+      "JSON",
+      "CLI",
+      "hook",
+      "hooks",
+      "plugin",
+      "worktree",
+      "worktrees",
+      "repo",
+      "repos",
+      "ticket",
+      "tickets",
+      "lint",
+      "spec",
+      "specs",
+      "glob",
+      "globs"
+    ]
+  },
+  "checks": [
+    "protected",
+    "bypass",
+    "comments",
+    "limits",
+    "naming",
+    "ste"
+  ],
+  "ignore": {
+    "bypass": [
+      "packages/harness/src/rules.ts",
+      "packages/harness/src/superagent/prompt.ts",
+      "packages/harness/src/checks/bypass.ts",
+      "packages/harness/test/**",
+      "packages/mumble/test/**"
+    ],
+    "comments": [
+      "packages/harness/test/**"
+    ],
+    "limits": [
+      "packages/harness/src/packs/**"
+    ]
+  },
+  "exclude": [
+    "packages/mumble/bundle/**"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "harness-kit",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "rm -rf packages/*/dist packages/*/tsconfig.tsbuildinfo && pnpm -r build",
+    "test": "node --conditions=hk-source --test 'packages/*/test/**/*.test.ts'",
+    "typecheck": "tsc -b packages/ste packages/harness packages/mumble",
+    "gate": "pnpm typecheck && pnpm test && pnpm hk gate all",
+    "hk": "node --conditions=hk-source packages/harness/src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.3"
+  }
+}

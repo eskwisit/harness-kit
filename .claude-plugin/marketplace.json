@@ -1,0 +1,11 @@
+{
+  "name": "harness-kit",
+  "owner": { "name": "eskwisit" },
+  "plugins": [
+    {
+      "name": "mumble",
+      "source": "./packages/mumble",
+      "description": "Drop talk, keep facts: voice rules, a voice check on each reply and shrunk tool output."
+    }
+  ]
+}
