@@ -6,15 +6,19 @@ Small, deterministic harnesses for AI agents in the cbx repositories. They work 
 
 | Package | Use |
 | --- | --- |
-| `@cbx/harness` | The `hk` CLI: repo profile, rules, gate, commits and parallel tickets. |
+| `@cbx/harness` | The core: repo profile, git, rules, roles, context and the `hk` CLI. |
+| `@cbx/gate` | The checks and the gate: `hk gate`, `hk ste`. |
+| `@cbx/commit` | The commit rules: `hk commit`. |
+| `@cbx/superagent` | Tickets, workers and proofs: `hk plan`, `hk run`, `hk ticket`. |
+| `@cbx/harness-notes` | Micro-notes in `.agents/notes`: `hk notes`, `harness-notes`. |
 | `@cbx/ste` | The ASD-STE100 dictionary (Issue 9) and the prose check. |
 | `@cbx/mumble` | The agent voice, the voice check and shrunk tool output. |
 
 ## Use in a repo
 
-1. Install: `pnpm add -D @cbx/harness`.
+1. Install: `pnpm add -D @cbx/harness @cbx/gate @cbx/commit @cbx/superagent @cbx/harness-notes`.
 2. Write the profile: `pnpm hk init`. Then edit `harness.json`.
-3. Write the agent pointers: `pnpm hk sync`.
+3. Write the agent pointers: `pnpm hk sync`. Make the notes folders: `pnpm hk notes init`.
 4. In the `commit-msg` hook, run: `pnpm hk commit check "$1"`.
 5. In CI, run: `pnpm hk sync --check` and `pnpm hk gate`.
 

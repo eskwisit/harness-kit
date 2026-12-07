@@ -25,13 +25,22 @@
     ],
     "scopes": [
       "harness",
+      "gate",
+      "commit",
+      "superagent",
+      "notes",
       "ste",
       "mumble",
       "deps",
-      "workspace"
+      "workspace",
+      "packages"
     ],
     "map": {
       "packages/harness/**": "harness",
+      "packages/gate/**": "gate",
+      "packages/commit/**": "commit",
+      "packages/superagent/**": "superagent",
+      "packages/notes/**": "notes",
       "packages/ste/**": "ste",
       "packages/mumble/**": "mumble"
     }
@@ -81,18 +90,18 @@
     "comments",
     "limits",
     "naming",
+    "notes",
     "ste"
   ],
   "ignore": {
     "bypass": [
       "packages/harness/src/rules.ts",
-      "packages/harness/src/superagent/prompt.ts",
-      "packages/harness/src/checks/bypass.ts",
-      "packages/harness/test/**",
-      "packages/mumble/test/**"
+      "packages/superagent/src/prompt.ts",
+      "packages/gate/src/checks/bypass.ts",
+      "packages/*/test/**"
     ],
     "comments": [
-      "packages/harness/test/**"
+      "packages/*/test/**"
     ],
     "limits": [
       "packages/harness/src/packs/**"
