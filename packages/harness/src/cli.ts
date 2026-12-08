@@ -10,7 +10,7 @@ import { detect, load, PROFILE_FILE, serialize } from './profile.ts';
 import { ROLES } from './roles.ts';
 import { sync } from './sync.ts';
 
-const HARNESSES = ['@eskwisit/gate', '@eskwisit/commit', '@eskwisit/superagent', '@eskwisit/harness-notes'];
+const HARNESSES = ['@eskwisit/gate', '@eskwisit/commit', '@eskwisit/superagent', '@eskwisit/notes'];
 
 const builtins: Record<string, Command> = {
   init: (args, ctx) => {
@@ -27,7 +27,7 @@ const builtins: Record<string, Command> = {
   context: async (args, ctx) => {
     const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { role: { type: 'string' } } });
     ctx.out(context(load(ctx.root()), positionals, values.role));
-    const notes = await harness(ctx.root(), '@eskwisit/harness-notes');
+    const notes = await harness(ctx.root(), '@eskwisit/notes');
     if (notes) await notes['notes']!(['context', ...positionals], ctx);
     return 0;
   },

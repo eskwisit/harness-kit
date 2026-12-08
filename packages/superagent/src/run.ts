@@ -6,7 +6,7 @@ import { argv, launch, model, type Host } from './host.ts';
 import { message, system } from './prompt.ts';
 import { citations } from './citations.ts';
 import { role as getRole } from '@eskwisit/harness';
-import { format, list as listNotes, select } from '@eskwisit/harness-notes';
+import { format, list as listNotes, select } from '@eskwisit/notes';
 import { list, save, type Ticket } from './store.ts';
 import { land, prepare, remove, shim } from './worktree.ts';
 
