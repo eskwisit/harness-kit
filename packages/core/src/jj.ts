@@ -31,3 +31,32 @@ export function usesJj(profile: Pick<Profile, 'root' | 'vcs'>): boolean {
  */
 export const fileset = (paths: string[]): string =>
   paths.map((p) => `root:"${p.replace(/\/$/, '').replace(/[\\"]/g, (c) => `\\${c}`)}"`).join(' | ');
+
+const gitConfig = (cwd: string, key: string): string => {
+  try {
+    return execFileSync('git', ['config', '--get', key], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+};
+
+/**
+ * Makes the jj arguments that sign each new commit with gpg. They use the name, the email, the gpg program and the key of git.
+ * @param cwd - The folder of the repo.
+ * @returns The `--config` arguments to put before the jj command.
+ */
+export function jjSigning(cwd: string): string[] {
+  const program = gitConfig(cwd, 'gpg.program');
+  const name = gitConfig(cwd, 'user.name');
+  const email = gitConfig(cwd, 'user.email');
+  const key = gitConfig(cwd, 'user.signingkey') || email;
+  const values = [
+    ...(name ? [`user.name=${name}`] : []),
+    ...(email ? [`user.email=${email}`] : []),
+    'signing.behavior=own',
+    'signing.backend=gpg',
+    ...(program ? [`signing.backends.gpg.program=${program}`] : []),
+    ...(key ? [`signing.key=${key}`] : []),
+  ];
+  return values.flatMap((v) => ['--config', v]);
+}

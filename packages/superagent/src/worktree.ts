@@ -3,7 +3,7 @@ import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, rmSync,
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { DIFF, git, gitRaw, jj, writeTree } from '@eskwisit/core';
+import { DIFF, git, gitRaw, jj, jjSigning, writeTree } from '@eskwisit/core';
 import { linkModules } from './link-modules.ts';
 import { hkDir } from './store.ts';
 
@@ -49,9 +49,10 @@ export function remove(root: string, id: string) {
  * @param base The tree the worktree started from.
  * @param tree The proved tree of the worktree.
  * @param change The jj description of the landed change. Omit it for git.
+ * @param sign Sign the jj change with the gpg key of git.
  * @returns ok false with the git apply error when the patch does not apply.
  */
-export function land(root: string, base: string, tree: string, change?: string): { ok: boolean; out: string } {
+export function land(root: string, base: string, tree: string, change?: string, sign = false): { ok: boolean; out: string } {
   const patch = gitRaw(root, [...DIFF, '--binary', base, tree]);
   if (!patch) return { ok: true, out: '' };
   const apply = (args: string[]) => execFileSync('git', ['apply', '--whitespace=nowarn', ...args, '-'], { cwd: root, input: patch, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -61,7 +62,7 @@ export function land(root: string, base: string, tree: string, change?: string):
       apply(['--check']);
       jj(root, ['new']);
       apply([]);
-      jj(root, ['describe', '-m', change]);
+      jj(root, [...(sign ? jjSigning(root) : []), 'describe', '-m', change]);
       jj(root, ['new']);
     }
     return { ok: true, out: '' };

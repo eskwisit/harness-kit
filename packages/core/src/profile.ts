@@ -22,7 +22,7 @@ export type Profile = {
   figma: string;
   base: string;
   commands: Record<string, string>;
-  commit: { types: string[]; scopes: string[] };
+  commit: { types: string[]; scopes: string[]; sign: boolean };
   limits: Limits;
   ste: { globs: string[]; terms: string[] };
   i18n: { files: string; reference: string; singleRoot: boolean };
@@ -79,7 +79,7 @@ export function detect(root: string): Profile {
     figma: '',
     base: 'origin/main',
     commands: nx ? nxCommands(run) : cliCommands(run),
-    commit: { types: COMMIT_TYPES, scopes: detectScopes(root) },
+    commit: { types: COMMIT_TYPES, scopes: detectScopes(root), sign: true },
     limits: DEFAULT_LIMITS,
     ste: { globs: ['**/*.md'], terms: [] },
     i18n: { files: '**/i18n/*.{ts,json}', reference: 'en', singleRoot: false },

@@ -1,5 +1,5 @@
 import { matchesGlob } from 'node:path';
-import { fileset, git, gitRaw, jj, usesJj } from '@eskwisit/core';
+import { fileset, git, gitRaw, jj, jjSigning, usesJj } from '@eskwisit/core';
 import type { Profile } from '@eskwisit/core';
 import { defaultLexicon, rejection, SOFTWARE_TERMS } from '@eskwisit/ste';
 
@@ -81,21 +81,27 @@ export function commit(profile: Profile, message: string, paths: string[]): stri
   const errors = validate(message, profile);
   if (errors.length) throw new Error(errors.join('\n'));
   if (!paths.length) throw new Error('give the paths of this commit after --');
-  return usesJj(profile) ? jjCommit(profile.root, clean(message), paths) : gitCommit(profile.root, clean(message), paths);
+  const sign = profile.commit.sign !== false;
+  try {
+    return usesJj(profile) ? jjCommit(profile.root, clean(message), paths, sign) : gitCommit(profile.root, clean(message), paths, sign);
+  } catch (e) {
+    if (sign && /sign|gpg/i.test(String(e))) throw new Error(`the commit was not signed. Set up a gpg key for git (user.signingkey, gpg.program).\n${String(e)}`);
+    throw e;
+  }
 }
 
-function gitCommit(root: string, message: string, paths: string[]): string {
+function gitCommit(root: string, message: string, paths: string[], sign: boolean): string {
   git(root, ['add', '-A', '--', ...paths]);
   const staged = git(root, ['diff', '--cached', '--name-only']).split('\n').filter(Boolean);
   const extra = staged.filter((f) => !paths.some((p) => f === p || f.startsWith(p.replace(/\/?$/, '/'))));
   if (extra.length) throw new Error(`staged files outside this commit: ${extra.join(', ')}. Unstage them first.`);
-  git(root, ['commit', '-m', message]);
+  git(root, ['commit', ...(sign ? ['-S'] : []), '-m', message]);
   return git(root, ['log', '--oneline', '-1']);
 }
 
-function jjCommit(root: string, message: string, paths: string[]): string {
+function jjCommit(root: string, message: string, paths: string[], sign: boolean): string {
   const set = fileset(paths);
   if (!jj(root, ['diff', '--name-only', '-r', '@', set])) throw new Error(`no change in: ${paths.join(', ')}`);
-  jj(root, ['commit', '-m', message, set]);
+  jj(root, [...(sign ? jjSigning(root) : []), 'commit', '-m', message, set]);
   return jj(root, ['log', '--no-graph', '-r', '@-', '-T', 'change_id.short() ++ " " ++ description.first_line()']);
 }
