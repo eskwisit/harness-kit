@@ -54,9 +54,10 @@ The default is git. To use jj for the history, set `"vcs": "jj"` in `harness.jso
 
 ## Mumble
 
-- Claude Code: `claude plugin marketplace add <harness-kit>`, then `claude plugin install mumble@harness-kit`.
+- Claude Code: `claude plugin marketplace add eskwisit/harness-kit`, then `claude plugin install mumble@harness-kit`. The marketplace gets the plugin from npm.
 - pi: `pi install npm:@eskwisit/mumble`.
-- PI-Desktop: install the plugin from `packages/mumble/bundle/pi-desktop`.
+- PI-Desktop: get `mumble-pi-desktop-<version>.zip` from the GitHub release, then install the `pi-desktop` folder.
+- Test a local build in Claude Code: `pnpm nx build @eskwisit/mumble`, then `claude --plugin-dir packages/mumble`.
 
 ## License
 

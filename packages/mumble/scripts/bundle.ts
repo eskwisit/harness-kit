@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { cpSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
@@ -11,6 +11,8 @@ await build({ ...common, entryPoints: [join(root, 'src/pi-extension.ts')], outfi
 
 const desktop = join(root, 'bundle/pi-desktop');
 mkdirSync(join(desktop, 'extension'), { recursive: true });
-cpSync(join(root, 'pi-desktop/manifest.json'), join(desktop, 'manifest.json'));
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string };
+const manifest = JSON.parse(readFileSync(join(root, 'pi-desktop/manifest.json'), 'utf8')) as Record<string, unknown>;
+writeFileSync(join(desktop, 'manifest.json'), `${JSON.stringify({ ...manifest, version }, null, 2)}\n`);
 cpSync(join(root, 'pi-desktop/main.js'), join(desktop, 'main.js'));
 cpSync(join(root, 'bundle/pi-extension.js'), join(desktop, 'extension/mumble.js'));

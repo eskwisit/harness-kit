@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
 
 concurrency:
@@ -25,3 +25,13 @@ jobs:
 
       - name: Publish
         run: pnpm -r publish --access public --no-git-checks
+
+      - name: Release with the PI-Desktop plugin
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./packages/mumble/package.json').version")
+          asset="mumble-pi-desktop-${version}.zip"
+          (cd packages/mumble/bundle && zip -qr "$GITHUB_WORKSPACE/$asset" pi-desktop)
+          gh release create "$GITHUB_REF_NAME" "$asset" --generate-notes --verify-tag
