@@ -10,13 +10,13 @@ Small, deterministic harnesses for AI agents in your repositories. They work in 
 | `@eskwisit/gate` | The checks and the gate: `hk gate`, `hk ste`. |
 | `@eskwisit/commit` | The commit rules: `hk commit`. |
 | `@eskwisit/superagent` | Tickets, workers and proofs: `hk plan`, `hk run`, `hk ticket`. |
-| `@eskwisit/harness-notes` | Micro-notes in `.agents/notes`: `hk notes`, `harness-notes`. |
+| `@eskwisit/notes` | Micro-notes in `.agents/notes`: `hk notes`, `harness-notes`. |
 | `@eskwisit/ste` | The ASD-STE100 dictionary (Issue 9) and the prose check. |
 | `@eskwisit/mumble` | The agent voice, the voice check and shrunk tool output. |
 
 ## Use in a repo
 
-1. Install: `pnpm add -D @eskwisit/harness @eskwisit/gate @eskwisit/commit @eskwisit/superagent @eskwisit/harness-notes`.
+1. Install: `pnpm add -D @eskwisit/harness @eskwisit/gate @eskwisit/commit @eskwisit/superagent @eskwisit/notes`.
 2. Write the profile: `pnpm hk init`. Then edit `harness.json`.
 3. Write the agent pointers: `pnpm hk sync`. Make the notes folders: `pnpm hk notes init`.
 4. In the `commit-msg` hook, run: `pnpm hk commit check "$1"`.

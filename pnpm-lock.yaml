@@ -17,7 +17,7 @@ importers:
       '@eskwisit/harness':
         specifier: workspace:*
         version: link:packages/harness
-      '@eskwisit/harness-notes':
+      '@eskwisit/notes':
         specifier: workspace:*
         version: link:packages/notes
       '@eskwisit/ste':
@@ -50,7 +50,7 @@ importers:
       '@eskwisit/harness':
         specifier: workspace:^
         version: link:../harness
-      '@eskwisit/harness-notes':
+      '@eskwisit/notes':
         specifier: workspace:^
         version: link:../notes
       '@eskwisit/ste':
@@ -99,7 +99,7 @@ importers:
       '@eskwisit/harness':
         specifier: workspace:^
         version: link:../harness
-      '@eskwisit/harness-notes':
+      '@eskwisit/notes':
         specifier: workspace:^
         version: link:../notes
       typescript:
