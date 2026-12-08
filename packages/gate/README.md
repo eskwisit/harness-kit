@@ -32,7 +32,6 @@ The gate checks only the changed files. It compares them with `base` in `harness
 | `docs` | An exported declaration without a correct JSDoc: summary, `@param` and `@returns`. |
 | `limits` | A file or a function that is longer than the limit. |
 | `naming` | A file name that is not the kebab-case name of its main export. |
-| `i18n` | A translation file with missing or unknown keys. |
 | `ste` | Prose that is not ASD-STE100 in the Markdown files. |
 
 A harness can add more checks. For example, `@eskwisit/notes` adds the `notes` check.
