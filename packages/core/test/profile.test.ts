@@ -13,7 +13,7 @@ test('the schema has each key of the profile, and no other key', () => {
   const written = JSON.parse(serialize(detect('/nonexistent'))) as Record<string, object>;
   assert.deepEqual(keys(schema.properties).filter((k) => k !== 'docs'), keys(written));
   for (const k of ['limits', 'ste']) assert.deepEqual(keys(schema.properties[k]!.properties).filter((x) => x !== 'dictionary'), keys(written[k]!));
-  assert.deepEqual(keys(schema.properties['commit']!.properties).filter((x) => x !== 'map'), keys(written['commit']!));
+  assert.deepEqual(keys(schema.properties['commit']!.properties).filter((x) => x !== 'map' && x !== 'order'), keys(written['commit']!));
 });
 
 test('the harness.json of this repo has only keys of the schema', () => {

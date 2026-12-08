@@ -40,7 +40,8 @@
         "types": { "$ref": "#/$defs/strings", "description": "The permitted commit types." },
         "scopes": { "$ref": "#/$defs/strings", "description": "The permitted scopes. An empty list permits all scopes." },
         "sign": { "type": "boolean", "description": "Sign each commit. Default: true." },
-        "map": { "$ref": "#/$defs/stringMap", "description": "The scope of each path glob, for hk commit plan." }
+        "map": { "$ref": "#/$defs/stringMap", "description": "The scope of each path glob, for hk commit plan." },
+        "order": { "type": "array", "items": { "type": "string" }, "description": "The commit sequence of hk commit plan: scope names or globs. * is the position of the other scopes. Default: deps, *, tools, workspace." }
       }
     },
     "limits": {
@@ -81,7 +82,25 @@
     "ignore": { "$ref": "#/$defs/listMap", "description": "The path globs that one check skips, by check name." },
     "protected": { "$ref": "#/$defs/strings", "description": "The path globs that agents must not change." },
     "catalogs": { "$ref": "#/$defs/listMap", "description": "The catalog file globs of each role." },
-    "models": { "$ref": "#/$defs/stringMap", "description": "The model of each role." },
+    "models": {
+      "$ref": "#/$defs/stringMap",
+      "description": "The model of a role id or a tier (small, mid, large). The value is a family name such as opus, or an exact provider/id. By default, the harness selects the newest model of the tier that the agent CLI has."
+    },
+    "roles": {
+      "type": "object",
+      "description": "Changes to a role, by role id. hk init finds the paths of the e2e specs.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "write": { "$ref": "#/$defs/strings", "description": "The path globs that the role can change." },
+          "tier": { "enum": ["small", "mid", "large"] },
+          "commands": { "$ref": "#/$defs/strings", "description": "The gate commands of the role." },
+          "allow": { "$ref": "#/$defs/strings", "description": "The protected paths that the role can change." },
+          "lines": { "$ref": "#/$defs/strings", "description": "The instructions of the role." }
+        }
+      }
+    },
     "vcs": { "enum": ["git", "jj"], "description": "The version control system. Default: git." },
     "plugins": { "$ref": "#/$defs/strings", "description": "The harness packages that hk loads." }
   }

@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { detectE2e } from './detect-e2e.ts';
 import { DEFAULT_PLUGINS } from './plugin.ts';
+import type { RoleOverride } from './roles.ts';
 
 export type Limits = {
   ts: number;
@@ -22,7 +24,7 @@ export type Profile = {
   figma: string;
   base: string;
   commands: Record<string, string>;
-  commit: { types: string[]; scopes: string[]; sign: boolean };
+  commit: { types: string[]; scopes: string[]; sign: boolean; map?: Record<string, string>; order?: string[] };
   limits: Limits;
   ste: { globs: string[]; terms: string[] };
   checks: string[];
@@ -31,6 +33,7 @@ export type Profile = {
   protected: string[];
   catalogs: Record<string, string[]>;
   models: Record<string, string>;
+  roles: Record<string, RoleOverride>;
   vcs: 'git' | 'jj';
   plugins: string[];
 };
@@ -70,6 +73,7 @@ export function detect(root: string): Profile {
   const nx = existsSync(join(root, 'nx.json'));
   const pm = existsSync(join(root, 'pnpm-lock.yaml')) ? 'pnpm' : 'npm';
   const run = pm === 'pnpm' ? 'pnpm' : 'npx';
+  const e2e = detectE2e(root, run, nx);
   return {
     name: String(pkg['name'] ?? 'repo'),
     root,
@@ -80,7 +84,7 @@ export function detect(root: string): Profile {
     designSystem: [],
     figma: '',
     base: 'origin/main',
-    commands: nx ? nxCommands(run) : cliCommands(run),
+    commands: { ...(nx ? nxCommands(run) : cliCommands(run)), ...(e2e.command ? { e2e: e2e.command } : {}) },
     commit: { types: COMMIT_TYPES, scopes: detectScopes(root), sign: true },
     limits: DEFAULT_LIMITS,
     ste: { globs: ['**/*.md'], terms: [] },
@@ -90,6 +94,7 @@ export function detect(root: string): Profile {
     protected: DEFAULT_PROTECTED,
     catalogs: {},
     models: {},
+    roles: { 'e2e-tester': { write: e2e.write } },
     vcs: 'git',
     plugins: DEFAULT_PLUGINS,
   };
@@ -135,6 +140,7 @@ export function load(root: string): Profile {
     commit: { ...base.commit, ...(file['commit'] as object) },
     limits: { ...base.limits, ...(file['limits'] as object) },
     ste: { ...base.ste, ...(file['ste'] as object) },
+    roles: { ...base.roles, ...(file['roles'] as object) },
     commands: (file['commands'] as Record<string, string> | undefined) ?? base.commands,
   } as Profile;
 }

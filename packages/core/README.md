@@ -27,6 +27,7 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 - The JSON schema of `harness.json` is in `@eskwisit/core/harness.schema.json`. `hk init` adds this line, and your editor then shows the keys and the errors: `"$schema": "./node_modules/@eskwisit/core/harness.schema.json"`.
 - `plugins` in `harness.json` sets the harnesses that `hk` uses. By default, `hk` uses `gate`, `commit`, `superagent` and `notes`.
 - `commit.sign` is `true` by default. Then `hk commit` and `hk run` make only signed commits.
+- `roles` in `harness.json` changes a role: its paths, tier, commands or lines. `hk init` finds the e2e tool, Playwright or Cypress. Then it sets the `e2e` command and the paths of the `e2e-tester` role.
 - `vcs` is `git` or `jj`. With `jj`, `hk commit` and `hk run` record the history with jj.
 
 ## Contracts

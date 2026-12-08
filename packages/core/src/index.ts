@@ -6,6 +6,7 @@ export { DIFF, EMPTY_TREE, git, gitRaw, resolveBase, snapshot, writeTree, type A
 export { fileset, jj, jjSigning, usesJj } from './jj.ts';
 export { DEFAULT_PLUGINS, loadPlugins, type Plugin } from './plugin.ts';
 export { COMMIT_TYPES, DEFAULT_CHECKS, DEFAULT_LIMITS, DEFAULT_PROTECTED, detect, load, PROFILE_FILE, PROFILE_SCHEMA, serialize, type Limits, type Profile } from './profile.ts';
-export { DEFAULT_MODELS, ROLES, role, type Role, type Tier } from './roles.ts';
+export { ROLES, role, type Role, type RoleOverride, type Tier } from './roles.ts';
+export { detectE2e, type E2e } from './detect-e2e.ts';
 export { CORE, PACKS, packRules, select, type Rule } from './rules.ts';
 export { files as syncFiles, sync } from './sync.ts';
