@@ -19,5 +19,5 @@ test('release notes list each released package with its own changelog section', 
   assert.match(out, /\| \[@s\/core\]\(https:\/\/www\.npmjs\.com\/package\/@s\/core\/v\/0\.3\.0\) \| 0\.3\.0 \|/);
   assert.match(out, /## @s\/core 0\.3\.0\n\n### 🚀 Features\n\n- add x\n/);
   assert.doesNotMatch(out, /old/);
-  assert.match(out, /## @s\/gate 0\.1\.1\n\nNo changelog entry\./);
+  assert.match(out, /- add x\n\n## @s\/gate 0\.1\.1\n\nNo changelog entry\./);
 });

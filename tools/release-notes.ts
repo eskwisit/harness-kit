@@ -27,7 +27,7 @@ export function releaseNotes(root: string, ids: string[]): string {
     const body = existsSync(file) ? section(readFileSync(file, 'utf8'), p.version) : '';
     return `## ${p.name} ${p.version}\n\n${body || 'No changelog entry.'}`;
   });
-  return [...table, '', ...sections].join('\n').concat('\n');
+  return `${table.join('\n')}\n\n${sections.join('\n\n')}\n`;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
