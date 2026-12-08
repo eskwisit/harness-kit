@@ -1,6 +1,13 @@
 {
   "name": "@eskwisit/gate",
   "version": "0.1.0",
+  "description": "The checks and the gate of the agent harnesses: hk gate, hk ste.",
+  "keywords": [
+    "ai-agents",
+    "harness"
+  ],
+  "license": "MIT",
+  "author": "eskwisit",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eskwisit/harness-kit.git",

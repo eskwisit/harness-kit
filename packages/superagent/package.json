@@ -1,6 +1,13 @@
 {
   "name": "@eskwisit/superagent",
   "version": "0.1.0",
+  "description": "Tickets, workers in worktrees and proofs from the gate: hk plan, hk run.",
+  "keywords": [
+    "ai-agents",
+    "harness"
+  ],
+  "license": "MIT",
+  "author": "eskwisit",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eskwisit/harness-kit.git",

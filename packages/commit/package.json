@@ -1,6 +1,13 @@
 {
   "name": "@eskwisit/commit",
   "version": "0.1.0",
+  "description": "The commit rules of the agent harnesses: hk commit.",
+  "keywords": [
+    "ai-agents",
+    "harness"
+  ],
+  "license": "MIT",
+  "author": "eskwisit",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eskwisit/harness-kit.git",
