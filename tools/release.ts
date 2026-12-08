@@ -1,16 +1,26 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { releaseChangelog, releaseVersion } from 'nx/release';
-import { prependEntry, rootEntry, type Released } from './changelog.ts';
+import { parseArgs } from 'node:util';
+import { releaseVersion } from 'nx/release';
+import { renderChangelog, type Released } from './changelog.ts';
+import { readReleases } from './read-releases.ts';
 
 const root = join(import.meta.dirname, '..');
-const dryRun = process.argv.includes('--dry-run');
+const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean' }, bump: { type: 'string' }, changelog: { type: 'boolean' } } });
+const dryRun = !!values['dry-run'];
 const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+const file = join(root, 'CHANGELOG.md');
+
+if (values.changelog) {
+  writeFileSync(file, renderChangelog(readReleases(root)));
+  console.log('wrote CHANGELOG.md from the tags');
+  process.exit(0);
+}
 
 if (!dryRun && git('status', '--porcelain')) throw new Error('commit or stash your changes first');
 
-const { projectsVersionData, releaseGraph } = await releaseVersion({ dryRun, gitCommit: false, gitTag: false, stageChanges: false, verbose: false });
+const { projectsVersionData } = await releaseVersion({ dryRun, specifier: values.bump, gitCommit: false, gitTag: false, stageChanges: false, verbose: false });
 const released: Released[] = Object.entries(projectsVersionData).flatMap(([name, v]) => (v.newVersion ? [{ name, version: v.newVersion }] : []));
 
 if (!released.length) {
@@ -18,16 +28,14 @@ if (!released.length) {
   process.exit(0);
 }
 
-const { projectChangelogs = {} } = await releaseChangelog({ dryRun, versionData: projectsVersionData, releaseGraph, gitCommit: false, gitTag: false, stageChanges: false });
-const entry = rootEntry(new Date().toISOString().slice(0, 10), released, released.map((p) => projectChangelogs[p.name]?.contents ?? ''));
-const file = join(root, 'CHANGELOG.md');
+const changelog = renderChangelog(readReleases(root, { day: new Date().toISOString().slice(0, 10), packages: released }));
 
 if (dryRun) {
-  console.log(entry);
+  console.log(changelog);
   process.exit(0);
 }
 
-writeFileSync(file, prependEntry(existsSync(file) ? readFileSync(file, 'utf8') : '', entry));
+writeFileSync(file, changelog);
 git('add', '-A');
 git('commit', '--gpg-sign', '-m', 'chore(release): publish the new versions');
 for (const p of released) git('tag', `${p.name}@${p.version}`);

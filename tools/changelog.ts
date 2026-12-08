@@ -1,49 +1,64 @@
 /** One released package. */
 export type Released = { name: string; version: string };
 
+/** One commit of the history. */
+export type Commit = { sha: string; subject: string; body: string };
+
+/** One release: the day, the released packages and the commits since the release before it. */
+export type Release = { day: string; packages: Released[]; commits: Commit[] };
+
 const HEADER = '# Changelog';
-const SKIP = /Updated Dependencies/;
+const REPO = 'https://github.com/eskwisit/harness-kit';
+const SUBJECT = /^(?<type>[a-z]+)(?:\((?<scope>[^)]+)\))?(?<bang>!)?: (?<summary>.+)$/;
+const TITLES: Record<string, string> = { feat: '🚀 Features', fix: '🩹 Fixes', perf: '🔥 Performance', refactor: '💅 Refactors', revert: '⏪ Revert' };
+const BREAKING = '⚠️  Breaking Changes';
 
-/**
- * Merges the changelog entries of several packages into one list for each heading.
- * A change that is in more than one package shows one time only.
- * @param entries - The nx changelog entry of each package, with its `## <version>` line.
- * @returns The headings and their changes, in the first order found, without the dependency updates.
- */
-export function mergeEntries(entries: string[]): string {
-  const groups = new Map<string, Set<string>>();
-  for (const entry of entries) {
-    let heading = '';
-    for (const line of entry.split('\n')) {
-      if (line.startsWith('### ')) heading = line;
-      else if (heading && !SKIP.test(heading) && line.startsWith('- ')) groups.set(heading, (groups.get(heading) ?? new Set()).add(line));
-    }
-  }
-  return [...groups].map(([heading, lines]) => `${heading}\n\n${[...lines].join('\n')}`).join('\n\n');
+type Change = { type: string; scope?: string; summary: string; breaking: boolean; sha: string };
+
+function parse(c: Commit): Change | null {
+  const g = SUBJECT.exec(c.subject)?.groups;
+  if (!g?.['type'] || !g['summary'] || !TITLES[g['type']]) return null;
+  return { type: g['type'], scope: g['scope'], summary: g['summary'], breaking: !!g['bang'] || /^BREAKING[ -]CHANGE:/m.test(c.body), sha: c.sha.slice(0, 7) };
+}
+
+function line(c: Change, mark: boolean): string {
+  const scope = c.scope ? `**${c.scope}:** ` : '';
+  return `- ${mark && c.breaking ? '⚠️  ' : ''}${scope}${c.summary} ([${c.sha}](${REPO}/commit/${c.sha}))`;
 }
 
 /**
- * Makes the entry of one release for the root changelog.
- * @param day - The release day, as YYYY-MM-DD.
- * @param released - The released packages.
- * @param entries - The nx changelog entry of each released package.
- * @returns The entry: the day, a table of the packages, then the merged changes.
+ * Makes the change lists of one release, with one heading for each commit type.
+ * @param commits - The commits of the release, newest first.
+ * @returns The headings and their changes, or an empty text when no commit has a visible type.
  */
-export function rootEntry(day: string, released: Released[], entries: string[]): string {
-  const table = ['| Package | Version |', '| --- | --- |', ...released.map((p) => `| [${p.name}](https://www.npmjs.com/package/${p.name}/v/${p.version}) | ${p.version} |`)];
-  const changes = mergeEntries(entries) || 'Only the versions of the dependencies changed.';
-  return `## ${day}\n\n${table.join('\n')}\n\n${changes}\n`;
+export function changes(commits: Commit[]): string {
+  const list = commits.map(parse).filter((c): c is Change => c !== null);
+  const groups = Object.keys(TITLES).map((t) => [TITLES[t], list.filter((c) => c.type === t).map((c) => line(c, true))] as const);
+  const breaking = list.filter((c) => c.breaking).map((c) => line(c, false));
+  return [...groups, [BREAKING, breaking] as const]
+    .filter(([, lines]) => lines.length)
+    .map(([title, lines]) => `### ${title}\n\n${lines.join('\n')}`)
+    .join('\n\n');
 }
 
 /**
- * Puts a new entry at the top of a changelog.
- * @param changelog - The current changelog text, or an empty text.
- * @param entry - The new entry.
- * @returns The changelog with the header, the new entry, then the old entries.
+ * Makes the entry of one release.
+ * @param release - The release.
+ * @returns The entry: the day, a table of the packages, then the changes.
  */
-export function prependEntry(changelog: string, entry: string): string {
-  const old = changelog.replace(HEADER, '').trim();
-  return `${HEADER}\n\n${entry.trim()}\n${old ? `\n${old}\n` : ''}`;
+export function releaseEntry(release: Release): string {
+  const packages = [...release.packages].sort((a, b) => a.name.localeCompare(b.name));
+  const table = ['| Package | Version |', '| --- | --- |', ...packages.map((p) => `| [${p.name}](https://www.npmjs.com/package/${p.name}/v/${p.version}) | ${p.version} |`)];
+  return `## ${release.day}\n\n${table.join('\n')}\n\n${changes(release.commits) || 'Only the versions of the packages changed.'}\n`;
+}
+
+/**
+ * Makes the full changelog. The result replaces the old file fully.
+ * @param releases - All releases, oldest first.
+ * @returns The changelog text, newest release first.
+ */
+export function renderChangelog(releases: Release[]): string {
+  return `${HEADER}\n\n${[...releases].reverse().map(releaseEntry).join('\n')}`;
 }
 
 /**

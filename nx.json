@@ -64,26 +64,20 @@
     },
     "changelog": {
       "workspaceChangelog": false,
-      "projectChangelogs": {
-        "createRelease": false,
-        "file": "{projectRoot}/CHANGELOG.md",
-        "renderOptions": {
-          "authors": false
-        }
-      }
+      "projectChangelogs": false
     },
     "conventionalCommits": {
       "types": {
         "refactor": {
           "semverBump": "patch",
           "changelog": {
-            "title": "💅 Refactors"
+            "title": "\ud83d\udc85 Refactors"
           }
         },
         "perf": {
           "semverBump": "patch",
           "changelog": {
-            "title": "🔥 Performance"
+            "title": "\ud83d\udd25 Performance"
           }
         }
       }
