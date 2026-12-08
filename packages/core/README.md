@@ -24,6 +24,7 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 
 - `hk` finds the values of the repo: Nx or Angular CLI, pnpm or npm, the commit scopes.
 - `harness.json` is optional. It changes only the values that you write in it.
+- The JSON schema of `harness.json` is in `@eskwisit/core/harness.schema.json`. `hk init` adds this line, and your editor then shows the keys and the errors: `"$schema": "./node_modules/@eskwisit/core/harness.schema.json"`.
 - `plugins` in `harness.json` sets the harnesses that `hk` uses. By default, `hk` uses `gate`, `commit`, `superagent` and `notes`.
 - `commit.sign` is `true` by default. Then `hk commit` and `hk run` make only signed commits.
 - `vcs` is `git` or `jj`. With `jj`, `hk commit` and `hk run` record the history with jj.
