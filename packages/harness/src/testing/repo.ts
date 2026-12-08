@@ -1,11 +1,20 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { detect, type Profile } from '../profile.ts';
 
+const scratch = mkdtempSync(join(tmpdir(), 'hk-tests-'));
+process.env['TMPDIR'] = scratch;
+process.on('exit', () => rmSync(scratch, { recursive: true, force: true }));
+
+/**
+ * Makes a git repo with one commit in the temporary folder of the test process. The folder is deleted when the process stops.
+ * @param files The files of the first commit, by path.
+ * @returns The repo root, a function that writes files and a function that makes a profile.
+ */
 export function repo(files: Record<string, string> = {}): { root: string; write: (f: Record<string, string>) => void; profile: (p?: Partial<Profile>) => Profile } {
-  const root = mkdtempSync(join(tmpdir(), 'hk-test-'));
+  const root = mkdtempSync(join(scratch, 'repo-'));
   const run = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
   run('init', '-q');
   run('config', 'user.email', 't@t');
