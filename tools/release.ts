@@ -7,7 +7,7 @@ import { renderChangelog, type Released } from './changelog.ts';
 import { readReleases } from './read-releases.ts';
 
 const root = join(import.meta.dirname, '..');
-const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean' }, bump: { type: 'string' }, changelog: { type: 'boolean' } } });
+const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean' }, bump: { type: 'string' }, projects: { type: 'string', multiple: true }, changelog: { type: 'boolean' } } });
 const dryRun = !!values['dry-run'];
 const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 const file = join(root, 'CHANGELOG.md');
@@ -20,7 +20,7 @@ if (values.changelog) {
 
 if (!dryRun && git('status', '--porcelain')) throw new Error('commit or stash your changes first');
 
-const { projectsVersionData } = await releaseVersion({ dryRun, specifier: values.bump, gitCommit: false, gitTag: false, stageChanges: false, verbose: false });
+const { projectsVersionData } = await releaseVersion({ dryRun, specifier: values.bump, projects: values.projects, gitCommit: false, gitTag: false, stageChanges: false, verbose: false });
 const released: Released[] = Object.entries(projectsVersionData).flatMap(([name, v]) => (v.newVersion ? [{ name, version: v.newVersion }] : []));
 
 if (!released.length) {
