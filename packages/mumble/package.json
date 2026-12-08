@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/mumble",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The agent voice, the voice check and shrunk tool output.",
   "keywords": [
     "pi-package",
