@@ -31,8 +31,7 @@
     }
   },
   "files": [
-    "dist",
-    "CHANGELOG.md"
+    "dist"
   ],
   "scripts": {
     "build": "rm -rf dist tsconfig.tsbuildinfo && tsc -p . && node ../../tools/bundle.ts",

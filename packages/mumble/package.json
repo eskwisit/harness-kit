@@ -28,8 +28,7 @@
     "dist",
     "bundle",
     ".claude-plugin",
-    "hooks",
-    "CHANGELOG.md"
+    "hooks"
   ],
   "pi": {
     "extensions": [

@@ -33,8 +33,7 @@
   },
   "files": [
     "dist",
-    "harness.schema.json",
-    "CHANGELOG.md"
+    "harness.schema.json"
   ],
   "scripts": {
     "build": "rm -rf dist tsconfig.tsbuildinfo && tsc -p . && node ../../tools/bundle.ts",
