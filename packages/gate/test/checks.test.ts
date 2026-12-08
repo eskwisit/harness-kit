@@ -54,18 +54,6 @@ test('naming: kebab of class, no dot suffix, no Component suffix', () => {
   assert.deepEqual(f, ['x/old.component.ts', 'x/price-tag.ts', 'x/user-card.ts']);
 });
 
-test('i18n: parity against the reference language and one root key', () => {
-  const r = repo();
-  r.write({
-    'f/i18n/en.ts': "export default { quote: { a: 'A', b: { c: 'C' } }, other: { x: 'X' } } as const;\n",
-    'f/i18n/fr.ts': "export default { quote: { a: 'A', z: 'Z' }, other: { x: 'X' } } as const;\n",
-    'f/i18n/en.d.ts': 'export {};\n',
-  });
-  const p = { i18n: { files: '**/i18n/*.ts', reference: 'en', singleRoot: true } };
-  const msgs = run(r, ['i18n'], p).map((x) => x.message).sort();
-  assert.deepEqual(msgs, ['2 top-level keys, use one', 'missing key quote.b.c', 'unknown key quote.z']);
-});
-
 test('protected and scope', () => {
   const r = repo();
   r.write({ 'harness.json': '{}', 'eslint.config.cjs': '', 'src/a.ts': '' });

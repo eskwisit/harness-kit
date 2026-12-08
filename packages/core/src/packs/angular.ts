@@ -21,5 +21,4 @@ export const angular: Rule[] = [
   { id: 'test.assert', text: 'Assert visible behavior: rendered text, outputs, store values and the API request payload.', globs: SPEC },
   { id: 'test.edge', text: 'Test the edge case that caused the change, not only the happy path.', globs: SPEC },
   { id: 'test.inputs', text: 'Set signal inputs with fixture.componentRef.setInput(name, value).', globs: SPEC },
-  { id: 'i18n.parity', text: 'Add each key to all language files, with the same structure.', roles: ['i18n'] },
 ];

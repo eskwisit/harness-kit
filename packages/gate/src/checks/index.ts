@@ -5,7 +5,6 @@ import type { Profile } from '@eskwisit/core';
 import { bypass } from './bypass.ts';
 import { comments } from './comments.ts';
 import { docs } from './docs.ts';
-import { i18n } from './i18n.ts';
 import { limits } from './limits.ts';
 import { naming } from './naming.ts';
 import { protectedFiles, scope } from './scope.ts';
@@ -14,7 +13,7 @@ import type { Check, CheckInput, Finding } from './types.ts';
 
 export type { Finding } from './types.ts';
 
-export const CHECKS: Record<string, Check> = { protected: protectedFiles, bypass, comments, docs, limits, naming, i18n, ste };
+export const CHECKS: Record<string, Check> = { protected: protectedFiles, bypass, comments, docs, limits, naming, ste };
 
 const ADDED_ONLY = new Set(['comments']);
 

@@ -25,7 +25,6 @@ export type Profile = {
   commit: { types: string[]; scopes: string[]; sign: boolean };
   limits: Limits;
   ste: { globs: string[]; terms: string[] };
-  i18n: { files: string; reference: string; singleRoot: boolean };
   checks: string[];
   exclude: string[];
   ignore: Record<string, string[]>;
@@ -38,7 +37,7 @@ export type Profile = {
 
 export const PROFILE_FILE = 'harness.json';
 
-export const DEFAULT_CHECKS = ['protected', 'bypass', 'comments', 'docs', 'limits', 'i18n', 'notes', 'ste'];
+export const DEFAULT_CHECKS = ['protected', 'bypass', 'comments', 'docs', 'limits', 'notes', 'ste'];
 
 export const DEFAULT_LIMITS: Limits = { ts: 200, fn: 40, html: 80, scss: 120, spec: 300, md: 60 };
 
@@ -82,7 +81,6 @@ export function detect(root: string): Profile {
     commit: { types: COMMIT_TYPES, scopes: detectScopes(root), sign: true },
     limits: DEFAULT_LIMITS,
     ste: { globs: ['**/*.md'], terms: [] },
-    i18n: { files: '**/i18n/*.{ts,json}', reference: 'en', singleRoot: false },
     checks: DEFAULT_CHECKS,
     exclude: [],
     ignore: {},
@@ -134,7 +132,6 @@ export function load(root: string): Profile {
     commit: { ...base.commit, ...(file['commit'] as object) },
     limits: { ...base.limits, ...(file['limits'] as object) },
     ste: { ...base.ste, ...(file['ste'] as object) },
-    i18n: { ...base.i18n, ...(file['i18n'] as object) },
     commands: (file['commands'] as Record<string, string> | undefined) ?? base.commands,
   } as Profile;
 }
