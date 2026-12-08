@@ -8,18 +8,17 @@ import { docs } from './docs.ts';
 import { i18n } from './i18n.ts';
 import { limits } from './limits.ts';
 import { naming } from './naming.ts';
-import { notes } from './notes.ts';
 import { protectedFiles, scope } from './scope.ts';
 import { ste } from './ste.ts';
 import type { Check, CheckInput, Finding } from './types.ts';
 
 export type { Finding } from './types.ts';
 
-export const CHECKS: Record<string, Check> = { protected: protectedFiles, bypass, comments, docs, limits, naming, i18n, notes, ste };
+export const CHECKS: Record<string, Check> = { protected: protectedFiles, bypass, comments, docs, limits, naming, i18n, ste };
 
 const ADDED_ONLY = new Set(['comments']);
 
-export type RunOptions = { role?: string; scopes?: string[][]; allow?: string[]; only?: string[] };
+export type RunOptions = { role?: string; scopes?: string[][]; allow?: string[]; only?: string[]; extra?: Record<string, Check> };
 
 export function runChecks(profile: Profile, snap: Snapshot, opts: RunOptions = {}): Finding[] {
   const keep = (p: string) => !profile.exclude.some((g) => matchesGlob(p, g));
@@ -32,10 +31,11 @@ export function runChecks(profile: Profile, snap: Snapshot, opts: RunOptions = {
     read: (p) => readFileSync(join(profile.root, p), 'utf8'),
     list: (d) => readdirSync(join(profile.root, d)).map((f) => join(d, f)),
   };
-  const names = (opts.only ?? profile.checks).filter((n) => CHECKS[n]);
+  const all = { ...CHECKS, ...opts.extra };
+  const names = (opts.only ?? profile.checks).filter((n) => all[n]);
   const found = names.flatMap((n) => {
     const ignored = profile.ignore[n] ?? [];
-    const out = CHECKS[n]!(input).filter((f) => !ignored.some((g) => matchesGlob(f.file, g)));
+    const out = all[n]!(input).filter((f) => !ignored.some((g) => matchesGlob(f.file, g)));
     return ADDED_ONLY.has(n) ? out.filter((f) => isAdded(visible, f)) : out;
   });
   return [...(opts.scopes ?? []).flatMap((g) => scope(g)(input)), ...found];

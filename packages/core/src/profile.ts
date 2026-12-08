@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DEFAULT_PLUGINS } from './plugin.ts';
 
 export type Limits = {
   ts: number;
@@ -32,6 +33,7 @@ export type Profile = {
   catalogs: Record<string, string[]>;
   models: Record<string, string>;
   vcs: 'git' | 'jj';
+  plugins: string[];
 };
 
 export const PROFILE_FILE = 'harness.json';
@@ -88,6 +90,7 @@ export function detect(root: string): Profile {
     catalogs: {},
     models: {},
     vcs: 'git',
+    plugins: DEFAULT_PLUGINS,
   };
 }
 
@@ -116,9 +119,13 @@ function detectScopes(root: string): string[] {
   return Array.isArray(rule?.[2]) ? (rule[2] as string[]) : [];
 }
 
+/**
+ * Reads the profile of a repo. Without harness.json, the profile is the detected default.
+ * @param root - The repo root.
+ * @returns The detected profile, with the values of harness.json on top.
+ */
 export function load(root: string): Profile {
-  const file = readJson(join(root, PROFILE_FILE));
-  if (!file) throw new Error(`${PROFILE_FILE} missing in ${root}. Run: hk init`);
+  const file = readJson(join(root, PROFILE_FILE)) ?? {};
   const base = detect(root);
   return {
     ...base,

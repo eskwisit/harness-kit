@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/commit",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "The commit rules of the agent harnesses: hk commit.",
   "keywords": [
     "ai-agents",
@@ -22,9 +22,9 @@
       "hk-source": "./src/index.ts",
       "default": "./dist/index.js"
     },
-    "./commands": {
-      "hk-source": "./src/commands.ts",
-      "default": "./dist/commands.js"
+    "./plugin": {
+      "hk-source": "./src/plugin.ts",
+      "default": "./dist/plugin.js"
     }
   },
   "files": [
@@ -38,11 +38,13 @@
   "engines": {
     "node": ">=24"
   },
-  "dependencies": {
+  "peerDependencies": {
+    "@eskwisit/core": ">=0.2.0 <1.0.0",
+    "@eskwisit/ste": ">=0.2.0 <1.0.0",
+    "typescript": ">=5.8"
+  },
+  "devDependencies": {
     "@eskwisit/core": "workspace:^",
     "@eskwisit/ste": "workspace:^"
-  },
-  "peerDependencies": {
-    "typescript": ">=5.8"
   }
 }

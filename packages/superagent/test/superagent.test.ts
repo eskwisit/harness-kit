@@ -7,7 +7,8 @@ import { citations } from '../src/citations.ts';
 import { system } from '../src/prompt.ts';
 import { role } from '@eskwisit/core';
 import { add, list, overlaps } from '../src/store.ts';
-import { land, prepare } from '../src/worktree.ts';
+import { land, prepare, shim } from '../src/worktree.ts';
+import { proveWithGate } from '../src/prove-with-gate.ts';
 import { jj, snapshot, writeTree } from '@eskwisit/core';
 import { colocate, repo } from '@eskwisit/core/testing';
 
@@ -102,4 +103,14 @@ test('jj landing makes one change for each ticket', () => {
   const log = jj(r.root, ['log', '--no-graph', '-r', '@--::@', '-T', 'description.first_line() ++ "|" ++ empty ++ "\\n"']);
   assert.deepEqual(log.split('\n'), ['|true', 'hk T6 util: add b|false', '|false']);
   assert.equal(jj(r.root, ['diff', '--name-only', '-r', '@-']), 'b.txt');
+});
+
+test('the gate proof comes from hk gate --json, and fails clearly without the gate plugin', async () => {
+  const bin = shim(repo().root, join(import.meta.dirname, '../../core/src/cli.ts'));
+  const r = repo({ 'a.txt': 'a\n' });
+  const proof = await proveWithGate(bin, r.root, ['all', '--no-commands']);
+  assert.equal(proof.ok, true);
+  assert.equal(proof.steps[0]?.name, 'checks');
+  r.write({ 'harness.json': '{"plugins":[]}\n' });
+  await assert.rejects(proveWithGate(bin, r.root, ['all', '--no-commands']), /Install @eskwisit\/gate/);
 });
