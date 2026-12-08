@@ -1,0 +1,28 @@
+name: trust
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Link each package to publish.yml
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for manifest in packages/*/package.json; do
+            name=$(node -p "require('./$manifest').name")
+            npx -y npm@latest trust github "$name" --file publish.yml --repo "$GITHUB_REPOSITORY" --allow-publish -y
+            npx -y npm@latest trust list "$name"
+          done
