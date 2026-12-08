@@ -1,5 +1,8 @@
 {
   "name": "mumble",
-  "version": "0.1.0",
-  "description": "Drop talk, keep facts: voice rules, a voice check on each reply and shrunk tool output with the original on disk."
+  "description": "Drop talk, keep facts: voice rules, a voice check on each reply and shrunk tool output with the original on disk.",
+  "author": {
+    "name": "eskwisit"
+  },
+  "license": "MIT"
 }
