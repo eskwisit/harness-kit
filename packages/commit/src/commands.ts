@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { load, type Command } from '@eskwisit/core';
 import { commit, plan, validate } from './commit.ts';
+import { orderHint } from './order.ts';
 
-const ORDER = 'Order: deps and config, testing, util, common, data-access, data-store, ui, shared, domains, apps, docs. Add ! after the scope for a break of a published API.';
 
 const commitCommand: Command = (args, ctx) => {
   const profile = load(ctx.root());
@@ -14,8 +14,9 @@ const commitCommand: Command = (args, ctx) => {
     return errors.length ? 1 : 0;
   }
   if (args[0] === 'plan') {
-    for (const g of plan(profile)) ctx.out(`${g.scope}: ${g.files.join(' ')}`);
-    ctx.out(ORDER);
+    const groups = plan(profile);
+    for (const g of groups) ctx.out(`${g.scope}: ${g.files.join(' ')}`);
+    ctx.out(orderHint(groups));
     return 0;
   }
   const split = args.indexOf('--');

@@ -3,6 +3,7 @@ import { fileset, git, gitRaw, jj, jjSigning, usesJj } from '@eskwisit/core';
 import type { Profile } from '@eskwisit/core';
 import { defaultLexicon, rejection, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { commitlint, hasCommitlint } from './commitlint.ts';
+import { sortGroups } from './order.ts';
 
 const HEADER = /^(?<type>[a-z]+)(?:\((?<scope>[a-z0-9,-]+)\))?(?<bang>!)?: (?<summary>.+)$/;
 const AI = /\b(claude|anthropic|openai|chatgpt|gpt-?\d|copilot|ai[- ](generated|assisted)|generated (with|by)|co-authored-by|pi-desktop)\b|🤖/i;
@@ -82,7 +83,7 @@ function isThirdPerson(word: string): boolean {
 export type Group = { scope: string; files: string[] };
 
 export function scopeOf(path: string, profile: Profile): string {
-  const map = (profile.commit as { map?: Record<string, string> }).map ?? {};
+  const map = profile.commit.map ?? {};
   for (const [glob, scope] of Object.entries(map)) if (matchesGlob(path, glob)) return scope;
   if (/(^|\/)(pnpm-lock\.yaml|package-lock\.json|pnpm-workspace\.yaml)$/.test(path)) return 'deps';
   const top = /^(apps|libraries|libs|packages|projects|tools)\/([^/]+)\//.exec(path);
@@ -99,7 +100,7 @@ export function plan(profile: Profile): Group[] {
   }
   const groups = new Map<string, string[]>();
   for (const f of files) groups.set(scopeOf(f, profile), [...(groups.get(scopeOf(f, profile)) ?? []), f]);
-  return [...groups].map(([scope, list]) => ({ scope, files: list.sort() }));
+  return sortGroups([...groups].map(([scope, list]) => ({ scope, files: list.sort() })), profile.commit.order);
 }
 
 export function commit(profile: Profile, message: string, paths: string[]): string {

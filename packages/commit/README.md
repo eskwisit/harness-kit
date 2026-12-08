@@ -14,7 +14,7 @@ pnpm add -D @eskwisit/core @eskwisit/ste @eskwisit/commit
 | --- | --- |
 | `hk commit -m "<subject>" -- <paths>` | Checks the subject, then makes one commit with only these paths. |
 | `hk commit check <file>` | Checks the subject in the file. Use it in the `commit-msg` hook. |
-| `hk commit plan` | Shows the changed files in groups, one group for each scope. |
+| `hk commit plan` | Shows the changed files in groups, one group for each scope, in commit sequence. Set the sequence with `"commit": { "order": ["deps", "data", "*", "app-*"] }`. `*` is the position of the other scopes. |
 
 ## Message rules
 

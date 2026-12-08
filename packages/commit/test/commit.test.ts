@@ -3,6 +3,7 @@ import { chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { commit, scopeOf, validate } from '../src/commit.ts';
+import { orderHint, sortGroups } from '../src/order.ts';
 import { execFileSync } from 'node:child_process';
 import { detect, jj, jjSigning } from '@eskwisit/core';
 import { colocate, repo } from '@eskwisit/core/testing';
@@ -88,4 +89,12 @@ test('jj signs with the gpg program and the key of git', () => {
   execFileSync('git', ['config', 'gpg.program', '/opt/gpg2'], { cwd: r.root });
   execFileSync('git', ['config', 'user.signingkey', 'ABC123'], { cwd: r.root });
   assert.deepEqual(jjSigning(r.root).filter((a) => a !== '--config'), ['user.name=t', 'user.email=t@t', 'signing.behavior=own', 'signing.backend=gpg', 'signing.backends.gpg.program=/opt/gpg2', 'signing.key=ABC123']);
+});
+
+test('plan groups follow the default sequence or the commit.order of the profile', () => {
+  const g = (...s: string[]) => s.map((scope) => ({ scope }));
+  assert.deepEqual(sortGroups(g('workspace', 'ui', 'deps', 'data', 'tools')).map((x) => x.scope), ['deps', 'data', 'ui', 'tools', 'workspace']);
+  assert.deepEqual(sortGroups(g('app-web', 'ui', 'data', 'deps'), ['deps', 'data', '*', 'app-*']).map((x) => x.scope), ['deps', 'data', 'ui', 'app-web']);
+  assert.deepEqual(sortGroups(g('b', 'a'), ['x']).map((x) => x.scope), ['a', 'b']);
+  assert.match(orderHint(g('deps', 'ui')), /^Commit the groups in this sequence: deps, ui\./);
 });
