@@ -59,9 +59,10 @@ The default is git. To use jj for the history, set `"vcs": "jj"` in `harness.jso
 - `.github/workflows/pipeline.yml` runs four steps, one after the other:
   1. `verify`: typecheck, test and build of the changed packages, then `hk gate all`. It runs on each push to `main` and on each pull request.
   2. `versions`: on `main` only, it finds the versions that npm does not have.
-  3. `publish`: it publishes these versions through OIDC (trusted publishing), without an npm token.
+  3. `publish`: it publishes these versions to npm through OIDC (trusted publishing), without an npm token. Then it publishes them to GitHub Packages, at `npm.pkg.github.com`, without provenance.
   4. `release`: it makes one GitHub release. The release has the newest entry of `CHANGELOG.md` and the npm package file of each published package.
-- To release, run `pnpm release`, then `git push origin main --tags`. The release sets the versions from the commit types. It writes the changelog of each package and one root `CHANGELOG.md`. A change that is in more than one package shows one time.
+- To release, run `pnpm release`, then `git push origin main --tags`. The release sets the versions from the commit types. Use `pnpm release --bump patch` to give a patch version to all packages.
+- The repo has one changelog only: the root `CHANGELOG.md`. Each release writes the full file again from the package tags and the git history. The new file replaces the old file fully. Use `node tools/release.ts --changelog` to write it again without a release.
 
 ## Mumble
 
