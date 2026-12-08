@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commit, scopeOf, validate } from '../src/commit.ts';
-import { detect, jj } from '@eskwisit/harness';
-import { colocate, repo } from '@eskwisit/harness/testing';
+import { detect, jj } from '@eskwisit/core';
+import { colocate, repo } from '@eskwisit/core/testing';
 
 const base = detect('/nonexistent');
 const profile = { ...base, commit: { types: ['feat', 'fix', 'chore'], scopes: ['ui', 'trading'] }, ste: { ...base.ste, terms: ['quote', 'size', 'cursor', 'position', 'alias', 'canvas', 'seed', 'header'] } };

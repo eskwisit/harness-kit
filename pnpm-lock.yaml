@@ -11,12 +11,12 @@ importers:
       '@eskwisit/commit':
         specifier: workspace:*
         version: link:packages/commit
+      '@eskwisit/core':
+        specifier: workspace:*
+        version: link:packages/core
       '@eskwisit/gate':
         specifier: workspace:*
         version: link:packages/gate
-      '@eskwisit/harness':
-        specifier: workspace:*
-        version: link:packages/harness
       '@eskwisit/notes':
         specifier: workspace:*
         version: link:packages/notes
@@ -41,9 +41,9 @@ importers:
 
   packages/commit:
     dependencies:
-      '@eskwisit/harness':
+      '@eskwisit/core':
         specifier: workspace:^
-        version: link:../harness
+        version: link:../core
       '@eskwisit/ste':
         specifier: workspace:^
         version: link:../ste
@@ -51,11 +51,17 @@ importers:
         specifier: '>=5.8'
         version: 6.0.3
 
+  packages/core:
+    devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
   packages/gate:
     dependencies:
-      '@eskwisit/harness':
+      '@eskwisit/core':
         specifier: workspace:^
-        version: link:../harness
+        version: link:../core
       '@eskwisit/notes':
         specifier: workspace:^
         version: link:../notes
@@ -64,12 +70,6 @@ importers:
         version: link:../ste
       typescript:
         specifier: '>=5.8'
-        version: 6.0.3
-
-  packages/harness:
-    devDependencies:
-      typescript:
-        specifier: ^6.0.3
         version: 6.0.3
 
   packages/mumble:
@@ -84,9 +84,9 @@ importers:
 
   packages/notes:
     dependencies:
-      '@eskwisit/harness':
+      '@eskwisit/core':
         specifier: workspace:^
-        version: link:../harness
+        version: link:../core
       typescript:
         specifier: '>=5.8'
         version: 6.0.3
@@ -99,12 +99,12 @@ importers:
 
   packages/superagent:
     dependencies:
+      '@eskwisit/core':
+        specifier: workspace:^
+        version: link:../core
       '@eskwisit/gate':
         specifier: workspace:^
         version: link:../gate
-      '@eskwisit/harness':
-        specifier: workspace:^
-        version: link:../harness
       '@eskwisit/notes':
         specifier: workspace:^
         version: link:../notes

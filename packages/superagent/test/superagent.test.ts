@@ -5,11 +5,11 @@ import { test } from 'node:test';
 import { parseDrafts, addDrafts } from '../src/plan.ts';
 import { citations } from '../src/citations.ts';
 import { system } from '../src/prompt.ts';
-import { role } from '@eskwisit/harness';
+import { role } from '@eskwisit/core';
 import { add, list, overlaps } from '../src/store.ts';
 import { land, prepare } from '../src/worktree.ts';
-import { jj, snapshot, writeTree } from '@eskwisit/harness';
-import { colocate, repo } from '@eskwisit/harness/testing';
+import { jj, snapshot, writeTree } from '@eskwisit/core';
+import { colocate, repo } from '@eskwisit/core/testing';
 
 test('overlapping writer tickets are serialized', () => {
   const r = repo();

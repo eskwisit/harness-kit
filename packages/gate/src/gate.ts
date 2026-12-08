@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { runChecks, type Finding } from './checks/index.ts';
-import { snapshot } from '@eskwisit/harness';
-import type { Profile } from '@eskwisit/harness';
-import { role as getRole } from '@eskwisit/harness';
+import { snapshot } from '@eskwisit/core';
+import type { Profile } from '@eskwisit/core';
+import { role as getRole } from '@eskwisit/core';
 
 export type Step = { name: string; cmd?: string; ok: boolean; ms: number; out: string };
 export type Proof = { role: string; base: string; tree: string; ok: boolean; steps: Step[]; at: string };

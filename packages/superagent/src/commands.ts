@@ -1,8 +1,8 @@
 import { parseArgs } from 'node:util';
-import { load, type Command, type CommandContext } from '@eskwisit/harness';
+import { load, type Command, type CommandContext } from '@eskwisit/core';
 import { plan } from './plan.ts';
 import { run } from './run.ts';
-import { role as getRole } from '@eskwisit/harness';
+import { role as getRole } from '@eskwisit/core';
 import { add, get, list, save } from './store.ts';
 import type { Host } from './host.ts';
 

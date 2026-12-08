@@ -24,7 +24,7 @@
       "test"
     ],
     "scopes": [
-      "harness",
+      "core",
       "gate",
       "commit",
       "superagent",
@@ -36,7 +36,7 @@
       "packages"
     ],
     "map": {
-      "packages/harness/**": "harness",
+      "packages/core/**": "core",
       "packages/gate/**": "gate",
       "packages/commit/**": "commit",
       "packages/superagent/**": "superagent",
@@ -95,7 +95,7 @@
   ],
   "ignore": {
     "bypass": [
-      "packages/harness/src/rules.ts",
+      "packages/core/src/rules.ts",
       "packages/superagent/src/prompt.ts",
       "packages/gate/src/checks/bypass.ts",
       "packages/*/test/**"
@@ -104,7 +104,7 @@
       "packages/*/test/**"
     ],
     "limits": [
-      "packages/harness/src/packs/**"
+      "packages/core/src/packs/**"
     ]
   },
   "exclude": [

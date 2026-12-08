@@ -1,5 +1,5 @@
 {
-  "name": "@eskwisit/harness",
+  "name": "@eskwisit/core",
   "version": "0.1.1",
   "description": "The core of the agent harnesses: repo profile, git and jj, rules, roles, context and the hk CLI.",
   "keywords": [
@@ -11,7 +11,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eskwisit/harness-kit.git",
-    "directory": "packages/harness"
+    "directory": "packages/core"
   },
   "publishConfig": {
     "access": "public"

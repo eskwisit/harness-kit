@@ -3,7 +3,7 @@ import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, rmSync,
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { DIFF, git, gitRaw, jj, writeTree } from '@eskwisit/harness';
+import { DIFF, git, gitRaw, jj, writeTree } from '@eskwisit/core';
 import { linkModules } from './link-modules.ts';
 import { hkDir } from './store.ts';
 

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { git, load, PROFILE_FILE, resolveBase, type Command } from '@eskwisit/harness';
+import { git, load, PROFILE_FILE, resolveBase, type Command } from '@eskwisit/core';
 import { checkProse, defaultLexicon, dictionaryPath, extract, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { gate } from './gate.ts';
 

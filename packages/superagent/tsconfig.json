@@ -9,7 +9,7 @@
   ],
   "references": [
     {
-      "path": "../harness"
+      "path": "../core"
     },
     {
       "path": "../gate"
