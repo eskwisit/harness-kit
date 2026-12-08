@@ -98,13 +98,17 @@
       "packages/core/src/rules.ts",
       "packages/superagent/src/prompt.ts",
       "packages/gate/src/checks/bypass.ts",
-      "packages/*/test/**"
+      "packages/*/test/**",
+      "packages/gate/README.md"
     ],
     "comments": [
       "packages/*/test/**"
     ],
     "limits": [
       "packages/core/src/packs/**"
+    ],
+    "ste": [
+      "**/CHANGELOG.md"
     ]
   },
   "exclude": [
