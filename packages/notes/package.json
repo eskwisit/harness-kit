@@ -42,8 +42,7 @@
     "node": ">=24"
   },
   "peerDependencies": {
-    "@eskwisit/core": ">=0.2.0 <1.0.0",
-    "typescript": ">=5.8"
+    "@eskwisit/core": ">=0.2.0 <1.0.0"
   },
   "devDependencies": {
     "@eskwisit/core": "workspace:^"

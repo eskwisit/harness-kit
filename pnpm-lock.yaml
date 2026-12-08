@@ -43,10 +43,6 @@ importers:
         version: 6.0.3
 
   packages/commit:
-    dependencies:
-      typescript:
-        specifier: '>=5.8'
-        version: 6.0.3
     devDependencies:
       '@eskwisit/core':
         specifier: workspace:^
@@ -64,7 +60,7 @@ importers:
   packages/gate:
     dependencies:
       typescript:
-        specifier: '>=5.8'
+        specifier: '>=5.8 <7'
         version: 6.0.3
     devDependencies:
       '@eskwisit/core':
@@ -84,10 +80,6 @@ importers:
         version: 0.28.2
 
   packages/notes:
-    dependencies:
-      typescript:
-        specifier: '>=5.8'
-        version: 6.0.3
     devDependencies:
       '@eskwisit/core':
         specifier: workspace:^
@@ -100,10 +92,6 @@ importers:
         version: 4.10.38
 
   packages/superagent:
-    dependencies:
-      typescript:
-        specifier: '>=5.8'
-        version: 6.0.3
     devDependencies:
       '@eskwisit/core':
         specifier: workspace:^

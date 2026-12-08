@@ -42,7 +42,7 @@
     "node": ">=24"
   },
   "peerDependencies": {
-    "typescript": ">=5.8"
+    "typescript": ">=5.8 <7"
   },
   "devDependencies": {
     "typescript": "^6.0.3"
