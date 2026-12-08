@@ -1,11 +1,11 @@
-import { resolveBase, usesJj, writeTree } from '@eskwisit/harness';
+import { resolveBase, usesJj, writeTree } from '@eskwisit/core';
 import { gate, type Proof } from '@eskwisit/gate';
-import { context } from '@eskwisit/harness';
-import type { Profile } from '@eskwisit/harness';
+import { context } from '@eskwisit/core';
+import type { Profile } from '@eskwisit/core';
 import { argv, launch, model, type Host } from './host.ts';
 import { message, system } from './prompt.ts';
 import { citations } from './citations.ts';
-import { role as getRole } from '@eskwisit/harness';
+import { role as getRole } from '@eskwisit/core';
 import { format, list as listNotes, select } from '@eskwisit/notes';
 import { list, save, type Ticket } from './store.ts';
 import { land, prepare, remove, shim } from './worktree.ts';

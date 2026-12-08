@@ -1,6 +1,6 @@
 import { matchesGlob } from 'node:path';
-import { fileset, git, gitRaw, jj, usesJj } from '@eskwisit/harness';
-import type { Profile } from '@eskwisit/harness';
+import { fileset, git, gitRaw, jj, usesJj } from '@eskwisit/core';
+import type { Profile } from '@eskwisit/core';
 import { defaultLexicon, rejection, SOFTWARE_TERMS } from '@eskwisit/ste';
 
 const HEADER = /^(?<type>[a-z]+)(?:\((?<scope>[a-z0-9,-]+)\))?(?<bang>!)?: (?<summary>.+)$/;

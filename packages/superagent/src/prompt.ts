@@ -1,4 +1,4 @@
-import type { Role } from '@eskwisit/harness';
+import type { Role } from '@eskwisit/core';
 import type { Ticket } from './store.ts';
 
 const WRITER = [

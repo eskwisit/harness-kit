@@ -6,7 +6,7 @@ Small, deterministic harnesses for AI agents. They work in Claude Code, pi and P
 
 | Package | Use |
 | --- | --- |
-| `@eskwisit/harness` | The core: repo profile, git, rules, roles, context and the `hk` CLI. |
+| `@eskwisit/core` | The core: repo profile, git, rules, roles, context and the `hk` CLI. |
 | `@eskwisit/gate` | The checks and the gate: `hk gate`, `hk ste`. |
 | `@eskwisit/commit` | The commit rules: `hk commit`. |
 | `@eskwisit/superagent` | Tickets, workers and proofs: `hk plan`, `hk run`, `hk ticket`. |
@@ -16,7 +16,7 @@ Small, deterministic harnesses for AI agents. They work in Claude Code, pi and P
 
 ## Use in a repo
 
-1. Install: `pnpm add -D @eskwisit/harness @eskwisit/gate @eskwisit/commit @eskwisit/superagent @eskwisit/notes`.
+1. Install: `pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/commit @eskwisit/superagent @eskwisit/notes`.
 2. Write the profile: `pnpm hk init`. Then edit `harness.json`.
 3. Write the agent pointers: `pnpm hk sync`. Make the notes folders: `pnpm hk notes init`.
 4. In the `commit-msg` hook, run: `pnpm hk commit check "$1"`.

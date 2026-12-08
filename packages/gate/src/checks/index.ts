@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, matchesGlob } from 'node:path';
-import type { Snapshot } from '@eskwisit/harness';
-import type { Profile } from '@eskwisit/harness';
+import type { Snapshot } from '@eskwisit/core';
+import type { Profile } from '@eskwisit/core';
 import { bypass } from './bypass.ts';
 import { comments } from './comments.ts';
 import { docs } from './docs.ts';

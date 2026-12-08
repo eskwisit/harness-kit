@@ -1,6 +1,6 @@
 import ts from 'typescript';
-import { git } from '@eskwisit/harness';
-import type { Limits } from '@eskwisit/harness';
+import { git } from '@eskwisit/core';
+import type { Limits } from '@eskwisit/core';
 import { finding, live, type Check, type Finding } from './types.ts';
 
 export function kindOf(path: string): keyof Limits | null {

@@ -1,7 +1,7 @@
-import { context } from '@eskwisit/harness';
-import type { Profile } from '@eskwisit/harness';
+import { context } from '@eskwisit/core';
+import type { Profile } from '@eskwisit/core';
 import { argv, launch, model, type Host } from './host.ts';
-import { ROLES, role as getRole } from '@eskwisit/harness';
+import { ROLES, role as getRole } from '@eskwisit/core';
 import { add, type Ticket } from './store.ts';
 
 type Draft = { role: string; goal: string; paths: string[]; after?: number[] };

@@ -39,7 +39,7 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@eskwisit/harness": "workspace:^",
+    "@eskwisit/core": "workspace:^",
     "@eskwisit/ste": "workspace:^",
     "@eskwisit/notes": "workspace:^"
   },
