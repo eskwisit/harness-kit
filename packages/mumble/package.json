@@ -1,6 +1,14 @@
 {
   "name": "@eskwisit/mumble",
   "version": "0.1.0",
+  "description": "The agent voice, the voice check and shrunk tool output.",
+  "keywords": [
+    "pi-package",
+    "ai-agents",
+    "harness"
+  ],
+  "license": "MIT",
+  "author": "eskwisit",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eskwisit/harness-kit.git",
@@ -10,9 +18,6 @@
     "access": "public"
   },
   "type": "module",
-  "keywords": [
-    "pi-package"
-  ],
   "exports": {
     ".": {
       "hk-source": "./src/index.ts",

@@ -1,6 +1,13 @@
 {
   "name": "@eskwisit/ste",
   "version": "0.1.0",
+  "description": "The ASD-STE100 dictionary (Issue 9) and the prose check.",
+  "keywords": [
+    "ai-agents",
+    "harness"
+  ],
+  "license": "MIT",
+  "author": "eskwisit",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eskwisit/harness-kit.git",
@@ -24,6 +31,9 @@
     "typecheck": "tsc -p . --noEmit",
     "test": "node --conditions=hk-source --test \"test/**/*.test.ts\""
   },
+  "engines": {
+    "node": ">=24"
+  },
   "peerDependencies": {
     "pdfjs-dist": ">=4"
   },
@@ -31,9 +41,6 @@
     "pdfjs-dist": {
       "optional": true
     }
-  },
-  "engines": {
-    "node": ">=24"
   },
   "devDependencies": {
     "pdfjs-dist": "^4.10.38"
