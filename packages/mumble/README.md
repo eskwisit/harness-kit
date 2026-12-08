@@ -6,7 +6,7 @@ A plugin for agents. It sets a short voice for the replies, checks each reply an
 
 - Claude Code: `claude plugin marketplace add eskwisit/harness-kit`, then `claude plugin install mumble@harness-kit`.
 - pi: `pi install npm:@eskwisit/mumble`.
-- PI-Desktop: get `mumble-pi-desktop-<version>.zip` from the GitHub release, then install the `pi-desktop` folder.
+- PI-Desktop: download `eskwisit.mumble-<version>.piplug` from the latest GitHub release. Open the plugins page of PI-Desktop and install the file. Then give the `agent.extension` permission.
 
 ## Voices
 
