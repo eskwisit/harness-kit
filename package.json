@@ -12,12 +12,12 @@
     "typecheck": "nx run-many -t typecheck",
     "test": "nx run-many -t test",
     "gate": "pnpm hk gate all",
-    "hk": "node --conditions=hk-source packages/harness/src/cli.ts"
+    "hk": "node --conditions=hk-source packages/core/src/cli.ts"
   },
   "devDependencies": {
     "@eskwisit/commit": "workspace:*",
     "@eskwisit/gate": "workspace:*",
-    "@eskwisit/harness": "workspace:*",
+    "@eskwisit/core": "workspace:*",
     "@eskwisit/notes": "workspace:*",
     "@eskwisit/ste": "workspace:*",
     "@eskwisit/superagent": "workspace:*",

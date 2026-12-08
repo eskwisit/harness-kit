@@ -1,5 +1,5 @@
-import type { Snapshot } from '@eskwisit/harness';
-import type { Profile } from '@eskwisit/harness';
+import type { Snapshot } from '@eskwisit/core';
+import type { Profile } from '@eskwisit/core';
 
 export type Finding = { check: string; file: string; line?: number; message: string };
 

@@ -42,7 +42,7 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@eskwisit/harness": "workspace:^"
+    "@eskwisit/core": "workspace:^"
   },
   "peerDependencies": {
     "typescript": ">=5.8"
