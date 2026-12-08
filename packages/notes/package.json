@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/notes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Micro-notes for agents in .agents/notes: hk notes, harness-notes.",
   "keywords": [
     "ai-agents",
