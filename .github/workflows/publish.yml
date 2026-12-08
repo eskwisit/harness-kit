@@ -28,7 +28,8 @@ jobs:
           new=""
           for manifest in packages/*/package.json; do
             id=$(node -p "const p=require('./$manifest'); p.name + '@' + p.version")
-            npm view "$id" version >/dev/null 2>&1 || new="$new $id"
+            name=${id%@*}; version=${id##*@}
+            curl -fsS "https://registry.npmjs.org/${name/\//%2f}?t=$(date +%s)" | grep -q "\"$version\":" || new="$new $id"
           done
           echo "list=${new# }" >> "$GITHUB_OUTPUT"
           echo "new versions: ${new:- none}"
@@ -39,6 +40,18 @@ jobs:
       - name: Publish
         if: steps.new.outputs.list != ''
         run: pnpm -r publish --access public --no-git-checks
+
+      - name: Wait until npm serves the new versions
+        if: steps.new.outputs.list != ''
+        timeout-minutes: 15
+        run: |
+          for id in ${{ steps.new.outputs.list }}; do
+            name=${id%@*}; version=${id##*@}
+            until curl -fsS "https://registry.npmjs.org/${name/\//%2f}?t=$(date +%s)" | grep -q "\"$version\":"; do
+              echo "waiting for $id"; sleep 20
+            done
+            echo "visible: $id"
+          done
 
       - name: Release with the PI-Desktop plugin
         if: contains(steps.new.outputs.list, '@eskwisit/mumble@')
