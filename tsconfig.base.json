@@ -17,6 +17,7 @@
     ],
     "customConditions": [
       "hk-source"
-    ]
+    ],
+    "emitDeclarationOnly": true
   }
 }

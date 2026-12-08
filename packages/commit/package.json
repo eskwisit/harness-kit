@@ -24,7 +24,9 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -b"
+    "build": "rm -rf dist tsconfig.tsbuildinfo && tsc -p . && node ../../tools/bundle.ts",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "node --conditions=hk-source --test \"test/**/*.test.ts\""
   },
   "engines": {
     "node": ">=24"
