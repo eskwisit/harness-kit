@@ -1,6 +1,6 @@
 # harness-kit
 
-Small, deterministic harnesses for AI agents in your repositories. They work in Claude Code, pi and PI-Desktop.
+Small, deterministic harnesses for AI agents. They work in Claude Code, pi and PI-Desktop.
 
 ## Packages
 
@@ -50,9 +50,14 @@ The default is git. To use jj for the history, set `"vcs": "jj"` in `harness.jso
 - Run all: `pnpm nx run-many -t typecheck test build`. Run only the changed packages: `pnpm nx affected -t typecheck test build`.
 - CI runs `.github/workflows/ci.yml` on each push to `main` and on each pull request.
 - To release, increase the versions, then push a tag `v<version>`. The workflow `publish.yml` publishes the new versions to npm.
+- npm trusts `publish.yml` through OIDC (trusted publishing). The workflow does not use an npm token.
 
 ## Mumble
 
 - Claude Code: `claude plugin marketplace add <harness-kit>`, then `claude plugin install mumble@harness-kit`.
 - pi: `pi install npm:@eskwisit/mumble`.
 - PI-Desktop: install the plugin from `packages/mumble/bundle/pi-desktop`.
+
+## License
+
+MIT
