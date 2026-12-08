@@ -60,20 +60,22 @@
     "version": {
       "conventionalCommits": true,
       "preserveLocalDependencyProtocols": true,
-      "git": {
-        "commit": true,
-        "tag": true,
-        "commitMessage": "chore(release): publish the new versions"
-      },
       "fallbackCurrentVersionResolver": "disk"
     },
     "changelog": {
-      "projectChangelogs": false,
       "workspaceChangelog": false,
-      "git": {
-        "commit": false,
-        "tag": false
+      "projectChangelogs": {
+        "createRelease": false,
+        "file": "{projectRoot}/CHANGELOG.md",
+        "renderOptions": {
+          "authors": false
+        }
       }
+    },
+    "git": {
+      "commit": true,
+      "tag": true,
+      "commitMessage": "chore(release): publish the new versions"
     }
   }
 }

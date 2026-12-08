@@ -53,12 +53,17 @@ jobs:
             echo "visible: $id"
           done
 
-      - name: Release with the PI-Desktop plugin
-        if: contains(steps.new.outputs.list, '@eskwisit/mumble@')
+      - name: GitHub release with all the published packages
+        if: steps.new.outputs.list != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(node -p "require('./packages/mumble/package.json').version")
-          asset="mumble-pi-desktop-${version}.zip"
-          (cd packages/mumble/bundle && zip -qr "$GITHUB_WORKSPACE/$asset" pi-desktop)
-          gh release create "@eskwisit/mumble@${version}" "$asset" --target "$GITHUB_SHA" --title "mumble ${version}" --generate-notes
+          day=$(date -u +%Y-%m-%d)
+          node tools/release-notes.ts ${{ steps.new.outputs.list }} > "$RUNNER_TEMP/notes.md"
+          assets=()
+          if [[ " ${{ steps.new.outputs.list }} " == *" @eskwisit/mumble@"* ]]; then
+            version=$(node -p "require('./packages/mumble/package.json').version")
+            assets+=("$RUNNER_TEMP/mumble-pi-desktop-${version}.zip")
+            (cd packages/mumble/bundle && zip -qr "${assets[0]}" pi-desktop)
+          fi
+          gh release create "release-${day}-${GITHUB_SHA::7}" "${assets[@]}" --target "$GITHUB_SHA" --title "Release ${day}" --notes-file "$RUNNER_TEMP/notes.md"
