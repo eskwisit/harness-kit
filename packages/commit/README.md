@@ -16,12 +16,20 @@ pnpm add -D @eskwisit/core @eskwisit/ste @eskwisit/commit
 | `hk commit check <file>` | Checks the subject in the file. Use it in the `commit-msg` hook. |
 | `hk commit plan` | Shows the changed files in groups, one group for each scope. |
 
-## Subject rules
+## Message rules
 
-- The format is `<type>(<scope>): <summary>`. Add `!` after the scope for a change that breaks an API.
-- The type and the scope must be in the lists of the profile.
-- Write one line of 72 characters or fewer. Do not add a body.
+If the repo has a commitlint config, `hk commit` uses the commitlint of the repo for the format. Install `@commitlint/cli` in the repo. A commitlint config is a `.commitlintrc*` file, a `commitlint.config.*` file or a `commitlint` key in `package.json`.
+
+If the repo has no commitlint config, these rules apply. They come from the `Conventional Commits` standard and the Angular commit rules:
+
+- The format of the header is `<type>(<scope>): <summary>`. Add `!` after the scope for a change that breaks an API.
+- The type and the scope must be in the lists of the profile. The default types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`.
+- The header has 72 characters or fewer.
 - Start the summary with a lowercase letter. Use the imperative. Do not put a period at the end.
+- A body is optional. Put a blank line before it. Each line of the body has 100 characters or fewer.
+
+These rules apply with commitlint and without commitlint:
+
 - Write the summary in ASD-STE100.
 - Do not write the name of an AI tool, and do not write that an AI wrote the change.
 

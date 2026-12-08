@@ -2,10 +2,12 @@ import { matchesGlob } from 'node:path';
 import { fileset, git, gitRaw, jj, jjSigning, usesJj } from '@eskwisit/core';
 import type { Profile } from '@eskwisit/core';
 import { defaultLexicon, rejection, SOFTWARE_TERMS } from '@eskwisit/ste';
+import { commitlint, hasCommitlint } from './commitlint.ts';
 
 const HEADER = /^(?<type>[a-z]+)(?:\((?<scope>[a-z0-9,-]+)\))?(?<bang>!)?: (?<summary>.+)$/;
 const AI = /\b(claude|anthropic|openai|chatgpt|gpt-?\d|copilot|ai[- ](generated|assisted)|generated (with|by)|co-authored-by|pi-desktop)\b|🤖/i;
 const IMPERATIVE_ED_ING = new Set(['seed', 'embed', 'feed', 'proceed', 'need', 'bring', 'string', 'ring', 'shed', 'bleed', 'breed', 'speed', 'succeed', 'exceed']);
+const MAX_HEADER = 72;
 
 export function clean(message: string): string {
   return message
@@ -15,12 +17,30 @@ export function clean(message: string): string {
     .trim();
 }
 
+/**
+ * Checks a commit message. With a commitlint config in the repo, commitlint checks the format.
+ * Without one, the Conventional Commits and Angular rules apply, with a header of 72 characters or fewer.
+ * The STE and AI rules apply in the two cases.
+ * @param message - The commit message.
+ * @param profile - The repo profile.
+ * @returns The errors, or an empty list.
+ */
 export function validate(message: string, profile: Profile): string[] {
   const text = clean(message);
+  const header = text.split('\n')[0] ?? '';
+  const ai = AI.test(text) ? ['do not mention AI tools or AI authorship'] : [];
+  if (hasCommitlint(profile.root)) {
+    const summary = HEADER.exec(header)?.groups?.['summary'] ?? header;
+    return [...commitlint(profile.root, text), ...ai, ...steErrors(summary, profile)];
+  }
+  return [...ai, ...defaultErrors(text, profile)];
+}
+
+function defaultErrors(text: string, profile: Profile): string[] {
   const [header = '', ...rest] = text.split('\n');
   const errors: string[] = [];
-  if (rest.some((l) => l.trim())) errors.push('subject line only: remove the body and trailers');
-  if (AI.test(text)) errors.push('do not mention AI tools or AI authorship');
+  if (rest.length && rest[0]?.trim()) errors.push('put a blank line between the header and the body');
+  if (rest.some((l) => l.length > 100)) errors.push('body lines must have 100 characters or fewer');
   const m = HEADER.exec(header);
   if (!m?.groups) return [...errors, 'format: <type>(<scope>)!: <summary>'];
   const { type = '', scope, summary = '' } = m.groups;
@@ -28,16 +48,21 @@ export function validate(message: string, profile: Profile): string[] {
   const scopes = scope?.split(',') ?? [];
   const bad = scopes.filter((s) => profile.commit.scopes.length && !profile.commit.scopes.includes(s));
   if (bad.length) errors.push(`scope "${bad.join(',')}" not in: ${profile.commit.scopes.join(', ')}`);
-  if (header.length > 72) errors.push(`subject has ${header.length} characters, max 72`);
-  return [...errors, ...summaryErrors(summary, profile)];
+  if (header.length > MAX_HEADER) errors.push(`header has ${header.length} characters, max ${MAX_HEADER}`);
+  return [...errors, ...styleErrors(summary), ...steErrors(summary, profile)];
 }
 
-function summaryErrors(summary: string, profile: Profile): string[] {
+function styleErrors(summary: string): string[] {
   const errors: string[] = [];
   const first = summary.split(/\s+/)[0] ?? '';
   if (/^[A-Z]/.test(summary)) errors.push('start the summary with a lowercase letter');
   if (/[.!]$/.test(summary)) errors.push('do not end the summary with a period');
   if ((/(ed|ing)$/.test(first) && !IMPERATIVE_ED_ING.has(first)) || isThirdPerson(first)) errors.push(`use the imperative: "${first}" -> base form`);
+  return errors;
+}
+
+function steErrors(summary: string, profile: Profile): string[] {
+  const errors: string[] = [];
   const lex = defaultLexicon((profile.ste as { dictionary?: string }).dictionary);
   const terms = new Set([...SOFTWARE_TERMS, ...profile.ste.terms.map((t) => t.toLowerCase())]);
   const list = summary.toLowerCase().match(/[a-z][a-z'-]*/g) ?? [];

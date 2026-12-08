@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { chmodSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { commit, scopeOf, validate } from '../src/commit.ts';
 import { execFileSync } from 'node:child_process';
@@ -14,16 +16,38 @@ test('accepts a conventional subject', () => {
   assert.deepEqual(validate('fix(ui,trading)!: remove the selector\n# comment\n', profile), []);
 });
 
-test('rejects body, AI mentions, bad type, scope and style', () => {
-  const errors = validate('Feature(web): Added stuff.\n\nCo-Authored-By: Claude <noreply@anthropic.com>', profile);
-  assert.ok(errors.some((e) => e.includes('subject line only')));
+test('accepts a body after a blank line', () => {
+  assert.deepEqual(validate('feat(ui): add quote header\n\nShow the quote above the table.', profile), []);
+});
+
+test('rejects AI mentions, a bad body, bad type, scope and style', () => {
+  const errors = validate('Feature(web): Added stuff.\nCo-Authored-By: Claude <noreply@anthropic.com>', profile);
+  assert.ok(errors.some((e) => e.includes('blank line')));
   assert.ok(errors.some((e) => e.includes('AI')));
   assert.ok(errors.some((e) => e.includes('format')));
+  assert.ok(validate(`feat(ui): add quote header\n\n${'a'.repeat(101)}`, profile).some((e) => e.includes('100 characters')));
+  assert.ok(validate(`feat(ui): add quote header ${'a'.repeat(50)}`, profile).some((e) => e.includes('max 72')));
   const style = validate('feat(web): Added stuff.', profile);
   assert.ok(style.some((e) => e.includes('scope "web"')));
   assert.ok(style.some((e) => e.includes('lowercase')));
   assert.ok(style.some((e) => e.includes('period')));
   assert.ok(style.some((e) => e.includes('imperative')));
+});
+
+const FAKE_COMMITLINT = '#!/bin/sh\ncase "$(cat)" in *Bad*) echo "✖   subject must be lower-case [subject-case]"; echo "✖   found 1 problems, 0 warnings"; exit 1;; esac\n';
+
+test('with a commitlint config, commitlint checks the format and the STE and AI rules stay', () => {
+  const r = repo({ '.commitlintrc.json': '{}\n', 'node_modules/.bin/commitlint': FAKE_COMMITLINT });
+  chmodSync(join(r.root, 'node_modules/.bin/commitlint'), 0o755);
+  const p = r.profile({ commit: { types: ['feat'], scopes: [], sign: false } });
+  assert.deepEqual(validate('custom: Use a type of the config', p), []);
+  assert.deepEqual(validate('feat: Bad subject', p), ['commitlint ✖   subject must be lower-case [subject-case]']);
+  assert.ok(validate('feat: add the claude helper', p).some((e) => e.includes('AI')));
+});
+
+test('with a commitlint config and no commitlint, the check fails', () => {
+  const r = repo({ 'package.json': '{ "commitlint": {} }\n' });
+  assert.ok(validate('feat: add a', r.profile({})).some((e) => e.includes('@commitlint/cli is not installed')));
 });
 
 test('scope from path', () => {
