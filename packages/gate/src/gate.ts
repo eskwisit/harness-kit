@@ -7,7 +7,7 @@ export type { Proof, Step } from '@eskwisit/core';
 export type GateOptions = { role: string; base: string; ref?: string; scope?: string[]; commands?: boolean; cwd?: string; timeoutMin?: number; checks?: Record<string, Check> };
 
 export function gate(profile: Profile, opts: GateOptions): Proof {
-  const r = opts.role === 'all' ? null : getRole(opts.role);
+  const r = opts.role === 'all' ? null : getRole(opts.role, profile);
   const snap = snapshot(opts.cwd ?? profile.root, opts.base);
   const steps: Step[] = [checkStep(profile, snap, opts, r?.allow)];
   const keys = r ? r.commands : ['lint', 'test', 'build'];
@@ -21,7 +21,7 @@ export function gate(profile: Profile, opts: GateOptions): Proof {
 
 function checkStep(profile: Profile, snap: ReturnType<typeof snapshot>, opts: GateOptions, allow?: string[]): Step {
   const start = Date.now();
-  const scopes = [opts.scope ?? [], opts.role === 'all' ? [] : getRole(opts.role).write].filter((g) => g.length);
+  const scopes = [opts.scope ?? [], opts.role === 'all' ? [] : getRole(opts.role, profile).write].filter((g) => g.length);
   const findings = runChecks(profile, snap, { role: opts.role, scopes, allow, extra: opts.checks });
   return { name: 'checks', ok: findings.length === 0, ms: Date.now() - start, out: format(findings) };
 }
