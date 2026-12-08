@@ -1,12 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { runChecks, type Finding } from './checks/index.ts';
-import { snapshot } from '@eskwisit/core';
-import type { Profile } from '@eskwisit/core';
+import { snapshot, type Check, type Profile, type Proof, type Step } from '@eskwisit/core';
 import { role as getRole } from '@eskwisit/core';
 
-export type Step = { name: string; cmd?: string; ok: boolean; ms: number; out: string };
-export type Proof = { role: string; base: string; tree: string; ok: boolean; steps: Step[]; at: string };
-export type GateOptions = { role: string; base: string; ref?: string; scope?: string[]; commands?: boolean; cwd?: string; timeoutMin?: number };
+export type { Proof, Step } from '@eskwisit/core';
+export type GateOptions = { role: string; base: string; ref?: string; scope?: string[]; commands?: boolean; cwd?: string; timeoutMin?: number; checks?: Record<string, Check> };
 
 export function gate(profile: Profile, opts: GateOptions): Proof {
   const r = opts.role === 'all' ? null : getRole(opts.role);
@@ -24,7 +22,7 @@ export function gate(profile: Profile, opts: GateOptions): Proof {
 function checkStep(profile: Profile, snap: ReturnType<typeof snapshot>, opts: GateOptions, allow?: string[]): Step {
   const start = Date.now();
   const scopes = [opts.scope ?? [], opts.role === 'all' ? [] : getRole(opts.role).write].filter((g) => g.length);
-  const findings = runChecks(profile, snap, { role: opts.role, scopes, allow });
+  const findings = runChecks(profile, snap, { role: opts.role, scopes, allow, extra: opts.checks });
   return { name: 'checks', ok: findings.length === 0, ms: Date.now() - start, out: format(findings) };
 }
 

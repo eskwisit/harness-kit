@@ -10,12 +10,6 @@
   "references": [
     {
       "path": "../core"
-    },
-    {
-      "path": "../gate"
-    },
-    {
-      "path": "../notes"
     }
   ]
 }

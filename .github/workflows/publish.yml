@@ -2,7 +2,8 @@ name: publish
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['packages/*/package.json']
   workflow_dispatch:
 
 permissions:
@@ -21,17 +22,30 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - run: pnpm nx run-many -t typecheck test build
+      - name: Find the versions that npm does not have
+        id: new
+        run: |
+          new=""
+          for manifest in packages/*/package.json; do
+            id=$(node -p "const p=require('./$manifest'); p.name + '@' + p.version")
+            npm view "$id" version >/dev/null 2>&1 || new="$new $id"
+          done
+          echo "list=${new# }" >> "$GITHUB_OUTPUT"
+          echo "new versions: ${new:- none}"
+
+      - if: steps.new.outputs.list != ''
+        run: pnpm nx run-many -t typecheck test build
 
       - name: Publish
+        if: steps.new.outputs.list != ''
         run: pnpm -r publish --access public --no-git-checks
 
       - name: Release with the PI-Desktop plugin
-        if: startsWith(github.ref, 'refs/tags/')
+        if: contains(steps.new.outputs.list, '@eskwisit/mumble@')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node -p "require('./packages/mumble/package.json').version")
           asset="mumble-pi-desktop-${version}.zip"
           (cd packages/mumble/bundle && zip -qr "$GITHUB_WORKSPACE/$asset" pi-desktop)
-          gh release create "$GITHUB_REF_NAME" "$asset" --generate-notes --verify-tag
+          gh release create "@eskwisit/mumble@${version}" "$asset" --target "$GITHUB_SHA" --title "mumble ${version}" --generate-notes

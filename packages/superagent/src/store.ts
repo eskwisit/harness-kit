@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Proof } from '@eskwisit/gate';
+import type { Proof } from '@eskwisit/core';
 import { git } from '@eskwisit/core';
 import { role } from '@eskwisit/core';
 

@@ -1,0 +1,15 @@
+{
+  "name": "@eskwisit/tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "nx": {
+    "targets": {
+      "test": {
+        "inputs": ["default", "{workspaceRoot}/packages/*/src/**/*", "{workspaceRoot}/packages/*/package.json"]
+      }
+    }
+  }
+}
