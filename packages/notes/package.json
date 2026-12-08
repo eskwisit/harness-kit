@@ -1,6 +1,13 @@
 {
   "name": "@eskwisit/notes",
   "version": "0.1.0",
+  "description": "Micro-notes for agents in .agents/notes: hk notes, harness-notes.",
+  "keywords": [
+    "ai-agents",
+    "harness"
+  ],
+  "license": "MIT",
+  "author": "eskwisit",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eskwisit/harness-kit.git",
