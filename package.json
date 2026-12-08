@@ -7,20 +7,22 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "rm -rf packages/*/dist packages/*/tsconfig.tsbuildinfo && pnpm -r build",
-    "test": "node --conditions=hk-source --test 'packages/*/test/**/*.test.ts'",
-    "typecheck": "tsc -b packages/ste packages/harness packages/notes packages/gate packages/commit packages/superagent packages/mumble",
-    "gate": "pnpm typecheck && pnpm test && pnpm hk gate all",
+    "build": "nx run-many -t build",
+    "typecheck": "nx run-many -t typecheck",
+    "test": "nx run-many -t test",
+    "gate": "pnpm hk gate all",
     "hk": "node --conditions=hk-source packages/harness/src/cli.ts"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
-    "typescript": "^6.0.3",
-    "@eskwisit/harness": "workspace:*",
-    "@eskwisit/gate": "workspace:*",
     "@eskwisit/commit": "workspace:*",
-    "@eskwisit/superagent": "workspace:*",
+    "@eskwisit/gate": "workspace:*",
+    "@eskwisit/harness": "workspace:*",
     "@eskwisit/notes": "workspace:*",
-    "@eskwisit/ste": "workspace:*"
+    "@eskwisit/ste": "workspace:*",
+    "@eskwisit/superagent": "workspace:*",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "nx": "24.1.1",
+    "typescript": "^6.0.3"
   }
 }
