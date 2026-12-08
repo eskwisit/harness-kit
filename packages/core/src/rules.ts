@@ -2,7 +2,7 @@ import { matchesGlob } from 'node:path';
 import { angular } from './packs/angular.ts';
 import { a11y } from './packs/a11y.ts';
 import { nx } from './packs/nx.ts';
-import { webdev } from './packs/webdev.ts';
+import { conventions } from './packs/conventions.ts';
 
 export type Rule = {
   id: string;
@@ -11,7 +11,7 @@ export type Rule = {
   roles?: string[];
 };
 
-export const PACKS: Record<string, Rule[]> = { angular, a11y, nx, webdev };
+export const PACKS: Record<string, Rule[]> = { angular, a11y, conventions, nx };
 
 export const CORE: Rule[] = [
   { id: 'core.no-comments', text: 'Do not write comments. Use clear names.' },
