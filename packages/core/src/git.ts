@@ -44,7 +44,7 @@ export function writeTree(cwd: string): string {
   const env = { GIT_INDEX_FILE: join(dir, 'index') };
   try {
     git(cwd, hasHead(cwd) ? ['read-tree', 'HEAD'] : ['read-tree', '--empty'], env);
-    git(cwd, ['add', '-A', '.'], env);
+    git(cwd, ['add', '-A', '--', '.', ':(exclude,glob)**/node_modules/**'], env);
     return git(cwd, ['write-tree'], env);
   } finally {
     rmSync(dir, { recursive: true, force: true });
