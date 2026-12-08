@@ -90,7 +90,7 @@ async function landWave(profile: Profile, ids: string[], bin: string, opts: RunO
   const base = resolveBase(root, profile.base);
   const viaJj = usesJj(profile);
   for (const t of proved) {
-    const res = land(root, t.base!, t.proof!.tree, viaJj ? describe(t) : undefined);
+    const res = land(root, t.base!, t.proof!.tree, viaJj ? describe(t) : undefined, profile.commit.sign);
     save(root, { ...t, status: res.ok ? 'landed' : 'conflict', note: res.ok ? undefined : res.out.split('\n')[0] });
     if (res.ok) remove(root, t.id);
     opts.log(`${t.id} ${res.ok ? 'landed' : `conflict: ${res.out.split('\n')[0]}`}`);

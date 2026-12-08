@@ -25,9 +25,15 @@ pnpm add -D @eskwisit/core @eskwisit/ste @eskwisit/commit
 - Write the summary in ASD-STE100.
 - Do not write the name of an AI tool, and do not write that an AI wrote the change.
 
+## Signed commits
+
+- `hk commit` signs each commit with your gpg key. If git cannot sign, `hk commit` stops and makes no commit.
+- Set the key in git: `user.signingkey`, and `gpg.program` if gpg is not in the PATH.
+- To make commits without a signature, set `"commit": { "sign": false }` in `harness.json`.
+
 ## Git and jj
 
-With `"vcs": "jj"` in `harness.json`, `hk commit` runs `jj commit` with the paths. The checks stay the same.
+With `"vcs": "jj"` in `harness.json`, `hk commit` runs `jj commit` with the paths. The checks stay the same. jj signs with the name, the email, `gpg.program` and the key of git.
 
 ## License
 
