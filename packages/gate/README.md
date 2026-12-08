@@ -1,0 +1,42 @@
+# @eskwisit/gate
+
+The gate of the harnesses. It finds the problems in the changes of an agent, then runs the lint, test and build commands.
+
+## Install
+
+```sh
+pnpm add -D @eskwisit/core @eskwisit/ste @eskwisit/gate typescript@6
+```
+
+## Commands
+
+| Command | Result |
+| --- | --- |
+| `hk gate [<role>]` | Runs the checks on the changes, then the commands of the role. `all` is the default role. |
+| `hk gate --json` | Writes the proof as JSON: each step, its result and its output. |
+| `hk gate --no-commands` | Runs only the checks. |
+| `hk ste <files>` | Checks the prose of the files against ASD-STE100. |
+| `hk ste import <pdf>` | Reads the ASD-STE100 PDF and writes the dictionary for your user. |
+
+The gate stops at the first step that fails. The exit code is 0 only when all the steps are correct.
+
+## Checks
+
+The gate checks only the changed files. It compares them with `base` in `harness.json`, or with `origin/main`.
+
+| Check | Finds |
+| --- | --- |
+| `protected` | A change to a protected file, for example `harness.json` or `AGENTS.md`. |
+| `bypass` | A lint disable, `@ts-ignore`, `.only`, `.skip`, `--no-verify` or an `any` type. |
+| `comments` | A new comment in the code. The gate lets you write only a JSDoc on an exported declaration. |
+| `docs` | An exported declaration without a correct JSDoc: summary, `@param` and `@returns`. |
+| `limits` | A file or a function that is longer than the limit. |
+| `naming` | A file name that is not the kebab-case name of its main export. |
+| `i18n` | A translation file with missing or unknown keys. |
+| `ste` | Prose that is not ASD-STE100 in the Markdown files. |
+
+A harness can add more checks. For example, `@eskwisit/notes` adds the `notes` check.
+
+## License
+
+MIT
