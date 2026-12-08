@@ -114,7 +114,8 @@ jobs:
             curl -fsSL --retry 20 --retry-delay 15 --retry-all-errors -o "eskwisit-${short}-${version}.tgz" "https://registry.npmjs.org/${name}/-/${short}-${version}.tgz"
             if [ "$short" = mumble ]; then
               tar xzf "eskwisit-mumble-${version}.tgz" package/bundle/pi-desktop
-              (cd package/bundle && zip -qr "$RUNNER_TEMP/assets/mumble-pi-desktop-${version}.zip" pi-desktop)
+              id=$(node -p "require('./package/bundle/pi-desktop/manifest.json').id")
+              (cd package/bundle/pi-desktop && zip -q -0 -X -D -r "$RUNNER_TEMP/assets/${id}-${version}.piplug" extension main.js manifest.json)
               rm -rf package
             fi
           done

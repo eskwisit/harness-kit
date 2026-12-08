@@ -60,7 +60,7 @@ The default is git. To use jj for the history, set `"vcs": "jj"` in `harness.jso
   1. `verify`: typecheck, test and build of the changed packages, then `hk gate all`. It runs on each push to `main` and on each pull request.
   2. `versions`: on `main` only, it finds the versions that npm does not have.
   3. `publish`: it publishes these versions to npm through OIDC (trusted publishing), without an npm token. Then it publishes them to GitHub Packages, at `npm.pkg.github.com`, without provenance.
-  4. `release`: it makes one GitHub release. The release has the newest entry of `CHANGELOG.md` and the npm package file of each published package.
+  4. `release`: it makes one GitHub release. The release has the newest entry of `CHANGELOG.md`, the npm package file of each published package and the PI-Desktop plugin file of mumble.
 - To release, run `pnpm release`, then `git push origin main --tags`. The release sets the versions from the commit types. Use `pnpm release --bump patch` to give a patch version to all packages. Add `--projects <name>` to release only some packages.
 - The repo has one changelog only: the root `CHANGELOG.md`. Each release writes the full file again from the package tags and the git history. The new file replaces the old file fully. Use `node tools/release.ts --changelog` to write it again without a release.
 
@@ -68,7 +68,7 @@ The default is git. To use jj for the history, set `"vcs": "jj"` in `harness.jso
 
 - Claude Code: `claude plugin marketplace add eskwisit/harness-kit`, then `claude plugin install mumble@harness-kit`. The marketplace gets the plugin from npm.
 - pi: `pi install npm:@eskwisit/mumble`.
-- PI-Desktop: get `mumble-pi-desktop-<version>.zip` from the GitHub release, then install the `pi-desktop` folder.
+- PI-Desktop: download `eskwisit.mumble-<version>.piplug` from the latest GitHub release. Open the plugins page of PI-Desktop and install the file. Then give the `agent.extension` permission.
 - Test a local build in Claude Code: `pnpm nx build @eskwisit/mumble`, then `claude --plugin-dir packages/mumble`.
 
 ## License
