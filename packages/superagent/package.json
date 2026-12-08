@@ -41,8 +41,7 @@
   "peerDependencies": {
     "@eskwisit/core": ">=0.2.0 <1.0.0",
     "@eskwisit/gate": ">=0.2.0 <1.0.0",
-    "@eskwisit/notes": ">=0.2.0 <1.0.0",
-    "typescript": ">=5.8"
+    "@eskwisit/notes": ">=0.2.0 <1.0.0"
   },
   "peerDependenciesMeta": {
     "@eskwisit/notes": {

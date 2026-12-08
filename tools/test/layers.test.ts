@@ -28,3 +28,11 @@ test('core and ste are peer dependencies, never dependencies', () => {
   const bad = packages.flatMap((p) => Object.keys(p.dependencies ?? {}).filter((d) => d.startsWith('@eskwisit/')).map((d) => `${p.name} -> ${d}`));
   assert.deepEqual(bad, []);
 });
+
+test('a package that uses the TypeScript compiler API excludes TypeScript 7, which has no JS API', () => {
+  const bad = packages
+    .filter((p) => globSync('src/**/*.ts', { cwd: p.dir }).some((f) => /from ['"]typescript['"]/.test(readFileSync(join(p.dir, f), 'utf8'))))
+    .filter((p) => !/<\s*7\b/.test((p as { peerDependencies?: Record<string, string> }).peerDependencies?.['typescript'] ?? ''))
+    .map((p) => p.name);
+  assert.deepEqual(bad, []);
+});
