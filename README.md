@@ -14,10 +14,18 @@ Small, deterministic harnesses for AI agents. They work in Claude Code, pi and P
 | `@eskwisit/ste` | The ASD-STE100 dictionary (Issue 9) and the prose check. |
 | `@eskwisit/mumble` | The agent voice, the voice check and shrunk tool output. |
 
+## Structure
+
+- `core` gives the profile, git and jj, the `hk` CLI and the contracts: `Command`, `Check`, `Plugin` and `Proof`.
+- `ste` is a library: the dictionary and the prose check.
+- Each harness (`gate`, `commit`, `notes`, `superagent`, `mumble`) imports only `core` and `ste`. A harness does not import a different harness. The test in `tools/test/layers.test.ts` makes sure of this.
+- `core` and `ste` are peer dependencies. Each harness gives one `plugin`: its commands, its gate checks and its context lines. `hk` uses the plugins that `plugins` in `harness.json` names. By default, `hk` uses all the harnesses.
+- `superagent` runs `hk gate --json` to get each proof. Thus `hk run` works only when `@eskwisit/gate` is installed.
+
 ## Use in a repo
 
 1. Install: `pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/commit @eskwisit/superagent @eskwisit/notes`.
-2. Write the profile: `pnpm hk init`. Then edit `harness.json`.
+2. Optional: write the profile with `pnpm hk init`, then edit `harness.json`. Without the file, `hk` uses the values that it finds in the repo.
 3. Write the agent pointers: `pnpm hk sync`. Make the notes folders: `pnpm hk notes init`.
 4. In the `commit-msg` hook, run: `pnpm hk commit check "$1"`.
 5. In CI, run: `pnpm hk sync --check` and `pnpm hk gate`.
@@ -49,7 +57,8 @@ The default is git. To use jj for the history, set `"vcs": "jj"` in `harness.jso
 - `build` writes the declarations with `tsc`, then esbuild bundles each entry of `exports` and `bin` to JavaScript in `dist`.
 - Run all: `pnpm nx run-many -t typecheck test build`. Run only the changed packages: `pnpm nx affected -t typecheck test build`.
 - CI runs `.github/workflows/ci.yml` on each push to `main` and on each pull request.
-- To release, increase the versions, then push a tag `v<version>`. The workflow `publish.yml` publishes the new versions to npm.
+- To release, run `pnpm release`. Nx sets the version of each changed package from the commit types, then makes one commit and one tag for each package. Then run `git push --follow-tags`.
+- A push to `main` that changes a `package.json` starts `publish.yml`. It publishes the versions that npm does not have.
 - npm trusts `publish.yml` through OIDC (trusted publishing). The workflow does not use an npm token.
 
 ## Mumble

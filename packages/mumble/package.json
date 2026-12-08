@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/mumble",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "The agent voice, the voice check and shrunk tool output.",
   "keywords": [
     "pi-package",
@@ -43,10 +43,11 @@
   "engines": {
     "node": ">=24"
   },
-  "dependencies": {
-    "@eskwisit/ste": "workspace:^"
+  "peerDependencies": {
+    "@eskwisit/ste": ">=0.2.0 <1.0.0"
   },
   "devDependencies": {
+    "@eskwisit/ste": "workspace:^",
     "esbuild": "^0.28.2"
   },
   "nx": {

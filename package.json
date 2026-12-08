@@ -12,15 +12,17 @@
     "typecheck": "nx run-many -t typecheck",
     "test": "nx run-many -t test",
     "gate": "pnpm hk gate all",
-    "hk": "node --conditions=hk-source packages/core/src/cli.ts"
+    "hk": "node --conditions=hk-source packages/core/src/cli.ts",
+    "release": "nx release version"
   },
   "devDependencies": {
     "@eskwisit/commit": "workspace:*",
-    "@eskwisit/gate": "workspace:*",
     "@eskwisit/core": "workspace:*",
+    "@eskwisit/gate": "workspace:*",
     "@eskwisit/notes": "workspace:*",
     "@eskwisit/ste": "workspace:*",
     "@eskwisit/superagent": "workspace:*",
+    "@nx/js": "24.1.1",
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",
     "nx": "24.1.1",

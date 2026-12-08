@@ -1,12 +1,9 @@
-import { resolveBase, usesJj, writeTree } from '@eskwisit/core';
-import { gate, type Proof } from '@eskwisit/gate';
-import { context } from '@eskwisit/core';
-import type { Profile } from '@eskwisit/core';
+import { context, loadPlugins, resolveBase, usesJj, writeTree, type Profile, type Proof } from '@eskwisit/core';
 import { argv, launch, model, type Host } from './host.ts';
 import { message, system } from './prompt.ts';
 import { citations } from './citations.ts';
 import { role as getRole } from '@eskwisit/core';
-import { format, list as listNotes, select } from '@eskwisit/notes';
+import { proveWithGate } from './prove-with-gate.ts';
 import { list, save, type Ticket } from './store.ts';
 import { land, prepare, remove, shim } from './worktree.ts';
 
@@ -17,7 +14,7 @@ const FINISHED = ['landed', 'done'];
 export async function run(profile: Profile, opts: RunOptions): Promise<boolean> {
   const root = profile.root;
   const bin = shim(root, opts.cli);
-  recover(profile, opts);
+  await recover(profile, bin, opts);
   for (;;) {
     const all = list(root);
     const ready = all.filter((t) => t.status === 'todo' && t.after.every((a) => FINISHED.includes(all.find((x) => x.id === a)?.status ?? '')));
@@ -30,7 +27,7 @@ export async function run(profile: Profile, opts: RunOptions): Promise<boolean> 
       opts.log('stop: the checkout changed while workers ran. Check it, then run hk run again.');
       return report(list(root), opts.log);
     }
-    if (!landWave(profile, wave.map((t) => t.id), opts)) return report(list(root), opts.log);
+    if (!(await landWave(profile, wave.map((t) => t.id), bin, opts))) return report(list(root), opts.log);
   }
 }
 
@@ -41,7 +38,8 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
   let t = save(root, { ...ticket, status: 'running', base: tree.base });
   const env = { ...process.env, PATH: `${bin}:${process.env['PATH'] ?? ''}`, HK_TICKET: t.id };
   const sys = system(r, t);
-  const ctx = [context({ ...profile, root: tree.dir }, t.paths, r.id), ...format(select(listNotes(tree.dir), t.paths))].join('\n');
+  const notes = (await loadPlugins(root, profile.plugins)).flatMap((p) => p.context?.(tree.dir, t.paths) ?? []);
+  const ctx = [context({ ...profile, root: tree.dir }, t.paths, r.id), ...notes].join('\n');
   let feedback: string | undefined;
   for (let attempt = 0; attempt <= opts.retries; attempt++) {
     const cmd = argv(opts.host, r, sys, message(t, ctx, feedback), model(opts.host, r, profile.models));
@@ -50,7 +48,7 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
     if (res.code !== 0) return finish(root, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, true);
     const blocked = /^BLOCKED:.*$/m.exec(res.text)?.[0];
     if (blocked) return finish(root, { ...t, status: 'blocked', note: blocked }, opts, true);
-    const verdict = r.write.length ? writerProof(profile, tree.dir, t, r.id) : readerProof(tree.dir, t);
+    const verdict = r.write.length ? await writerProof(bin, tree.dir, t, env) : readerProof(tree.dir, t);
     t = { ...t, proof: verdict.proof };
     if (verdict.ok) return finish(root, { ...t, status: r.write.length ? 'proved' : 'done' }, opts, !r.write.length);
     feedback = verdict.out;
@@ -58,9 +56,9 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
   return finish(root, { ...t, status: 'failed', note: feedback?.split('\n')[0] }, opts, false);
 }
 
-function writerProof(profile: Profile, dir: string, t: Ticket, roleId: string): { ok: boolean; out: string; proof?: Proof } {
+async function writerProof(bin: string, dir: string, t: Ticket, env: NodeJS.ProcessEnv): Promise<{ ok: boolean; out: string; proof?: Proof }> {
   if (writeTree(dir) === t.base) return { ok: false, out: 'no file changed: do the ticket, or reply BLOCKED: <reason>' };
-  const proof = gate({ ...profile, root: dir }, { role: roleId, base: t.base!, ref: 'HEAD', scope: t.paths, cwd: dir });
+  const proof = await proveWithGate(bin, dir, ['--ticket', t.id], env);
   const failed = proof.steps.find((s) => !s.ok);
   return { ok: proof.ok, out: failed ? `${failed.name}:\n${failed.out}` : '', proof };
 }
@@ -76,17 +74,17 @@ function finish(root: string, t: Ticket, opts: RunOptions, cleanup: boolean) {
   opts.log(`${t.id} ${t.role} ${t.status}${t.note ? `: ${t.note}` : ''}`);
 }
 
-function recover(profile: Profile, opts: RunOptions) {
+async function recover(profile: Profile, bin: string, opts: RunOptions) {
   for (const t of list(profile.root)) {
     if (t.status === 'running') save(profile.root, { ...t, status: 'todo', attempts: 0 });
   }
   const stranded = list(profile.root).filter((t) => t.status === 'proved').map((t) => t.id);
-  if (stranded.length) landWave(profile, stranded, opts);
+  if (stranded.length) await landWave(profile, stranded, bin, opts);
 }
 
 const describe = (t: Ticket): string => `hk ${t.id} ${t.role}: ${t.goal.split('\n')[0]}`.slice(0, 200);
 
-function landWave(profile: Profile, ids: string[], opts: RunOptions): boolean {
+async function landWave(profile: Profile, ids: string[], bin: string, opts: RunOptions): Promise<boolean> {
   const root = profile.root;
   const proved = list(root).filter((t) => ids.includes(t.id) && t.status === 'proved');
   const base = resolveBase(root, profile.base);
@@ -98,7 +96,7 @@ function landWave(profile: Profile, ids: string[], opts: RunOptions): boolean {
     opts.log(`${t.id} ${res.ok ? 'landed' : `conflict: ${res.out.split('\n')[0]}`}`);
   }
   if (!proved.length) return true;
-  const final = gate(profile, { role: 'all', base });
+  const final = await proveWithGate(bin, root, ['all', '--base', base]);
   const failed = final.steps.find((s) => !s.ok);
   opts.log(final.ok ? 'merge gate: pass' : `merge gate: fail at ${failed?.name}\n${failed?.out}`);
   return final.ok;

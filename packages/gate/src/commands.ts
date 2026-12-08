@@ -1,11 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { git, load, PROFILE_FILE, resolveBase, type Command } from '@eskwisit/core';
+import { git, load, loadPlugins, PROFILE_FILE, resolveBase, type Command } from '@eskwisit/core';
 import { checkProse, defaultLexicon, dictionaryPath, extract, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { gate } from './gate.ts';
 
-const gateCommand: Command = (args, ctx) => {
+const gateCommand: Command = async (args, ctx) => {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
@@ -16,7 +16,8 @@ const gateCommand: Command = (args, ctx) => {
   const ticket = ticketId ? readTicket(profile.root, ticketId) : null;
   const role = ticket?.role ?? positionals[0] ?? 'all';
   const base = ticket?.base ?? resolveBase(profile.root, values.base ?? profile.base);
-  const proof = gate(profile, { role, base, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'] });
+  const checks = Object.assign({}, ...(await loadPlugins(profile.root, profile.plugins)).map((p) => p.checks ?? {}));
+  const proof = gate(profile, { role, base, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'], checks });
   if (values.json) ctx.out(JSON.stringify(proof));
   else {
     const failed = proof.steps.find((s) => !s.ok);
