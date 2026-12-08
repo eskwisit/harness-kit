@@ -37,11 +37,14 @@ export type Profile = {
 
 export const PROFILE_FILE = 'harness.json';
 
+/** The path of the JSON schema of harness.json, from the repo root. */
+export const PROFILE_SCHEMA = './node_modules/@eskwisit/core/harness.schema.json';
+
 export const DEFAULT_CHECKS = ['protected', 'bypass', 'comments', 'docs', 'limits', 'notes', 'ste'];
 
 export const DEFAULT_LIMITS: Limits = { ts: 200, fn: 40, html: 80, scss: 120, spec: 300, md: 60 };
 
-export const COMMIT_TYPES = ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'test'];
+export const COMMIT_TYPES = ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test'];
 
 export const DEFAULT_PROTECTED = [
   'harness.json',
@@ -123,7 +126,7 @@ function detectScopes(root: string): string[] {
  * @returns The detected profile, with the values of harness.json on top.
  */
 export function load(root: string): Profile {
-  const file = readJson(join(root, PROFILE_FILE)) ?? {};
+  const { $schema: _schema, ...file } = readJson(join(root, PROFILE_FILE)) ?? {};
   const base = detect(root);
   return {
     ...base,
@@ -136,7 +139,12 @@ export function load(root: string): Profile {
   } as Profile;
 }
 
+/**
+ * Writes a profile as the text of harness.json, with a link to the JSON schema.
+ * @param p - The profile.
+ * @returns The JSON text.
+ */
 export function serialize(p: Profile): string {
   const { root: _root, ...rest } = p;
-  return `${JSON.stringify(rest, null, 2)}\n`;
+  return `${JSON.stringify({ $schema: PROFILE_SCHEMA, ...rest }, null, 2)}\n`;
 }

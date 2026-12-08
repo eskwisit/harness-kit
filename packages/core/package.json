@@ -28,10 +28,12 @@
     "./testing": {
       "hk-source": "./src/testing/repo.ts",
       "default": "./dist/testing/repo.js"
-    }
+    },
+    "./harness.schema.json": "./harness.schema.json"
   },
   "files": [
     "dist",
+    "harness.schema.json",
     "CHANGELOG.md"
   ],
   "scripts": {

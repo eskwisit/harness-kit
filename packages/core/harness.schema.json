@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/@eskwisit/core/harness.schema.json",
+  "title": "harness.json",
+  "description": "The profile of a repo for the agent harnesses. Each key is optional. A key that is not set gets the detected value.",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "strings": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "stringMap": { "type": "object", "additionalProperties": { "type": "string" } },
+    "listMap": { "type": "object", "additionalProperties": { "$ref": "#/$defs/strings" } },
+    "limit": { "type": "integer", "minimum": 1 }
+  },
+  "properties": {
+    "$schema": { "type": "string", "description": "The path or URL of this schema." },
+    "name": { "type": "string", "description": "The repo name. Default: the name in package.json." },
+    "workspace": { "enum": ["nx", "angular-cli"], "description": "The workspace tool." },
+    "pm": { "enum": ["pnpm", "npm"], "description": "The package manager." },
+    "prefix": { "type": "string", "description": "The selector prefix of the components." },
+    "packs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "anyOf": [{ "enum": ["angular", "nx", "a11y", "conventions"] }, { "type": "string" }] },
+      "description": "The rule packs for the agents."
+    },
+    "designSystem": { "$ref": "#/$defs/strings", "description": "The packages of the design system." },
+    "figma": { "type": "string", "description": "The Figma file of the design system." },
+    "base": { "type": "string", "description": "The git ref that the gate compares with. {base} in the commands." },
+    "commands": {
+      "type": "object",
+      "properties": { "lint": { "type": "string" }, "test": { "type": "string" }, "build": { "type": "string" } },
+      "additionalProperties": { "type": "string" },
+      "description": "The shell commands of the gate, by name."
+    },
+    "commit": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The commit rules. A commitlint config in the repo replaces the types, the scopes and the format rules.",
+      "properties": {
+        "types": { "$ref": "#/$defs/strings", "description": "The permitted commit types." },
+        "scopes": { "$ref": "#/$defs/strings", "description": "The permitted scopes. An empty list permits all scopes." },
+        "sign": { "type": "boolean", "description": "Sign each commit. Default: true." },
+        "map": { "$ref": "#/$defs/stringMap", "description": "The scope of each path glob, for hk commit plan." }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The maximum number of lines.",
+      "properties": {
+        "ts": { "$ref": "#/$defs/limit" },
+        "fn": { "$ref": "#/$defs/limit" },
+        "html": { "$ref": "#/$defs/limit" },
+        "scss": { "$ref": "#/$defs/limit" },
+        "spec": { "$ref": "#/$defs/limit" },
+        "md": { "$ref": "#/$defs/limit" }
+      }
+    },
+    "ste": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The ASD-STE100 check.",
+      "properties": {
+        "globs": { "$ref": "#/$defs/strings", "description": "The files to check." },
+        "terms": { "$ref": "#/$defs/strings", "description": "The technical names that the check accepts." },
+        "dictionary": { "type": "string", "description": "The path of a dictionary file." }
+      }
+    },
+    "docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "globs": { "$ref": "#/$defs/strings", "description": "The files of the docs check." } }
+    },
+    "checks": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "anyOf": [{ "enum": ["protected", "bypass", "comments", "docs", "limits", "naming", "notes", "ste"] }, { "type": "string" }] },
+      "description": "The checks of the gate."
+    },
+    "exclude": { "$ref": "#/$defs/strings", "description": "The path globs that all checks skip." },
+    "ignore": { "$ref": "#/$defs/listMap", "description": "The path globs that one check skips, by check name." },
+    "protected": { "$ref": "#/$defs/strings", "description": "The path globs that agents must not change." },
+    "catalogs": { "$ref": "#/$defs/listMap", "description": "The catalog file globs of each role." },
+    "models": { "$ref": "#/$defs/stringMap", "description": "The model of each role." },
+    "vcs": { "enum": ["git", "jj"], "description": "The version control system. Default: git." },
+    "plugins": { "$ref": "#/$defs/strings", "description": "The harness packages that hk loads." }
+  }
+}
