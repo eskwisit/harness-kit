@@ -1,4 +1,4 @@
-import { checkNotes } from '@eskwisit/notes';
+import { checkNotes } from '@eskwisit/harness-notes';
 import { finding, live, type Check } from './types.ts';
 
 /** Checks the changed micro-notes: folder, front matter and body size. */

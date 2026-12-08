@@ -1,6 +1,14 @@
 {
   "name": "@eskwisit/mumble",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eskwisit/harness-kit.git",
+    "directory": "packages/mumble"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "keywords": [
     "pi-package"

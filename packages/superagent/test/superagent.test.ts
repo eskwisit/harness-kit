@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { parseDrafts, addDrafts } from '../src/plan.ts';
@@ -8,8 +8,8 @@ import { system } from '../src/prompt.ts';
 import { role } from '@eskwisit/harness';
 import { add, list, overlaps } from '../src/store.ts';
 import { land, prepare } from '../src/worktree.ts';
-import { snapshot, writeTree } from '@eskwisit/harness';
-import { repo } from '@eskwisit/harness/testing';
+import { jj, snapshot, writeTree } from '@eskwisit/harness';
+import { colocate, repo } from '@eskwisit/harness/testing';
 
 test('overlapping writer tickets are serialized', () => {
   const r = repo();
@@ -76,4 +76,30 @@ test('patch with trailing spaces lands exactly', () => {
   const tree = writeTree(t.dir);
   assert.equal(land(r.root, t.base, tree).ok, true);
   assert.equal(writeTree(r.root), tree);
+});
+
+test('worktree links workspace packages to its own sources', () => {
+  const r = repo({ '.gitignore': 'node_modules\n', 'packages/a/index.js': 'a\n', 'packages/b/index.js': 'b\n' });
+  mkdirSync(join(r.root, 'node_modules/@s'), { recursive: true });
+  mkdirSync(join(r.root, 'node_modules/dep'));
+  mkdirSync(join(r.root, 'packages/b/node_modules'));
+  symlinkSync('../../packages/a', join(r.root, 'node_modules/@s/a'));
+  symlinkSync('../../a', join(r.root, 'packages/b/node_modules/a'));
+  const t = prepare(r.root, 'T7');
+  const own = realpathSync(join(t.dir, 'packages/a'));
+  assert.equal(realpathSync(join(t.dir, 'node_modules/@s/a')), own);
+  assert.equal(realpathSync(join(t.dir, 'packages/b/node_modules/a')), own);
+  assert.equal(realpathSync(join(t.dir, 'node_modules/dep')), realpathSync(join(r.root, 'node_modules/dep')));
+});
+
+test('jj landing makes one change for each ticket', () => {
+  const r = repo({ 'a.txt': 'a\n' });
+  colocate(r.root);
+  r.write({ 'mine.txt': 'mine\n' });
+  const t = prepare(r.root, 'T6');
+  writeFileSync(join(t.dir, 'b.txt'), 'b\n');
+  assert.equal(land(r.root, t.base, writeTree(t.dir), 'hk T6 util: add b').ok, true);
+  const log = jj(r.root, ['log', '--no-graph', '-r', '@--::@', '-T', 'description.first_line() ++ "|" ++ empty ++ "\\n"']);
+  assert.deepEqual(log.split('\n'), ['|true', 'hk T6 util: add b|false', '|false']);
+  assert.equal(jj(r.root, ['diff', '--name-only', '-r', '@-']), 'b.txt');
 });

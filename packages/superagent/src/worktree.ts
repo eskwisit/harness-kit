@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, chmodSync, existsSync, globSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { DIFF, git, gitRaw, writeTree } from '@eskwisit/harness';
+import { DIFF, git, gitRaw, jj, writeTree } from '@eskwisit/harness';
+import { linkModules } from './link-modules.ts';
 import { hkDir } from './store.ts';
 
 export type Tree = { dir: string; base: string };
@@ -31,15 +32,6 @@ function excludeModules(root: string) {
   appendFileSync(file, `${text && !text.endsWith('\n') ? '\n' : ''}node_modules\n`);
 }
 
-function linkModules(root: string, dir: string) {
-  const found = globSync(['node_modules', '*/node_modules', '*/*/node_modules', '*/*/*/node_modules'], { cwd: root });
-  for (const rel of found.filter((p) => p.split('node_modules').length === 2)) {
-    const target = join(dir, rel);
-    if (existsSync(target) || !existsSync(dirname(target))) continue;
-    symlinkSync(join(root, rel), target, 'dir');
-  }
-}
-
 export function remove(root: string, id: string) {
   const dir = treeDir(root, id);
   try {
@@ -50,11 +42,28 @@ export function remove(root: string, id: string) {
   }
 }
 
-export function land(root: string, base: string, tree: string): { ok: boolean; out: string } {
+/**
+ * Applies the change of a proved worktree to the main checkout.
+ * With a jj description, the change lands as its own jj change between two `jj new` calls.
+ * @param root The main checkout.
+ * @param base The tree the worktree started from.
+ * @param tree The proved tree of the worktree.
+ * @param change The jj description of the landed change. Omit it for git.
+ * @returns ok false with the git apply error when the patch does not apply.
+ */
+export function land(root: string, base: string, tree: string, change?: string): { ok: boolean; out: string } {
   const patch = gitRaw(root, [...DIFF, '--binary', base, tree]);
   if (!patch) return { ok: true, out: '' };
+  const apply = (args: string[]) => execFileSync('git', ['apply', '--whitespace=nowarn', ...args, '-'], { cwd: root, input: patch, stdio: ['pipe', 'pipe', 'pipe'] });
   try {
-    execFileSync('git', ['apply', '--whitespace=nowarn', '-'], { cwd: root, input: patch, stdio: ['pipe', 'pipe', 'pipe'] });
+    if (change === undefined) apply([]);
+    else {
+      apply(['--check']);
+      jj(root, ['new']);
+      apply([]);
+      jj(root, ['describe', '-m', change]);
+      jj(root, ['new']);
+    }
     return { ok: true, out: '' };
   } catch (e) {
     return { ok: false, out: String((e as { stderr?: Buffer }).stderr ?? e) };

@@ -10,13 +10,13 @@ Small, deterministic harnesses for AI agents in your repositories. They work in 
 | `@eskwisit/gate` | The checks and the gate: `hk gate`, `hk ste`. |
 | `@eskwisit/commit` | The commit rules: `hk commit`. |
 | `@eskwisit/superagent` | Tickets, workers and proofs: `hk plan`, `hk run`, `hk ticket`. |
-| `@eskwisit/notes` | Micro-notes in `.agents/notes`: `hk notes`, `harness-notes`. |
+| `@eskwisit/harness-notes` | Micro-notes in `.agents/notes`: `hk notes`, `harness-notes`. |
 | `@eskwisit/ste` | The ASD-STE100 dictionary (Issue 9) and the prose check. |
 | `@eskwisit/mumble` | The agent voice, the voice check and shrunk tool output. |
 
 ## Use in a repo
 
-1. Install: `pnpm add -D @eskwisit/harness @eskwisit/gate @eskwisit/commit @eskwisit/superagent @eskwisit/notes`.
+1. Install: `pnpm add -D @eskwisit/harness @eskwisit/gate @eskwisit/commit @eskwisit/superagent @eskwisit/harness-notes`.
 2. Write the profile: `pnpm hk init`. Then edit `harness.json`.
 3. Write the agent pointers: `pnpm hk sync`. Make the notes folders: `pnpm hk notes init`.
 4. In the `commit-msg` hook, run: `pnpm hk commit check "$1"`.
@@ -32,6 +32,16 @@ Small, deterministic harnesses for AI agents in your repositories. They work in 
 | `hk plan "<request>"` | Tickets from a request. |
 | `hk run` | Each ticket in its own worktree, with a proof from the gate. |
 | `hk ste <files>` | The STE check of the prose. |
+
+## Git and jj
+
+The default is git. To use jj for the history, set `"vcs": "jj"` in `harness.json` and run `jj git init --colocate` one time.
+
+- `hk commit` runs `jj commit` with the given paths. The subject check stays the same.
+- `hk run` puts each ticket in one jj change, with the ticket id in the description. Then it starts a new empty change for your work.
+- The workers stay in git worktrees, because each worker must have its own folder. Bookmarks do not give a folder.
+- A worktree does not install packages. It links the `node_modules` folders of the main checkout. The workspace packages link to the sources of the worktree.
+- jj does not run git hooks. Before you push, move the bookmark: `jj bookmark set main -r @-`.
 
 ## Mumble
 

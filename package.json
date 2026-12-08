@@ -20,7 +20,7 @@
     "@eskwisit/gate": "workspace:*",
     "@eskwisit/commit": "workspace:*",
     "@eskwisit/superagent": "workspace:*",
-    "@eskwisit/notes": "workspace:*",
+    "@eskwisit/harness-notes": "workspace:*",
     "@eskwisit/ste": "workspace:*"
   }
 }
