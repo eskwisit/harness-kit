@@ -1,14 +1,14 @@
 {
   "name": "harness-kit",
-  "workspace": "angular-cli",
+  "workspace": "nx",
   "pm": "pnpm",
   "prefix": "hk",
   "packs": [],
   "base": "HEAD",
   "commands": {
-    "lint": "pnpm typecheck",
-    "test": "pnpm test",
-    "build": "pnpm build"
+    "lint": "pnpm nx run-many -t typecheck",
+    "test": "pnpm nx run-many -t test",
+    "build": "pnpm nx run-many -t build"
   },
   "commit": {
     "types": [

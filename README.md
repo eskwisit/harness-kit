@@ -43,6 +43,14 @@ The default is git. To use jj for the history, set `"vcs": "jj"` in `harness.jso
 - A worktree does not install packages. It links the `node_modules` folders of the main checkout. The workspace packages link to the sources of the worktree.
 - jj does not run git hooks. Before you push, move the bookmark: `jj bookmark set main -r @-`.
 
+## Build and release
+
+- Nx runs the targets `build`, `typecheck` and `test` of each package, in the sequence of the dependencies, with a cache.
+- `build` writes the declarations with `tsc`, then esbuild bundles each entry of `exports` and `bin` to JavaScript in `dist`.
+- Run all: `pnpm nx run-many -t typecheck test build`. Run only the changed packages: `pnpm nx affected -t typecheck test build`.
+- CI runs `.github/workflows/ci.yml` on each push to `main` and on each pull request.
+- To release, increase the versions, then push a tag `v<version>`. The workflow `publish.yml` publishes the new versions to npm.
+
 ## Mumble
 
 - Claude Code: `claude plugin marketplace add <harness-kit>`, then `claude plugin install mumble@harness-kit`.
