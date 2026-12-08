@@ -4,6 +4,18 @@
 
 | Package | Version |
 | --- | --- |
+| [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.2.10) | 0.2.10 |
+| [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.2.10) | 0.2.10 |
+| [@eskwisit/mumble](https://www.npmjs.com/package/@eskwisit/mumble/v/0.2.7) | 0.2.7 |
+| [@eskwisit/ste](https://www.npmjs.com/package/@eskwisit/ste/v/0.2.6) | 0.2.6 |
+| [@eskwisit/superagent](https://www.npmjs.com/package/@eskwisit/superagent/v/0.2.10) | 0.2.10 |
+
+Only the versions of the packages changed.
+
+## 2026-12-08
+
+| Package | Version |
+| --- | --- |
 | [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.2.9) | 0.2.9 |
 | [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.4.0) | 0.4.0 |
 | [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.2.9) | 0.2.9 |
