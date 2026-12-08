@@ -1,4 +1,5 @@
 {
+  "$schema": "./node_modules/@eskwisit/core/harness.schema.json",
   "name": "harness-kit",
   "workspace": "nx",
   "pm": "pnpm",
