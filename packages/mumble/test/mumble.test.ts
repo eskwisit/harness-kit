@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lexicon } from '@cbx/ste';
+import { lexicon } from '@eskwisit/ste';
 import { feedback, measure } from '../src/discipline.ts';
 import { addToSystem, CLAUDE_CODE_LINE, remind } from '../src/payload.ts';
 import { shrinkDeep, shrinkText } from '../src/shrink.ts';

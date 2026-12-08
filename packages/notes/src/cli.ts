@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { fileURLToPath } from 'node:url';
-import { commandContext } from '@cbx/harness';
+import { commandContext } from '@eskwisit/harness';
 import { notesCommand } from './commands.ts';
 
 const ctx = commandContext(fileURLToPath(import.meta.url));

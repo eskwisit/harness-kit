@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { lexicon, loadDictionary, type Lexicon } from '@cbx/ste';
+import { lexicon, loadDictionary, type Lexicon } from '@eskwisit/ste';
 import { VOICES, type Voice } from './voice.ts';
 
 export type Config = { voice: Voice; min: number };

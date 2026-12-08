@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Proof } from '@cbx/gate';
-import { git } from '@cbx/harness';
-import { role } from '@cbx/harness';
+import type { Proof } from '@eskwisit/gate';
+import { git } from '@eskwisit/harness';
+import { role } from '@eskwisit/harness';
 
 export type Status = 'todo' | 'running' | 'proved' | 'done' | 'failed' | 'blocked' | 'landed' | 'conflict';
 

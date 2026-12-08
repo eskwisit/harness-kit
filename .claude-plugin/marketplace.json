@@ -1,6 +1,6 @@
 {
   "name": "harness-kit",
-  "owner": { "name": "cbx" },
+  "owner": { "name": "eskwisit" },
   "plugins": [
     {
       "name": "mumble",

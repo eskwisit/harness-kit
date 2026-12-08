@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import type { Command, CommandContext } from '@cbx/harness';
+import type { Command, CommandContext } from '@eskwisit/harness';
 import { add, format, init, list, migrate, retire, select, type Kind } from './notes.ts';
 
 const csv = (v?: string) => (v ? v.split(',').map((s) => s.trim()).filter(Boolean) : []);

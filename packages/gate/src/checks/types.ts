@@ -1,5 +1,5 @@
-import type { Snapshot } from '@cbx/harness';
-import type { Profile } from '@cbx/harness';
+import type { Snapshot } from '@eskwisit/harness';
+import type { Profile } from '@eskwisit/harness';
 
 export type Finding = { check: string; file: string; line?: number; message: string };
 

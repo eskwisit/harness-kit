@@ -1,7 +1,7 @@
 import { matchesGlob } from 'node:path';
-import { git, gitRaw } from '@cbx/harness';
-import type { Profile } from '@cbx/harness';
-import { defaultLexicon, rejection, SOFTWARE_TERMS } from '@cbx/ste';
+import { fileset, git, gitRaw, jj, usesJj } from '@eskwisit/harness';
+import type { Profile } from '@eskwisit/harness';
+import { defaultLexicon, rejection, SOFTWARE_TERMS } from '@eskwisit/ste';
 
 const HEADER = /^(?<type>[a-z]+)(?:\((?<scope>[a-z0-9,-]+)\))?(?<bang>!)?: (?<summary>.+)$/;
 const AI = /\b(claude|anthropic|openai|chatgpt|gpt-?\d|copilot|ai[- ](generated|assisted)|generated (with|by)|co-authored-by|pi-desktop)\b|🤖/i;
@@ -81,10 +81,21 @@ export function commit(profile: Profile, message: string, paths: string[]): stri
   const errors = validate(message, profile);
   if (errors.length) throw new Error(errors.join('\n'));
   if (!paths.length) throw new Error('give the paths of this commit after --');
-  git(profile.root, ['add', '-A', '--', ...paths]);
-  const staged = git(profile.root, ['diff', '--cached', '--name-only']).split('\n').filter(Boolean);
+  return usesJj(profile) ? jjCommit(profile.root, clean(message), paths) : gitCommit(profile.root, clean(message), paths);
+}
+
+function gitCommit(root: string, message: string, paths: string[]): string {
+  git(root, ['add', '-A', '--', ...paths]);
+  const staged = git(root, ['diff', '--cached', '--name-only']).split('\n').filter(Boolean);
   const extra = staged.filter((f) => !paths.some((p) => f === p || f.startsWith(p.replace(/\/?$/, '/'))));
   if (extra.length) throw new Error(`staged files outside this commit: ${extra.join(', ')}. Unstage them first.`);
-  git(profile.root, ['commit', '-m', clean(message)]);
-  return git(profile.root, ['log', '--oneline', '-1']);
+  git(root, ['commit', '-m', message]);
+  return git(root, ['log', '--oneline', '-1']);
+}
+
+function jjCommit(root: string, message: string, paths: string[]): string {
+  const set = fileset(paths);
+  if (!jj(root, ['diff', '--name-only', '-r', '@', set])) throw new Error(`no change in: ${paths.join(', ')}`);
+  jj(root, ['commit', '-m', message, set]);
+  return jj(root, ['log', '--no-graph', '-r', '@-', '-T', 'change_id.short() ++ " " ++ description.first_line()']);
 }

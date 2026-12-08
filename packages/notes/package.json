@@ -1,6 +1,14 @@
 {
-  "name": "@cbx/harness-notes",
+  "name": "@eskwisit/harness-notes",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eskwisit/harness-kit.git",
+    "directory": "packages/notes"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "bin": {
     "harness-notes": "dist/cli.js"
@@ -25,7 +33,7 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@cbx/harness": "workspace:^"
+    "@eskwisit/harness": "workspace:^"
   },
   "peerDependencies": {
     "typescript": ">=5.8"

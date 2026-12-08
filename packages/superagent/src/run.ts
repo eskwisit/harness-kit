@@ -1,12 +1,12 @@
-import { resolveBase, writeTree } from '@cbx/harness';
-import { gate, type Proof } from '@cbx/gate';
-import { context } from '@cbx/harness';
-import type { Profile } from '@cbx/harness';
+import { resolveBase, usesJj, writeTree } from '@eskwisit/harness';
+import { gate, type Proof } from '@eskwisit/gate';
+import { context } from '@eskwisit/harness';
+import type { Profile } from '@eskwisit/harness';
 import { argv, launch, model, type Host } from './host.ts';
 import { message, system } from './prompt.ts';
 import { citations } from './citations.ts';
-import { role as getRole } from '@cbx/harness';
-import { format, list as listNotes, select } from '@cbx/harness-notes';
+import { role as getRole } from '@eskwisit/harness';
+import { format, list as listNotes, select } from '@eskwisit/harness-notes';
 import { list, save, type Ticket } from './store.ts';
 import { land, prepare, remove, shim } from './worktree.ts';
 
@@ -84,17 +84,21 @@ function recover(profile: Profile, opts: RunOptions) {
   if (stranded.length) landWave(profile, stranded, opts);
 }
 
+const describe = (t: Ticket): string => `hk ${t.id} ${t.role}: ${t.goal.split('\n')[0]}`.slice(0, 200);
+
 function landWave(profile: Profile, ids: string[], opts: RunOptions): boolean {
   const root = profile.root;
   const proved = list(root).filter((t) => ids.includes(t.id) && t.status === 'proved');
+  const base = resolveBase(root, profile.base);
+  const viaJj = usesJj(profile);
   for (const t of proved) {
-    const res = land(root, t.base!, t.proof!.tree);
+    const res = land(root, t.base!, t.proof!.tree, viaJj ? describe(t) : undefined);
     save(root, { ...t, status: res.ok ? 'landed' : 'conflict', note: res.ok ? undefined : res.out.split('\n')[0] });
     if (res.ok) remove(root, t.id);
     opts.log(`${t.id} ${res.ok ? 'landed' : `conflict: ${res.out.split('\n')[0]}`}`);
   }
   if (!proved.length) return true;
-  const final = gate(profile, { role: 'all', base: resolveBase(root, profile.base) });
+  const final = gate(profile, { role: 'all', base });
   const failed = final.steps.find((s) => !s.ok);
   opts.log(final.ok ? 'merge gate: pass' : `merge gate: fail at ${failed?.name}\n${failed?.out}`);
   return final.ok;

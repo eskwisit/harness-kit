@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runChecks } from '../src/checks/index.ts';
-import { snapshot } from '@cbx/harness';
-import { repo } from '@cbx/harness/testing';
+import { snapshot } from '@eskwisit/harness';
+import { repo } from '@eskwisit/harness/testing';
 
 const run = (r: ReturnType<typeof repo>, only: string[], extra = {}) =>
   runChecks(r.profile(extra), snapshot(r.root, 'HEAD'), { only });
