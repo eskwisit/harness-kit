@@ -75,7 +75,8 @@
     "git": {
       "commit": true,
       "tag": true,
-      "commitMessage": "chore(release): publish the new versions"
+      "commitMessage": "chore(release): publish the new versions",
+      "commitArgs": "--gpg-sign"
     }
   }
 }
