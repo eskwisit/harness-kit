@@ -57,8 +57,9 @@ The default is git. To use jj for the history, set `"vcs": "jj"` in `harness.jso
 - `build` writes the declarations with `tsc`, then esbuild bundles each entry of `exports` and `bin` to JavaScript in `dist`.
 - Run all: `pnpm nx run-many -t typecheck test build`. Run only the changed packages: `pnpm nx affected -t typecheck test build`.
 - CI runs `.github/workflows/ci.yml` on each push to `main` and on each pull request.
-- To release, run `pnpm release`. Nx sets the version of each changed package from the commit types, then makes one commit and one tag for each package. Then run `git push --follow-tags`.
+- To release, run `pnpm release`. Nx sets the version of each changed package from the commit types and writes the `CHANGELOG.md` of each package. Then it makes one commit and one tag for each package. Then run `git push origin main --tags`.
 - A push to `main` that changes a `package.json` starts `publish.yml`. It publishes the versions that npm does not have.
+- Then `publish.yml` makes one GitHub release with all the published packages and the changelog entry of each package.
 - npm trusts `publish.yml` through OIDC (trusted publishing). The workflow does not use an npm token.
 
 ## Mumble

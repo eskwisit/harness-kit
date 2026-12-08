@@ -13,7 +13,7 @@
     "test": "nx run-many -t test",
     "gate": "pnpm hk gate all",
     "hk": "node --conditions=hk-source packages/core/src/cli.ts",
-    "release": "nx release version"
+    "release": "test -z \"$(git status --porcelain)\" || { echo \"commit or stash your changes first\"; exit 1; }; nx release --skip-publish"
   },
   "devDependencies": {
     "@eskwisit/commit": "workspace:*",
