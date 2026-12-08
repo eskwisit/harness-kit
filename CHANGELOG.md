@@ -4,6 +4,32 @@
 
 | Package | Version |
 | --- | --- |
+| [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.2.9) | 0.2.9 |
+| [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.4.0) | 0.4.0 |
+| [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.2.9) | 0.2.9 |
+| [@eskwisit/mumble](https://www.npmjs.com/package/@eskwisit/mumble/v/0.2.6) | 0.2.6 |
+| [@eskwisit/notes](https://www.npmjs.com/package/@eskwisit/notes/v/0.2.9) | 0.2.9 |
+| [@eskwisit/superagent](https://www.npmjs.com/package/@eskwisit/superagent/v/0.2.9) | 0.2.9 |
+
+### 🚀 Features
+
+- **commit:** sort the plan groups in the sequence of the profile ([544f58e](https://github.com/eskwisit/harness-kit/commit/544f58e))
+- **superagent:** use the newest available model of each tier ([2c055ba](https://github.com/eskwisit/harness-kit/commit/2c055ba))
+- ⚠️  **core:** let the profile change the roles and find the e2e tool ([e272398](https://github.com/eskwisit/harness-kit/commit/e272398))
+
+### 🩹 Fixes
+
+- **mumble:** name the temporary folder in the safety notes ([e70aaba](https://github.com/eskwisit/harness-kit/commit/e70aaba))
+- **gate:** use the role values of the profile ([2837151](https://github.com/eskwisit/harness-kit/commit/2837151))
+
+### ⚠️  Breaking Changes
+
+- **core:** let the profile change the roles and find the e2e tool ([e272398](https://github.com/eskwisit/harness-kit/commit/e272398))
+
+## 2026-12-08
+
+| Package | Version |
+| --- | --- |
 | [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.2.8) | 0.2.8 |
 | [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.3.2) | 0.3.2 |
 | [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.2.8) | 0.2.8 |
@@ -14,7 +40,7 @@
 
 ### 🩹 Fixes
 
-- **packages:** remove the changelog from the package files ([72406e9](https://github.com/eskwisit/harness-kit/commit/72406e9))
+- **packages:** remove the changelog from the package files ([87c5680](https://github.com/eskwisit/harness-kit/commit/87c5680))
 
 ## 2026-12-08
 
@@ -28,8 +54,8 @@
 
 ### 🚀 Features
 
-- **commit:** use the commitlint config of the repo when it has one ([fa48f2b](https://github.com/eskwisit/harness-kit/commit/fa48f2b))
-- **core:** add a JSON schema for harness.json ([b50f478](https://github.com/eskwisit/harness-kit/commit/b50f478))
+- **commit:** use the commitlint config of the repo when it has one ([7d3bf62](https://github.com/eskwisit/harness-kit/commit/7d3bf62))
+- **core:** add a JSON schema for harness.json ([cd411a0](https://github.com/eskwisit/harness-kit/commit/cd411a0))
 
 ## 2026-12-08
 
@@ -45,13 +71,13 @@
 
 ### 💅 Refactors
 
-- ⚠️  **packages:** remove the i18n check, profile values and role ([5d24d76](https://github.com/eskwisit/harness-kit/commit/5d24d76))
-- ⚠️  **core:** change the name of the webdev rules to conventions ([bfaf9b6](https://github.com/eskwisit/harness-kit/commit/bfaf9b6))
+- ⚠️  **packages:** remove the i18n check, profile values and role ([d106444](https://github.com/eskwisit/harness-kit/commit/d106444))
+- ⚠️  **core:** change the name of the webdev rules to conventions ([d6a97a8](https://github.com/eskwisit/harness-kit/commit/d6a97a8))
 
 ### ⚠️  Breaking Changes
 
-- **packages:** remove the i18n check, profile values and role ([5d24d76](https://github.com/eskwisit/harness-kit/commit/5d24d76))
-- **core:** change the name of the webdev rules to conventions ([bfaf9b6](https://github.com/eskwisit/harness-kit/commit/bfaf9b6))
+- **packages:** remove the i18n check, profile values and role ([d106444](https://github.com/eskwisit/harness-kit/commit/d106444))
+- **core:** change the name of the webdev rules to conventions ([d6a97a8](https://github.com/eskwisit/harness-kit/commit/d6a97a8))
 
 ## 2026-12-08
 
@@ -65,7 +91,7 @@
 
 ### 🚀 Features
 
-- **commit:** make only signed commits ([93fe770](https://github.com/eskwisit/harness-kit/commit/93fe770))
+- **commit:** make only signed commits ([6113e7d](https://github.com/eskwisit/harness-kit/commit/6113e7d))
 
 ## 2026-12-08
 
@@ -81,7 +107,7 @@
 
 ### 🩹 Fixes
 
-- **packages:** add a README to each package ([75ba357](https://github.com/eskwisit/harness-kit/commit/75ba357))
+- **packages:** add a README to each package ([8cc9406](https://github.com/eskwisit/harness-kit/commit/8cc9406))
 
 ## 2026-12-08
 
@@ -97,7 +123,7 @@
 
 ### 🩹 Fixes
 
-- **packages:** add the changelog to each package ([f45f1fc](https://github.com/eskwisit/harness-kit/commit/f45f1fc))
+- **packages:** add the changelog to each package ([d27e4b1](https://github.com/eskwisit/harness-kit/commit/d27e4b1))
 
 ## 2026-12-08
 
@@ -111,7 +137,7 @@
 
 ### 🩹 Fixes
 
-- **core:** skip node_modules in the snapshot of the gate ([901edf9](https://github.com/eskwisit/harness-kit/commit/901edf9))
+- **core:** skip node_modules in the snapshot of the gate ([3895b28](https://github.com/eskwisit/harness-kit/commit/3895b28))
 
 ## 2026-12-08
 
@@ -127,7 +153,7 @@
 
 ### 🩹 Fixes
 
-- **packages:** keep TypeScript 7 out of the peer range ([56cd892](https://github.com/eskwisit/harness-kit/commit/56cd892))
+- **packages:** keep TypeScript 7 out of the peer range ([c19856b](https://github.com/eskwisit/harness-kit/commit/c19856b))
 
 ## 2026-12-08
 
@@ -143,27 +169,27 @@
 
 ### 🚀 Features
 
-- **mumble:** get the plugin from npm and remove the bundle from git ([79cb48d](https://github.com/eskwisit/harness-kit/commit/79cb48d))
-- **packages:** add the jj mode and move to the eskwisit scope ([c9f17d8](https://github.com/eskwisit/harness-kit/commit/c9f17d8))
-- **ste:** add a cached lexicon of the shipped dictionary ([e23991b](https://github.com/eskwisit/harness-kit/commit/e23991b))
-- **harness:** add the util role for pure functions ([7443372](https://github.com/eskwisit/harness-kit/commit/7443372))
-- **mumble:** add the voice, the voice check and shrunk tool output ([edd387d](https://github.com/eskwisit/harness-kit/commit/edd387d))
-- **harness:** add the hk CLI with rules, gate, commits and tickets ([53686e3](https://github.com/eskwisit/harness-kit/commit/53686e3))
-- **ste:** add the ASD-STE100 dictionary and the prose check ([bfcee62](https://github.com/eskwisit/harness-kit/commit/bfcee62))
+- **mumble:** get the plugin from npm and remove the bundle from git ([a0f6194](https://github.com/eskwisit/harness-kit/commit/a0f6194))
+- **packages:** add the jj mode and move to the eskwisit scope ([776e9cf](https://github.com/eskwisit/harness-kit/commit/776e9cf))
+- **ste:** add a cached lexicon of the shipped dictionary ([553c009](https://github.com/eskwisit/harness-kit/commit/553c009))
+- **harness:** add the util role for pure functions ([a1309a8](https://github.com/eskwisit/harness-kit/commit/a1309a8))
+- **mumble:** add the voice, the voice check and shrunk tool output ([0c6201f](https://github.com/eskwisit/harness-kit/commit/0c6201f))
+- **harness:** add the hk CLI with rules, gate, commits and tickets ([a068fed](https://github.com/eskwisit/harness-kit/commit/a068fed))
+- **ste:** add the ASD-STE100 dictionary and the prose check ([edcd366](https://github.com/eskwisit/harness-kit/commit/edcd366))
 
 ### 🩹 Fixes
 
-- **harness:** remove the temporary folders of the tests ([b12037c](https://github.com/eskwisit/harness-kit/commit/b12037c))
-- **harness:** put worker worktrees in the system temporary folder ([88beb66](https://github.com/eskwisit/harness-kit/commit/88beb66))
+- **harness:** remove the temporary folders of the tests ([923a9b4](https://github.com/eskwisit/harness-kit/commit/923a9b4))
+- **harness:** put worker worktrees in the system temporary folder ([98e7e77](https://github.com/eskwisit/harness-kit/commit/98e7e77))
 
 ### 💅 Refactors
 
-- ⚠️  **packages:** make each harness a plugin with peer dependencies ([e802fe9](https://github.com/eskwisit/harness-kit/commit/e802fe9))
-- **core:** change the name of the harness package to core ([bcd6378](https://github.com/eskwisit/harness-kit/commit/bcd6378))
-- **notes:** change the package name to @eskwisit/notes ([e71cf79](https://github.com/eskwisit/harness-kit/commit/e71cf79))
-- ⚠️  **packages:** use one package for each harness ([dd7aad9](https://github.com/eskwisit/harness-kit/commit/dd7aad9))
+- ⚠️  **packages:** make each harness a plugin with peer dependencies ([39bdbb2](https://github.com/eskwisit/harness-kit/commit/39bdbb2))
+- **core:** change the name of the harness package to core ([cbe81c2](https://github.com/eskwisit/harness-kit/commit/cbe81c2))
+- **notes:** change the package name to @eskwisit/notes ([e3c6bbc](https://github.com/eskwisit/harness-kit/commit/e3c6bbc))
+- ⚠️  **packages:** use one package for each harness ([1617c62](https://github.com/eskwisit/harness-kit/commit/1617c62))
 
 ### ⚠️  Breaking Changes
 
-- **packages:** make each harness a plugin with peer dependencies ([e802fe9](https://github.com/eskwisit/harness-kit/commit/e802fe9))
-- **packages:** use one package for each harness ([dd7aad9](https://github.com/eskwisit/harness-kit/commit/dd7aad9))
+- **packages:** make each harness a plugin with peer dependencies ([39bdbb2](https://github.com/eskwisit/harness-kit/commit/39bdbb2))
+- **packages:** use one package for each harness ([1617c62](https://github.com/eskwisit/harness-kit/commit/1617c62))
