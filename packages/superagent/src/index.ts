@@ -3,3 +3,4 @@ export { plan, parseDrafts, addDrafts } from './plan.ts';
 export { add, get, list, save, overlaps, type Ticket, type Status } from './store.ts';
 export { commands } from './commands.ts';
 export { plugin } from './plugin.ts';
+export { FAMILIES, modelFor, pick, piModels, tierOf, type Model } from './models.ts';

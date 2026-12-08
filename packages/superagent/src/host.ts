@@ -1,15 +1,11 @@
 import { spawn } from 'node:child_process';
-import { DEFAULT_MODELS, type Role } from '@eskwisit/core';
+import type { Role } from '@eskwisit/core';
 
 export type Host = 'claude' | 'pi';
 export type Run = { code: number; text: string; cost?: number };
 
 const READ_CLAUDE = ['Read', 'Glob', 'Grep', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git status:*)', 'Bash(hk context:*)'];
 const WRITE_CLAUDE = ['Edit', 'Write', 'Bash(hk gate:*)', 'Bash(hk ste:*)'];
-
-export function model(host: Host, role: Role, override?: Record<string, string>): string {
-  return override?.[role.id] ?? override?.[role.tier] ?? DEFAULT_MODELS[host][role.tier];
-}
 
 export function argv(host: Host, role: Role, system: string, prompt: string, m: string): string[] {
   const writes = role.write.length > 0;

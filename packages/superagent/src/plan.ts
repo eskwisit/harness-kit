@@ -1,6 +1,7 @@
 import { context } from '@eskwisit/core';
 import type { Profile } from '@eskwisit/core';
-import { argv, launch, model, type Host } from './host.ts';
+import { argv, launch, type Host } from './host.ts';
+import { modelFor } from './models.ts';
 import { ROLES, role as getRole } from '@eskwisit/core';
 import { add, type Ticket } from './store.ts';
 
@@ -41,7 +42,7 @@ export function addDrafts(root: string, drafts: Draft[]): Ticket[] {
 }
 
 export async function plan(profile: Profile, request: string, host: Host): Promise<Ticket[]> {
-  const cmd = argv(host, PLANNER, plannerSystem(), `${request}\n\nContext:\n${context(profile, [])}`, model(host, PLANNER, profile.models));
+  const cmd = argv(host, PLANNER, plannerSystem(), `${request}\n\nContext:\n${context(profile, [])}`, modelFor(host, PLANNER, profile.models));
   const res = await launch(cmd, profile.root, process.env, 15 * 60_000);
   if (res.code !== 0) throw new Error(`planner failed: ${res.text.slice(0, 300)}`);
   return addDrafts(profile.root, parseDrafts(res.text));

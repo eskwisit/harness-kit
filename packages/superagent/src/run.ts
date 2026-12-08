@@ -1,5 +1,6 @@
 import { context, loadPlugins, resolveBase, usesJj, writeTree, type Profile, type Proof } from '@eskwisit/core';
-import { argv, launch, model, type Host } from './host.ts';
+import { argv, launch, type Host } from './host.ts';
+import { modelFor } from './models.ts';
 import { message, system } from './prompt.ts';
 import { citations } from './citations.ts';
 import { role as getRole } from '@eskwisit/core';
@@ -33,7 +34,7 @@ export async function run(profile: Profile, opts: RunOptions): Promise<boolean> 
 
 async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOptions) {
   const root = profile.root;
-  const r = getRole(ticket.role);
+  const r = getRole(ticket.role, profile);
   const tree = prepare(root, ticket.id);
   let t = save(root, { ...ticket, status: 'running', base: tree.base });
   const env = { ...process.env, PATH: `${bin}:${process.env['PATH'] ?? ''}`, HK_TICKET: t.id };
@@ -42,7 +43,7 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
   const ctx = [context({ ...profile, root: tree.dir }, t.paths, r.id), ...notes].join('\n');
   let feedback: string | undefined;
   for (let attempt = 0; attempt <= opts.retries; attempt++) {
-    const cmd = argv(opts.host, r, sys, message(t, ctx, feedback), model(opts.host, r, profile.models));
+    const cmd = argv(opts.host, r, sys, message(t, ctx, feedback), modelFor(opts.host, r, profile.models));
     const res = await launch(cmd, tree.dir, env, opts.timeoutMin * 60_000);
     t = { ...t, attempts: attempt + 1, report: res.text };
     if (res.code !== 0) return finish(root, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, true);
