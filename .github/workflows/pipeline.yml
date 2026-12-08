@@ -1,0 +1,112 @@
+name: pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+
+      - uses: nrwl/nx-set-shas@v5
+
+      - run: pnpm nx affected -t typecheck test build
+
+      - run: pnpm hk gate all
+
+  versions:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.new.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find the versions that npm does not have
+        id: new
+        run: |
+          new=""
+          for manifest in packages/*/package.json; do
+            id=$(node -p "const p=require('./$manifest'); p.name + '@' + p.version")
+            name=${id%@*}; version=${id##*@}
+            curl -fsS "https://registry.npmjs.org/${name/\//%2f}?t=$(date +%s)" | grep -q "\"$version\":" || new="$new $id"
+          done
+          echo "list=${new# }" >> "$GITHUB_OUTPUT"
+          echo "new versions: ${new:- none}"
+
+  publish:
+    needs: versions
+    if: needs.versions.outputs.list != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - run: pnpm nx run-many -t build
+
+      - run: pnpm -r publish --access public --no-git-checks
+
+      - name: Wait until npm serves the new versions
+        timeout-minutes: 15
+        run: |
+          for id in ${{ needs.versions.outputs.list }}; do
+            name=${id%@*}; version=${id##*@}
+            until curl -fsS "https://registry.npmjs.org/${name/\//%2f}?t=$(date +%s)" | grep -q "\"$version\":"; do
+              echo "waiting for $id"; sleep 20
+            done
+            echo "visible: $id"
+          done
+
+  release:
+    needs: [versions, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get the published packages from npm
+        run: |
+          mkdir -p "$RUNNER_TEMP/assets"
+          cd "$RUNNER_TEMP/assets"
+          for id in ${{ needs.versions.outputs.list }}; do
+            name=${id%@*}; version=${id##*@}; short=${name#*/}
+            curl -fsSLo "eskwisit-${short}-${version}.tgz" "https://registry.npmjs.org/${name}/-/${short}-${version}.tgz"
+            if [ "$short" = mumble ]; then
+              tar xzf "eskwisit-mumble-${version}.tgz" package/bundle/pi-desktop
+              (cd package/bundle && zip -qr "$RUNNER_TEMP/assets/mumble-pi-desktop-${version}.zip" pi-desktop)
+              rm -rf package
+            fi
+          done
+          ls -1
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          day=$(date -u +%Y-%m-%d)
+          node tools/release-notes.ts > "$RUNNER_TEMP/notes.md"
+          gh release create "release-${day}-${GITHUB_SHA::7}" "$RUNNER_TEMP"/assets/* --target "$GITHUB_SHA" --title "Release ${day}" --notes-file "$RUNNER_TEMP/notes.md"
