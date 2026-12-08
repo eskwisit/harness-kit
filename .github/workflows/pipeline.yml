@@ -73,8 +73,9 @@ jobs:
         timeout-minutes: 15
         run: |
           for id in ${{ needs.versions.outputs.list }}; do
-            name=${id%@*}; version=${id##*@}
-            until curl -fsS "https://registry.npmjs.org/${name/\//%2f}?t=$(date +%s)" | grep -q "\"$version\":"; do
+            name=${id%@*}; version=${id##*@}; short=${name#*/}
+            until curl -fsS "https://registry.npmjs.org/${name/\//%2f}?t=$(date +%s)" | grep -q "\"$version\":" \
+              && curl -fsSIo /dev/null "https://registry.npmjs.org/${name}/-/${short}-${version}.tgz?t=$(date +%s)"; do
               echo "waiting for $id"; sleep 20
             done
             echo "visible: $id"
@@ -94,7 +95,7 @@ jobs:
           cd "$RUNNER_TEMP/assets"
           for id in ${{ needs.versions.outputs.list }}; do
             name=${id%@*}; version=${id##*@}; short=${name#*/}
-            curl -fsSLo "eskwisit-${short}-${version}.tgz" "https://registry.npmjs.org/${name}/-/${short}-${version}.tgz"
+            curl -fsSL --retry 20 --retry-delay 15 --retry-all-errors -o "eskwisit-${short}-${version}.tgz" "https://registry.npmjs.org/${name}/-/${short}-${version}.tgz"
             if [ "$short" = mumble ]; then
               tar xzf "eskwisit-mumble-${version}.tgz" package/bundle/pi-desktop
               (cd package/bundle && zip -qr "$RUNNER_TEMP/assets/mumble-pi-desktop-${version}.zip" pi-desktop)
