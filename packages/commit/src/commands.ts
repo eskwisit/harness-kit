@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { load, type Command } from '@cbx/harness';
+import { load, type Command } from '@eskwisit/harness';
 import { commit, plan, validate } from './commit.ts';
 
 const ORDER = 'Order: deps and config, testing, util, common, data-access, data-store, ui, shared, domains, apps, docs. Add ! after the scope for a break of a published API.';

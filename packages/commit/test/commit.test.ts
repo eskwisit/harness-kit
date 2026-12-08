@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scopeOf, validate } from '../src/commit.ts';
-import { detect } from '@cbx/harness';
+import { commit, scopeOf, validate } from '../src/commit.ts';
+import { detect, jj } from '@eskwisit/harness';
+import { colocate, repo } from '@eskwisit/harness/testing';
 
 const base = detect('/nonexistent');
 const profile = { ...base, commit: { types: ['feat', 'fix', 'chore'], scopes: ['ui', 'trading'] }, ste: { ...base.ste, terms: ['quote', 'size', 'cursor', 'position', 'alias', 'canvas', 'seed', 'header'] } };
@@ -34,4 +35,16 @@ test('scope from path', () => {
 test('no false positives on common words', () => {
   assert.deepEqual(validate('fix(ui): seed cursor position', profile), []);
   assert.deepEqual(validate('feat(ui): alias canvas size', profile), []);
+});
+
+test('jj mode commits only the given paths', () => {
+  const r = repo({ 'a.txt': 'a\n' });
+  colocate(r.root);
+  r.write({ 'src/one.ts': '1\n', 'two.ts': '2\n' });
+  const p = r.profile({ vcs: 'jj', commit: { types: ['feat'], scopes: [] } });
+  assert.match(commit(p, 'feat: add one', ['src']), / feat: add one$/);
+  assert.equal(jj(r.root, ['diff', '--name-only', '-r', '@-']), 'src/one.ts');
+  assert.equal(jj(r.root, ['diff', '--name-only', '-r', '@']), 'two.ts');
+  assert.throws(() => commit(p, 'feat: add one', ['src']), /no change in: src/);
+  assert.throws(() => commit({ ...p, root: repo().root }, 'feat: add one', ['x']), /\.jj is missing/);
 });

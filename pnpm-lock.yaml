@@ -8,22 +8,22 @@ importers:
 
   .:
     devDependencies:
-      '@cbx/commit':
+      '@eskwisit/commit':
         specifier: workspace:*
         version: link:packages/commit
-      '@cbx/gate':
+      '@eskwisit/gate':
         specifier: workspace:*
         version: link:packages/gate
-      '@cbx/harness':
+      '@eskwisit/harness':
         specifier: workspace:*
         version: link:packages/harness
-      '@cbx/harness-notes':
+      '@eskwisit/harness-notes':
         specifier: workspace:*
         version: link:packages/notes
-      '@cbx/ste':
+      '@eskwisit/ste':
         specifier: workspace:*
         version: link:packages/ste
-      '@cbx/superagent':
+      '@eskwisit/superagent':
         specifier: workspace:*
         version: link:packages/superagent
       '@types/node':
@@ -35,10 +35,10 @@ importers:
 
   packages/commit:
     dependencies:
-      '@cbx/harness':
+      '@eskwisit/harness':
         specifier: workspace:^
         version: link:../harness
-      '@cbx/ste':
+      '@eskwisit/ste':
         specifier: workspace:^
         version: link:../ste
       typescript:
@@ -47,13 +47,13 @@ importers:
 
   packages/gate:
     dependencies:
-      '@cbx/harness':
+      '@eskwisit/harness':
         specifier: workspace:^
         version: link:../harness
-      '@cbx/harness-notes':
+      '@eskwisit/harness-notes':
         specifier: workspace:^
         version: link:../notes
-      '@cbx/ste':
+      '@eskwisit/ste':
         specifier: workspace:^
         version: link:../ste
       typescript:
@@ -68,7 +68,7 @@ importers:
 
   packages/mumble:
     dependencies:
-      '@cbx/ste':
+      '@eskwisit/ste':
         specifier: workspace:^
         version: link:../ste
     devDependencies:
@@ -78,7 +78,7 @@ importers:
 
   packages/notes:
     dependencies:
-      '@cbx/harness':
+      '@eskwisit/harness':
         specifier: workspace:^
         version: link:../harness
       typescript:
@@ -93,13 +93,13 @@ importers:
 
   packages/superagent:
     dependencies:
-      '@cbx/gate':
+      '@eskwisit/gate':
         specifier: workspace:^
         version: link:../gate
-      '@cbx/harness':
+      '@eskwisit/harness':
         specifier: workspace:^
         version: link:../harness
-      '@cbx/harness-notes':
+      '@eskwisit/harness-notes':
         specifier: workspace:^
         version: link:../notes
       typescript:

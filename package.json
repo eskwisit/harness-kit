@@ -16,11 +16,11 @@
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^6.0.3",
-    "@cbx/harness": "workspace:*",
-    "@cbx/gate": "workspace:*",
-    "@cbx/commit": "workspace:*",
-    "@cbx/superagent": "workspace:*",
-    "@cbx/harness-notes": "workspace:*",
-    "@cbx/ste": "workspace:*"
+    "@eskwisit/harness": "workspace:*",
+    "@eskwisit/gate": "workspace:*",
+    "@eskwisit/commit": "workspace:*",
+    "@eskwisit/superagent": "workspace:*",
+    "@eskwisit/harness-notes": "workspace:*",
+    "@eskwisit/ste": "workspace:*"
   }
 }

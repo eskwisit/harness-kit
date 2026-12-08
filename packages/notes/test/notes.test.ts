@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { repo } from '@cbx/harness/testing';
+import { repo } from '@eskwisit/harness/testing';
 import { add, checkNotes, format, init, list, migrate, retire, select } from '../src/index.ts';
 
 test('add, select by path, retire', () => {

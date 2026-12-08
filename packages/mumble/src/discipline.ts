@@ -1,4 +1,4 @@
-import { rejection, SOFTWARE_TERMS, type Lexicon } from '@cbx/ste';
+import { rejection, SOFTWARE_TERMS, type Lexicon } from '@eskwisit/ste';
 
 const TERMS = new Set(SOFTWARE_TERMS);
 import type { Voice } from './voice.ts';

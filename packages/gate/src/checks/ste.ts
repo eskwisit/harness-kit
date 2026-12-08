@@ -1,6 +1,6 @@
 import { matchesGlob } from 'node:path';
-import { defaultLexicon, SOFTWARE_TERMS } from '@cbx/ste';
-import { checkProse } from '@cbx/ste';
+import { defaultLexicon, SOFTWARE_TERMS } from '@eskwisit/ste';
+import { checkProse } from '@eskwisit/ste';
 import { finding, live, type Check } from './types.ts';
 
 export const ste: Check = (input) => {

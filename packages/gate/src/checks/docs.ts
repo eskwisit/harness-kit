@@ -1,6 +1,6 @@
 import { matchesGlob } from 'node:path';
 import ts from 'typescript';
-import { checkSentence, defaultLexicon, sentences, SOFTWARE_TERMS } from '@cbx/ste';
+import { checkSentence, defaultLexicon, sentences, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { publicApi, type Doc } from './jsdoc.ts';
 import { finding, live, type Check, type Finding } from './types.ts';
 

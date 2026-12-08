@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { DEFAULT_MODELS, type Role } from '@cbx/harness';
+import { DEFAULT_MODELS, type Role } from '@eskwisit/harness';
 
 export type Host = 'claude' | 'pi';
 export type Run = { code: number; text: string; cost?: number };

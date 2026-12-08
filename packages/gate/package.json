@@ -1,6 +1,14 @@
 {
-  "name": "@cbx/gate",
+  "name": "@eskwisit/gate",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eskwisit/harness-kit.git",
+    "directory": "packages/gate"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "exports": {
     ".": {
@@ -22,9 +30,9 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@cbx/harness": "workspace:^",
-    "@cbx/ste": "workspace:^",
-    "@cbx/harness-notes": "workspace:^"
+    "@eskwisit/harness": "workspace:^",
+    "@eskwisit/ste": "workspace:^",
+    "@eskwisit/harness-notes": "workspace:^"
   },
   "peerDependencies": {
     "typescript": ">=5.8"

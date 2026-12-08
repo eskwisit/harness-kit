@@ -1,8 +1,8 @@
 import { parseArgs } from 'node:util';
-import { load, type Command, type CommandContext } from '@cbx/harness';
+import { load, type Command, type CommandContext } from '@eskwisit/harness';
 import { plan } from './plan.ts';
 import { run } from './run.ts';
-import { role as getRole } from '@cbx/harness';
+import { role as getRole } from '@eskwisit/harness';
 import { add, get, list, save } from './store.ts';
 import type { Host } from './host.ts';
 

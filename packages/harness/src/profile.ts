@@ -31,6 +31,7 @@ export type Profile = {
   protected: string[];
   catalogs: Record<string, string[]>;
   models: Record<string, string>;
+  vcs: 'git' | 'jj';
 };
 
 export const PROFILE_FILE = 'harness.json';
@@ -86,6 +87,7 @@ export function detect(root: string): Profile {
     protected: DEFAULT_PROTECTED,
     catalogs: {},
     models: {},
+    vcs: 'git',
   };
 }
 
