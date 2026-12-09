@@ -25,7 +25,10 @@ const builtins: Record<string, Command> = {
   context: async (args, ctx) => {
     const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { role: { type: 'string' } } });
     const profile = load(ctx.root());
-    ctx.out(context(profile, positionals, values.role));
+    const known = roles(profile).map((r) => r.id);
+    const roleId = values.role && known.includes(values.role) ? values.role : undefined;
+    if (values.role && !roleId) ctx.out(`role ${values.role} is not known, the rules below are for all roles. Roles: ${known.join(', ')}`);
+    ctx.out(context(profile, positionals, roleId));
     for (const p of await plugins(ctx)) p.context?.(profile.root, positionals).forEach((l) => ctx.out(l));
     return 0;
   },
