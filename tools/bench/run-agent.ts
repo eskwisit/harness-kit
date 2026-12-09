@@ -16,7 +16,7 @@ export type AgentRun = {
 };
 
 /** The options of one agent run. */
-export type AgentOptions = { model: string; maxUsd: number; timeoutMin: number; pluginDirs?: string[]; trace?: string; voice?: string };
+export type AgentOptions = { model: string; maxUsd: number; timeoutMin: number; pluginDirs?: string[]; trace?: string; voice?: string; env?: Record<string, string> };
 
 const TOOLS = 'Read,Edit,Write,Glob,Grep,Bash';
 
@@ -70,7 +70,7 @@ export function runAgent(dir: string, prompt: string, opts: AgentOptions): Promi
     writeFileSync(join(config, 'mumble/config.json'), JSON.stringify({ voice: opts.voice }));
   }
   return new Promise((resolve) => {
-    const child = spawn('claude', args, { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, XDG_CONFIG_HOME: config } });
+    const child = spawn('claude', args, { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...opts.env, XDG_CONFIG_HOME: config } });
     let out = '';
     let err = '';
     const timer = setTimeout(() => child.kill('SIGTERM'), opts.timeoutMin * 60_000);

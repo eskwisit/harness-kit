@@ -56,7 +56,8 @@ outer: for (let repeat = 1; repeat <= Number(values.repeats); repeat++) {
       const trace = join(traces, `${task}-${arm}-${repeat}.jsonl`);
       const pluginDirs = [...(/[MU]/.test(arm) ? [mumble] : []), ...(arm.includes('C') ? [values.caveman] : []), ...(arm.includes('B') && !t.base ? [hooks] : [])];
       const voice = arm.includes('U') ? 'ultra' : undefined;
-      const agentOpts = { model: values.model, maxUsd: Math.min(Number(values['max-run']), budget - spent), timeoutMin: Number(values.timeout), pluginDirs, trace, voice };
+      const env = arm.includes('C') ? { CAVEMAN_DEFAULT_MODE: 'caveman' } : undefined;
+      const agentOpts = { model: values.model, maxUsd: Math.min(Number(values['max-run']), budget - spent), timeoutMin: Number(values.timeout), pluginDirs, trace, voice, env };
       const run = arm.includes('S') ? await runSuper(dir, t.prompt, agentOpts) : await runAgent(dir, t.prompt, agentOpts);
       const score = scoreRun(dir, t, run.reply);
       const replyWords = run.reply?.split(/\s+/).filter(Boolean).length ?? 0;
