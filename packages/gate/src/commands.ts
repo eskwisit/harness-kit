@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { git, load, loadPlugins, PROFILE_FILE, resolveBase, type Command } from '@eskwisit/core';
 import { checkProse, defaultLexicon, dictionaryPath, extract, SOFTWARE_TERMS } from '@eskwisit/ste';
+import { claudeHook, type HookInput } from './claude-hook.ts';
 import { gate } from './gate.ts';
 
 const gateCommand: Command = async (args, ctx) => {
@@ -57,5 +58,16 @@ const steCommand: Command = async (args, ctx) => {
   return issues ? 1 : 0;
 };
 
+const hookCommand: Command = async (_args, ctx) => {
+  const text = readFileSync(0, 'utf8').trim();
+  try {
+    const out = await claudeHook((text ? JSON.parse(text) : {}) as HookInput, ctx.root());
+    if (out) ctx.out(JSON.stringify(out));
+  } catch (e) {
+    process.stderr.write(`hk hook: ${e instanceof Error ? e.message : String(e)}\n`);
+  }
+  return 0;
+};
+
 /** The hk subcommands of the gate harness. */
-export const commands: Record<string, Command> = { gate: gateCommand, ste: steCommand };
+export const commands: Record<string, Command> = { gate: gateCommand, ste: steCommand, hook: hookCommand };

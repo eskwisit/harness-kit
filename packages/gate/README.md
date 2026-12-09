@@ -36,6 +36,24 @@ The gate checks only the changed files. It compares them with `base` in `harness
 
 A harness can add more checks. For example, `@eskwisit/notes` adds the `notes` check.
 
+## Claude Code plugin
+
+The `hk` plugin makes the rules mandatory in a Claude Code session. Its hooks run `hk hook` from the repo, so the repo profile applies.
+
+```sh
+claude plugin marketplace add eskwisit/harness-kit
+claude plugin install hk@harness-kit
+```
+
+| Hook | Result |
+| --- | --- |
+| Before a tool | Stops a `git commit`, a `jj commit` or `--no-verify`. The agent must use `hk commit`. |
+| Before a change | Stops a change to a protected file until the user accepts it. |
+| After a read | Gives the gotchas of the folder, one time for each folder in a session. |
+| Stop | Runs the checks on the changes. On a finding, the agent must continue, at most 2 times. |
+
+The hooks do nothing in a repo without `harness.json` or without `@eskwisit/core`.
+
 ## License
 
 MIT

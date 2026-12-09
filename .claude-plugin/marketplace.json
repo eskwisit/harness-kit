@@ -12,6 +12,14 @@
         "package": "@eskwisit/mumble"
       },
       "description": "Drop talk, keep facts: voice rules, a voice check on each reply and shrunk tool output."
+    },
+    {
+      "name": "hk",
+      "source": {
+        "source": "npm",
+        "package": "@eskwisit/gate"
+      },
+      "description": "Enforce the hk rules: commits only through hk commit, protected files only with the user, gotchas on read and the hk checks before the agent stops."
     }
   ]
 }

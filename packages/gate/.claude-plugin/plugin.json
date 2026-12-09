@@ -1,0 +1,8 @@
+{
+  "name": "hk",
+  "description": "Enforce the hk rules: commits only through hk commit, protected files only with the user, gotchas on read and the hk checks before the agent stops.",
+  "author": {
+    "name": "eskwisit"
+  },
+  "license": "MIT"
+}
