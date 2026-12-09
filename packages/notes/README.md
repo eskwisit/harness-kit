@@ -12,8 +12,10 @@ pnpm add -D @eskwisit/core @eskwisit/notes
 
 - A gotcha for `libs/ui/button.ts` goes to `.agents/notes/libs/ui/ts.md`.
 - The type is `spec` for a test file, else the file extension. `any.md` holds the gotchas for all types.
-- Each line is `- <cause> -> <fix> (YYYY-MM-DD)`. A file holds 12 gotchas or fewer. When a file is full, the oldest gotcha goes out.
+- Each line is `- <cause> -> <fix> (YYYY-MM-DD)`. A file holds 12 gotchas or fewer.
+- When you add a gotcha that is in the file, it moves to the end with the date of today. When a file is full, the first gotcha goes out. Thus a trap that comes back stays in the tree.
 - For a file, an agent gets the gotchas of each folder above the file. These are the gotchas of the file type and of `any`. Thus an agent reads only the gotchas of its files.
+- The agent gets 24 gotchas or fewer. Each round takes the newest gotcha of each folder, the deepest folder first.
 
 ## Commands
 
@@ -22,7 +24,7 @@ The commands are `hk notes <subcommand>`. `harness-notes <subcommand>` does the 
 | Command | Result |
 | --- | --- |
 | `hk notes add "<cause> -> <fix>" --path <file or folder> [--type <type>]` | Adds a gotcha to the tree. |
-| `hk notes context <paths>` | Shows the gotchas for these files. |
+| `hk notes context <paths> [--limit <n>]` | Shows the gotchas for these files. |
 | `hk notes ls` | Shows all the gotchas. |
 | `hk notes rm <file> "<words>"` | Removes the gotchas of the file that contain the words. |
 | `hk notes migrate` | Moves the notes of the old format and the sections of `MEMORY.md` into the tree. |

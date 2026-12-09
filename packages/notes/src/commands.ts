@@ -3,7 +3,7 @@ import type { Command, CommandContext } from '@eskwisit/core';
 import { migrateMemory, migrateOld } from './migrate.ts';
 import { add, fileOf, format, list, remove, select } from './notes.ts';
 
-const USAGE = 'hk notes <add|context|ls|rm|migrate>. add: hk notes add "<cause> -> <fix>" --path <file or folder> [--type <type>]';
+const USAGE = 'hk notes <add|context|ls|rm|migrate>. add: hk notes add "<cause> -> <fix>" --path <file or folder> [--type <type>]. context: hk notes context <paths> [--limit <n>]';
 
 /**
  * Runs one notes subcommand: add, context, ls, rm or migrate.
@@ -14,15 +14,15 @@ const USAGE = 'hk notes <add|context|ls|rm|migrate>. add: hk notes add "<cause> 
 export function notesCommand(args: string[], ctx: CommandContext): number {
   const [sub, ...rest] = args;
   const root = ctx.root();
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { path: { type: 'string' }, type: { type: 'string' } } });
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { path: { type: 'string' }, type: { type: 'string' }, limit: { type: 'string' } } });
   if (sub === 'add') {
     if (!positionals[0] || !values.path) return ctx.fail(USAGE);
     const r = add(root, { text: positionals[0], path: values.path, ...(values.type ? { type: values.type } : {}) });
-    ctx.out(`added to ${fileOf(r.gotcha.scope, r.gotcha.type)}${r.dropped ? `. Removed the oldest: ${r.dropped.text}` : ''}`);
+    ctx.out(`${r.refreshed ? 'moved to the end of' : 'added to'} ${fileOf(r.gotcha.scope, r.gotcha.type)}${r.dropped ? `. Removed the oldest: ${r.dropped.text}` : ''}`);
     return 0;
   }
   if (sub === 'context') {
-    format(select(root, positionals)).forEach((l) => ctx.out(l));
+    format(select(root, positionals, values.limit ? Number(values.limit) : undefined)).forEach((l) => ctx.out(l));
     return 0;
   }
   if (sub === 'ls') {

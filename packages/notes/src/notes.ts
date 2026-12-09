@@ -88,27 +88,41 @@ function scopes(path: string): string[] {
   return ['', ...parts.map((_, i) => parts.slice(0, i + 1).join('/'))];
 }
 
+/** The default maximum number of gotchas that {@link select} gives. */
+export const MAX_CONTEXT = 24;
+
 /**
  * Selects the gotchas for some files: the gotchas of each folder above a file, for the type of the file and for all types.
+ * Each round takes the next newest gotcha of each file, deepest folder first, until the limit.
  * @param root - The repo root.
  * @param paths - The files of the task. With no files, the gotchas of the repo root apply.
- * @returns The gotchas, from the repo root to the deepest folder, each one time.
+ * @param limit - The maximum number of gotchas.
+ * @returns The gotchas, most specific and newest first, each text one time.
  */
-export function select(root: string, paths: string[]): Gotcha[] {
+export function select(root: string, paths: string[], limit = MAX_CONTEXT): Gotcha[] {
   const keys = new Set<string>();
   for (const p of paths.length ? paths : ['x']) for (const s of scopes(p)) for (const t of new Set([typeOf(p), 'any'])) keys.add(`${s}\0${t}`);
   const depth = (k: string) => (k.startsWith('\0') ? 0 : k.split('/').length);
-  return [...keys].sort((a, b) => depth(a) - depth(b)).flatMap((k) => read(root, ...(k.split('\0') as [string, string])));
+  const files = [...keys].sort((a, b) => depth(b) - depth(a)).map((k) => read(root, ...(k.split('\0') as [string, string])).reverse());
+  const seen = new Set<string>();
+  const out: Gotcha[] = [];
+  for (let i = 0; out.length < limit && files.some((f) => i < f.length); i++) {
+    for (const g of files.flatMap((f) => f.slice(i, i + 1))) {
+      if (out.length < limit && !seen.has(g.text)) out.push(g);
+      seen.add(g.text);
+    }
+  }
+  return out;
 }
 
 /**
- * Adds a gotcha to the tree. The same text in the same file is not added again.
- * When the file has {@link MAX_GOTCHAS} gotchas, the oldest one goes out.
+ * Adds a gotcha to the tree. When the file has the same text, the gotcha moves to the end with the date of today.
+ * When the file has {@link MAX_GOTCHAS} gotchas, the gotcha that was not added for the longest time goes out.
  * @param root - The repo root.
  * @param input - The text `<cause> -> <fix>`, a file or folder of the repo, an optional type and `folder` when the path is a folder that does not exist.
- * @returns The gotcha and the gotcha that went out, if any.
+ * @returns The gotcha, the gotcha that went out, if any, and `refreshed` when the text was in the file.
  */
-export function add(root: string, input: { text: string; path: string; type?: string; folder?: boolean }): { gotcha: Gotcha; dropped?: Gotcha } {
+export function add(root: string, input: { text: string; path: string; type?: string; folder?: boolean }): { gotcha: Gotcha; dropped?: Gotcha; refreshed?: boolean } {
   const text = input.text.replace(/\s+/g, ' ').trim();
   if (!/\S\s*->\s*\S/.test(text)) throw new Error('write the gotcha as "<cause> -> <fix>"');
   const path = input.path.replace(/^\.\/?/, '').replace(/\/$/, '');
@@ -117,11 +131,11 @@ export function add(root: string, input: { text: string; path: string; type?: st
   const type = input.type ?? (folder ? 'any' : typeOf(path));
   const now = read(root, scope, type);
   const gotcha: Gotcha = { scope, type, text, date: new Date().toISOString().slice(0, 10) };
-  if (now.some((g) => g.text === text)) return { gotcha };
-  const next = [...now, gotcha];
+  const refreshed = now.some((g) => g.text === text);
+  const next = [...now.filter((g) => g.text !== text), gotcha];
   const dropped = next.length > MAX_GOTCHAS ? next.shift() : undefined;
   write(root, scope, type, next);
-  return { gotcha, ...(dropped ? { dropped } : {}) };
+  return { gotcha, ...(dropped ? { dropped } : {}), ...(refreshed ? { refreshed } : {}) };
 }
 
 /**

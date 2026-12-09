@@ -14,27 +14,38 @@ test('the type of a file: spec, extension or any', () => {
   assert.equal(typeOf('Makefile'), 'any');
 });
 
-test('a file gets the gotchas of each folder above it, for its type and for all types, root first', () => {
+test('a file gets the gotchas of each folder above it, for its type and for all types, deepest first', () => {
   const r = repo({ 'libs/ui/button.ts': '', 'libs/ui/button.spec.ts': '' });
   add(r.root, { text: 'root trap -> root fix', path: '.' });
   add(r.root, { text: 'ts trap -> ts fix', path: 'libs/x.ts' });
   add(r.root, { text: 'ui trap -> ui fix', path: 'libs/ui/button.ts' });
   add(r.root, { text: 'spec trap -> spec fix', path: 'libs/ui/button.spec.ts' });
-  assert.deepEqual(select(r.root, ['libs/ui/button.ts']).map((g) => g.text), ['root trap -> root fix', 'ts trap -> ts fix', 'ui trap -> ui fix']);
-  assert.deepEqual(select(r.root, ['libs/ui/button.spec.ts']).map((g) => g.text), ['root trap -> root fix', 'spec trap -> spec fix']);
+  assert.deepEqual(select(r.root, ['libs/ui/button.ts']).map((g) => g.text), ['ui trap -> ui fix', 'ts trap -> ts fix', 'root trap -> root fix']);
+  assert.deepEqual(select(r.root, ['libs/ui/button.spec.ts']).map((g) => g.text), ['spec trap -> spec fix', 'root trap -> root fix']);
   assert.ok(existsSync(join(r.root, '.agents/notes/libs/ui/ts.md')));
 });
 
-test('add keeps the form cause -> fix, skips a copy and keeps a maximum', () => {
+test('add keeps the form cause -> fix, moves a copy to the end and keeps a maximum', () => {
   const r = repo();
   assert.throws(() => add(r.root, { text: 'no arrow', path: 'a.ts' }), /cause/);
   add(r.root, { text: 'a -> b', path: 'a.ts' });
-  add(r.root, { text: 'a -> b', path: 'a.ts' });
-  assert.equal(list(r.root).length, 1);
-  for (let i = 0; i < MAX_GOTCHAS; i++) add(r.root, { text: `t${i} -> f`, path: 'a.ts' });
+  add(r.root, { text: 'c -> d', path: 'a.ts' });
+  assert.equal(add(r.root, { text: 'a -> b', path: 'a.ts' }).refreshed, true);
+  assert.deepEqual(list(r.root).map((g) => g.text), ['c -> d', 'a -> b']);
+  for (let i = 0; i < MAX_GOTCHAS - 1; i++) add(r.root, { text: `t${i} -> f`, path: 'a.ts' });
   assert.equal(list(r.root).length, MAX_GOTCHAS);
-  assert.ok(!list(r.root).some((g) => g.text === 'a -> b'));
+  assert.ok(!list(r.root).some((g) => g.text === 'c -> d'));
+  assert.ok(list(r.root).some((g) => g.text === 'a -> b'));
   assert.equal(remove(r.root, '.agents/notes/ts.md', 't0 '), 1);
+});
+
+test('select takes the newest gotcha of each folder in turn, until the limit', () => {
+  const r = repo();
+  for (const s of ['', 'a', 'a/b']) for (let i = 0; i < 5; i++) add(r.root, { text: `${s || 'root'} ${i} -> f`, path: `${s}/`, type: 'ts', folder: true });
+  add(r.root, { text: 'root 0 -> f', path: 'a/b/', type: 'ts', folder: true });
+  const got = select(r.root, ['a/b/x.ts'], 5).map((g) => g.text);
+  assert.deepEqual(got, ['root 0 -> f', 'a 4 -> f', 'root 4 -> f', 'a/b 4 -> f', 'a 3 -> f']);
+  assert.equal(select(r.root, ['a/b/x.ts']).length, 15);
 });
 
 test('a lesson goes to the common folder of the changed files, one gotcha for each type', () => {
