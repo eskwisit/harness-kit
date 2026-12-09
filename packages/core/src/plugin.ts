@@ -21,25 +21,46 @@ export const DEFAULT_PLUGINS = ['@eskwisit/gate', '@eskwisit/commit', '@eskwisit
 
 /**
  * Loads the plugin of each installed harness. A harness that is not installed is skipped.
+ * A harness that is installed but does not load gives a warning.
  * @param root - The repo root, where the harnesses are installed.
  * @param names - The package names of the harnesses.
+ * @param warn - Receives one line for each harness that is installed but does not load.
  * @returns The plugins that loaded, in the given sequence.
  */
-export async function loadPlugins(root: string, names: string[]): Promise<Plugin[]> {
-  const found = await Promise.all(names.map((n) => loadPlugin(root, n)));
+export async function loadPlugins(root: string, names: string[], warn: (line: string) => void = (l) => process.stderr.write(`${l}\n`)): Promise<Plugin[]> {
+  const found = await Promise.all(names.map((n) => loadPlugin(root, n, warn)));
   return found.filter((p): p is Plugin => p !== null);
 }
 
-async function loadPlugin(root: string, name: string): Promise<Plugin | null> {
-  const spec = `${name}/plugin`;
+const missing = (e: unknown, name: string) => {
+  const err = e as { code?: string; message?: string };
+  return (err.code === 'MODULE_NOT_FOUND' || err.code === 'ERR_MODULE_NOT_FOUND') && !!err.message?.includes(`'${name}`);
+};
+
+function resolve(root: string, spec: string): string {
   try {
-    const path = createRequire(join(root, 'package.json')).resolve(spec);
-    return ((await import(pathToFileURL(path).href)) as { plugin: Plugin }).plugin;
-  } catch {
-    try {
-      return ((await import(spec)) as { plugin: Plugin }).plugin;
-    } catch {
-      return null;
-    }
+    return createRequire(join(root, 'package.json')).resolve(spec);
+  } catch (e) {
+    if (!missing(e, spec.replace(/\/plugin$/, ''))) throw e;
+    return import.meta.resolve(spec);
   }
+}
+
+async function loadPlugin(root: string, name: string, warn: (line: string) => void): Promise<Plugin | null> {
+  let path: string;
+  try {
+    path = resolve(root, `${name}/plugin`);
+  } catch (e) {
+    if (missing(e, name)) return null;
+    warn(`hk: ${name} is installed but has no plugin: ${(e as Error).message.split('\n')[0]}. Update it to the version of @eskwisit/core.`);
+    return null;
+  }
+  try {
+    const mod = (await import(path.startsWith('file:') ? path : pathToFileURL(path).href)) as { plugin?: Plugin };
+    if (mod.plugin) return mod.plugin;
+    warn(`hk: ${name} has no plugin export. Update it to the version of @eskwisit/core.`);
+  } catch (e) {
+    warn(`hk: ${name} did not load: ${(e as Error).message.split('\n')[0]}`);
+  }
+  return null;
 }
