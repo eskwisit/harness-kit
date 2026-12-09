@@ -11,7 +11,7 @@ pnpm bench --model sonnet --repeats 3 --budget 20 --label baseline
 | Flag | Default | Result |
 | --- | --- | --- |
 | `--tasks <a,b>` | all | The tasks in `tasks/`. |
-| `--arms <A,R,B>` | `A,B` | A: the repo only. R: the hk rules as text in `AGENTS.md`, without hk. B: the repo with hk, `harness.json` and `AGENTS.md`. |
+| `--arms <A,B>` | `A,B` | Each letter adds one thing to the repo. A: nothing. R: the hk rules as text in `AGENTS.md`, without hk. B: hk, `harness.json` and `AGENTS.md`. M: the mumble plugin. Example: `A,AM,B,BM`. |
 | `--repeats <n>` | 1 | The number of runs for each task and arm. |
 | `--model <name>` | `sonnet` | The model of Claude Code. The results show the full model name. |
 | `--budget <usd>` | 5 | The benchmark stops when the cost gets to this limit. |
@@ -29,7 +29,7 @@ The runs use Claude Code without your user configuration, your plugins and your 
 
 ## Results
 
-Each benchmark writes `results/<date>-<label>.jsonl`, one line for each run, and a table in a `.txt` file.
+Each benchmark writes `results/<date>-<label>.jsonl`, one line for each run, and a table in a `.txt` file. The full record of each run goes to `results/traces/`. Git does not keep these records. To see the tokens of each model request, run `node tools/bench/analyze-trace.ts <file>`.
 
 - `Solved`: the hidden tests are correct.
 - `Clean`: no rule finding, one commit or more, correct commit messages and no change left.

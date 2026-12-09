@@ -5,3 +5,4 @@ dist
 .llm-council/
 .nx/
 packages/mumble/bundle/
+tools/bench/results/traces/

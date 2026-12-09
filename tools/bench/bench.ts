@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { prepareRepo, type Arm } from './prepare-repo.ts';
@@ -28,7 +28,10 @@ const budget = Number(values.budget);
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 const outDir = join(import.meta.dirname, 'results');
 const file = join(outDir, `${stamp}-${values.label}.jsonl`);
-mkdirSync(outDir, { recursive: true });
+const traces = join(outDir, 'traces', `${stamp}-${values.label}`);
+mkdirSync(traces, { recursive: true });
+const mumble = join(root, 'packages/mumble');
+if (arms.some((a) => a.includes('M')) && !existsSync(join(mumble, 'bundle/claude-hook.js'))) throw new Error('build mumble first: pnpm nx build @eskwisit/mumble');
 
 const rows: Row[] = [];
 let spent = 0;
@@ -38,7 +41,9 @@ for (let repeat = 1; repeat <= Number(values.repeats); repeat++) {
       if (spent >= budget) break;
       const { prompt } = JSON.parse(readFileSync(join(tasksDir, task, 'task.json'), 'utf8')) as { prompt: string };
       const dir = prepareRepo(root, arm);
-      const run = await runAgent(dir, prompt, { model: values.model, maxUsd: Math.min(Number(values['max-run']), budget - spent), timeoutMin: Number(values.timeout) });
+      const trace = join(traces, `${task}-${arm}-${repeat}.jsonl`);
+      const pluginDirs = arm.includes('M') ? [mumble] : [];
+      const run = await runAgent(dir, prompt, { model: values.model, maxUsd: Math.min(Number(values['max-run']), budget - spent), timeoutMin: Number(values.timeout), pluginDirs, trace });
       const score = scoreRun(dir, join(tasksDir, task));
       const row = { at: new Date().toISOString(), task, arm, repeat, ...run, ...score };
       rows.push(row);

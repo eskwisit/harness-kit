@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { analyzeTrace } from '../bench/analyze-trace.ts';
 import { parseRun } from '../bench/run-agent.ts';
 import { summarize, type Row } from '../bench/summarize.ts';
 
@@ -18,4 +19,22 @@ test('summarize gives one line for each arm and for each task and arm', () => {
   assert.match(table, /\| \*\*B\*\* \| 1 \| 0% \| 0% \|/);
   assert.match(table, /\| A t \| 2 \|/);
   assert.match(table, /Models: m$/);
+});
+
+test('parseRun reads the last result line of a stream', () => {
+  const stream = [JSON.stringify({ type: 'system', subtype: 'init' }), JSON.stringify({ type: 'result', total_cost_usd: 0.02, num_turns: 4, usage: { output_tokens: 9 } })].join('\n');
+  assert.equal(parseRun(stream, '').costUsd, 0.02);
+  assert.equal(parseRun(stream, '').turns, 4);
+});
+
+test('analyzeTrace gives the tokens of each model call and the size of each tool result', () => {
+  const lines = [
+    { type: 'assistant', message: { id: 'm1', usage: { input_tokens: 10, cache_read_input_tokens: 990, output_tokens: 5 }, content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'pnpm test' } }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'x'.repeat(700) }] } },
+    { type: 'assistant', message: { id: 'm2', usage: { input_tokens: 1200, output_tokens: 30 }, content: [{ type: 'text', text: 'done' }] } },
+  ].map((l) => JSON.stringify(l));
+  const s = analyzeTrace(lines.join('\n'));
+  assert.deepEqual(s.turns, [{ input: 1000, output: 5, calls: ['Bash: pnpm test'] }, { input: 1200, output: 30, calls: [] }]);
+  assert.deepEqual(s.toolResults, [{ call: 'Bash: pnpm test', chars: 700 }]);
+  assert.equal(s.replyChars, 4);
 });
