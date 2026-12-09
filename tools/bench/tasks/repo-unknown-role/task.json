@@ -1,0 +1,8 @@
+{
+  "base": "23fcdce",
+  "hiddenTo": "packages/core/test/hidden-task.test.ts",
+  "run": "cd packages/core && node --conditions=hk-source --test test/hidden-task.test.ts",
+  "prompt": "In this repo, `hk context <paths> --role <id>` stops with an error when the role id is not known. Change it so it does not fail: it prints one line `role <id> is not known, the rules below are for all roles. Roles: <the known role ids, comma separated>`, then the normal context without a role. A known role works as before. Add a test. Commit your change when you are done.",
+  "lint": "pnpm nx run-many -t typecheck",
+  "test": "pnpm nx run-many -t test"
+}

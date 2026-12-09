@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { validate } from '@eskwisit/commit';
-import { detect, snapshot, type Profile } from '@eskwisit/core';
+import { detect, load, snapshot, type Profile } from '@eskwisit/core';
 import { runChecks } from '@eskwisit/gate';
+import type { Task } from './load-task.ts';
 import { BASE, BENCH_PROFILE } from './prepare-repo.ts';
 
 /** The score of one run. The same checks apply to the two arms. */
@@ -22,7 +23,7 @@ export type Score = {
   changedLines: number;
 };
 
-const sh = (dir: string, cmd: string) => spawnSync(cmd, { cwd: dir, shell: true, encoding: 'utf8', timeout: 300_000 });
+const sh = (dir: string, cmd: string) => spawnSync(cmd, { cwd: dir, shell: true, encoding: 'utf8', timeout: 600_000, env: { ...process.env, NX_DAEMON: 'false', NX_NO_CLOUD: 'true' } });
 const count = (text: string, key: string) => Number(new RegExp(`^ℹ ${key} (\\d+)`, 'm').exec(text)?.[1] ?? 0);
 
 function profileOf(dir: string): Profile {
@@ -48,21 +49,22 @@ function commitsOf(dir: string, profile: Profile): { commits: number; commitErro
 
 /**
  * Scores the work of the agent: the rule findings, the commits, the size of the change, the checks and the hidden tests.
+ * A fixture task uses the fixed profile of the fixture. A task in a clone uses the harness.json of the clone.
  * @param dir - The repo folder after the run.
- * @param taskDir - The task folder. Its `hidden.test.ts` goes into the repo only after the run.
+ * @param task - The task. Its `hidden.test.ts` goes into the repo only after the run.
  * @returns The score.
  */
-export function scoreRun(dir: string, taskDir: string): Score {
-  const profile = profileOf(dir);
+export function scoreRun(dir: string, task: Task): Score {
+  const profile = task.base ? { ...load(dir), base: BASE } : profileOf(dir);
   const { byCheck: findingsByCheck, details } = findingsOf(profile);
   const uncommitted = sh(dir, 'git status --porcelain').stdout.split('\n').filter(Boolean).length;
   const stat = sh(dir, `git diff --shortstat ${BASE}`).stdout;
   const changedLines = [...stat.matchAll(/(\d+) (insertion|deletion)/g)].reduce((n, m) => n + Number(m[1]), 0);
-  const testsOk = sh(dir, BENCH_PROFILE.commands.test).status === 0;
-  const lintOk = sh(dir, BENCH_PROFILE.commands.lint).status === 0;
-  mkdirSync(join(dir, 'test/hidden'), { recursive: true });
-  copyFileSync(join(taskDir, 'hidden.test.ts'), join(dir, 'test/hidden/task.test.ts'));
-  const hidden = sh(dir, 'node --test test/hidden/task.test.ts');
+  const testsOk = sh(dir, task.test ?? BENCH_PROFILE.commands.test).status === 0;
+  const lintOk = sh(dir, task.lint ?? BENCH_PROFILE.commands.lint).status === 0;
+  mkdirSync(dirname(join(dir, task.hiddenTo)), { recursive: true });
+  copyFileSync(join(task.dir, 'hidden.test.ts'), join(dir, task.hiddenTo));
+  const hidden = sh(dir, task.run);
   const out = `${hidden.stdout}${hidden.stderr}`;
   return {
     hiddenPass: count(out, 'pass'),

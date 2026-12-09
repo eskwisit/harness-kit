@@ -1,0 +1,8 @@
+{
+  "base": "e915fef",
+  "hiddenTo": "packages/mumble/test/hidden-task.test.ts",
+  "run": "cd packages/mumble && node --conditions=hk-source --test test/hidden-task.test.ts",
+  "prompt": "Logs of test runs where all tests pass waste tokens. In packages/mumble/src/shrink.ts, add and export `compactPassingTests(text: string): string | null`. When the text has 400 characters or more, shows passing tests and has no failed test, it returns only the summary lines, then a last line `[mumble] <N> lines of passing tests elided`, where N is the number of lines removed. Summary lines are the node:test lines that start with `\u2139 ` followed by tests, suites, pass, fail, cancelled, skipped, todo or duration_ms, and the vitest lines with `Test Files` or `Tests` followed by counts. In all other cases it returns null. Make shrinkText use it first. Add tests. Commit your change when you are done.",
+  "lint": "pnpm nx run-many -t typecheck",
+  "test": "pnpm nx run-many -t test"
+}

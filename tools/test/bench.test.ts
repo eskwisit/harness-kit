@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { analyzeTrace } from '../bench/analyze-trace.ts';
 import { parseRun } from '../bench/run-agent.ts';
+import { sumWorkers } from '../bench/run-super.ts';
 import { summarize, type Row } from '../bench/summarize.ts';
 
 test('parseRun reads the usage of claude -p, and an output that is not JSON is an error', () => {
@@ -14,10 +15,10 @@ test('parseRun reads the usage of claude -p, and an output that is not JSON is a
 const row = (over: Partial<Row>): Row => ({ task: 't', arm: 'A', model: 'm', costUsd: 0.1, inputTokens: 1000, outputTokens: 100, turns: 2, durationMs: 60_000, hiddenPass: 2, hiddenFail: 0, findings: 0, commits: 1, commitErrors: 0, uncommitted: 0, ...over });
 
 test('summarize gives one line for each arm and for each task and arm', () => {
-  const table = summarize([row({}), row({ findings: 2 }), row({ arm: 'B', hiddenFail: 1, commitErrors: 1 })]);
-  assert.match(table, /\| \*\*A\*\* \| 2 \| 100% \| 50% \| 1\.0 \| 0\.0 \| \$0\.100 \| 1k \| 0k \| 2\.0 \| 1\.0m \|/);
-  assert.match(table, /\| \*\*B\*\* \| 1 \| 0% \| 0% \|/);
-  assert.match(table, /\| A t \| 2 \|/);
+  const table = summarize([row({}), row({ findings: 2 }), row({ error: 'limit', costUsd: 0 }), row({ arm: 'B', hiddenFail: 1, commitErrors: 1 })]);
+  assert.match(table, /\| \*\*A\*\* \| 2 \| 1 \| 100% \| 50% \| 1\.0 \| 0\.0 \| \$0\.100 \| 1k \| 0k \| 2\.0 \| 1\.0m \|/);
+  assert.match(table, /\| \*\*B\*\* \| 1 \| 0 \| 0% \| 0% \|/);
+  assert.match(table, /\| A t \| 2 \| 1 \|/);
   assert.match(table, /Models: m$/);
 });
 
@@ -37,4 +38,12 @@ test('analyzeTrace gives the tokens of each model call and the size of each tool
   assert.deepEqual(s.turns, [{ input: 1000, output: 5, calls: ['Bash: pnpm test'] }, { input: 1200, output: 30, calls: [] }]);
   assert.deepEqual(s.toolResults, [{ call: 'Bash: pnpm test', chars: 700 }]);
   assert.equal(s.replyChars, 4);
+});
+
+test('sumWorkers adds the cost and tokens of all worker runs of hk run', () => {
+  const log = [JSON.stringify({ total_cost_usd: 0.02, num_turns: 3, usage: { input_tokens: 10, cache_read_input_tokens: 90, output_tokens: 5 }, modelUsage: { m: {} } }), 'not json', JSON.stringify({ total_cost_usd: 0.01, num_turns: 2, usage: { input_tokens: 50, output_tokens: 1 } })].join('\n');
+  const s = sumWorkers(log);
+  assert.equal(Math.round(s.costUsd * 1000), 30);
+  assert.deepEqual([s.inputTokens, s.outputTokens, s.turns, s.model], [150, 6, 5, 'm']);
+  assert.equal(sumWorkers('').error, 'no worker ran');
 });

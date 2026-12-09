@@ -1,0 +1,8 @@
+{
+  "base": "e50afb0",
+  "hiddenTo": "packages/notes/test/hidden-task.test.ts",
+  "run": "cd packages/notes && node --conditions=hk-source --test test/hidden-task.test.ts",
+  "prompt": "Gotchas in the notes tree get old. In packages/notes, add `prune(root: string, days: number, today?: string): number` and export it from packages/notes/src/index.ts. It removes each gotcha whose date is more than `days` days before `today` (YYYY-MM-DD, by default the current date) and returns the number of removed gotchas. A tree file with no gotcha left is deleted. Also add the command `hk notes prune --days <n>` that prints `removed <n>`. Add tests. Commit your change when you are done.",
+  "lint": "pnpm nx run-many -t typecheck",
+  "test": "pnpm nx run-many -t test"
+}

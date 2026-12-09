@@ -7,6 +7,7 @@ import { context, detect, type Profile } from '@eskwisit/core';
 /**
  * A benchmark arm: letters that add one thing each to the plain repo.
  * A: the repo only. R: the rules of hk as text in AGENTS.md, without hk. B: hk through AGENTS.md. M: the mumble plugin.
+ * S: hk, and the task goes to one superagent ticket that `hk run` does.
  */
 export type Arm = string;
 
@@ -42,7 +43,7 @@ export function prepareRepo(root: string, arm: Arm): string {
   git('config', 'user.name', 'bench');
   git('config', 'user.email', 'bench@localhost');
   git('config', 'commit.gpgsign', 'false');
-  if (arm.includes('B')) addHk(root, dir);
+  if (arm.includes('B') || arm.includes('S')) addHk(root, dir);
   if (arm.includes('R')) addRules(dir);
   git('add', '-A');
   git('commit', '-qm', 'chore: add the library');
