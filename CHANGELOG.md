@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.6.0 (2026-12-09)
+
+| Package | Version |
+| --- | --- |
+| [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.6.0) | 0.6.0 |
+| [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.6.0) | 0.6.0 |
+| [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.6.0) | 0.6.0 |
+| [@eskwisit/mumble](https://www.npmjs.com/package/@eskwisit/mumble/v/0.6.0) | 0.6.0 |
+| [@eskwisit/notes](https://www.npmjs.com/package/@eskwisit/notes/v/0.6.0) | 0.6.0 |
+| [@eskwisit/ste](https://www.npmjs.com/package/@eskwisit/ste/v/0.6.0) | 0.6.0 |
+| [@eskwisit/superagent](https://www.npmjs.com/package/@eskwisit/superagent/v/0.6.0) | 0.6.0 |
+
+### 🚀 Features
+
+- **gate:** give the gotchas of the files that a shell command names ([d924b9d](https://github.com/eskwisit/harness-kit/commit/d924b9d))
+- **core:** tell when an installed harness does not start ([5d9183a](https://github.com/eskwisit/harness-kit/commit/5d9183a))
+- **notes:** give the newest gotchas of each folder up to a limit ([7b1997c](https://github.com/eskwisit/harness-kit/commit/7b1997c))
+- **gate:** add the hk extension for the desktop app and the pi CLI ([702c2e4](https://github.com/eskwisit/harness-kit/commit/702c2e4))
+- **core:** find the tools and the stack of a repo without a setup ([c3f9184](https://github.com/eskwisit/harness-kit/commit/c3f9184))
+- **gate:** give the messages of other sessions in the hooks ([ae5b1ed](https://github.com/eskwisit/harness-kit/commit/ae5b1ed))
+- **superagent:** add a message bus between the sessions of a repo ([93fe2af](https://github.com/eskwisit/harness-kit/commit/93fe2af))
+- **core:** let a harness give new messages to the session ([8b1764d](https://github.com/eskwisit/harness-kit/commit/8b1764d))
+- **gate:** add hooks that make the hk rules mandatory in a session ([093521c](https://github.com/eskwisit/harness-kit/commit/093521c))
+
+### 🩹 Fixes
+
+- **gate:** find the gotchas of a file through a link to the repo ([7fdd75f](https://github.com/eskwisit/harness-kit/commit/7fdd75f))
+
 ## 2026-12-09
 
 | Package | Version |
@@ -120,7 +148,7 @@ Only the versions of the packages changed.
 - **packages:** remove the i18n check, profile values and role ([d106444](https://github.com/eskwisit/harness-kit/commit/d106444))
 - **core:** change the name of the webdev rules to conventions ([d6a97a8](https://github.com/eskwisit/harness-kit/commit/d6a97a8))
 
-## 2026-12-08
+## v0.2.5 (2026-12-08)
 
 | Package | Version |
 | --- | --- |
@@ -166,7 +194,7 @@ Only the versions of the packages changed.
 
 - **packages:** add the changelog to each package ([d27e4b1](https://github.com/eskwisit/harness-kit/commit/d27e4b1))
 
-## 2026-12-08
+## v0.2.2 (2026-12-08)
 
 | Package | Version |
 | --- | --- |
@@ -180,7 +208,7 @@ Only the versions of the packages changed.
 
 - **core:** skip node_modules in the snapshot of the gate ([3895b28](https://github.com/eskwisit/harness-kit/commit/3895b28))
 
-## 2026-12-08
+## v0.2.1 (2026-12-08)
 
 | Package | Version |
 | --- | --- |
@@ -196,7 +224,7 @@ Only the versions of the packages changed.
 
 - **packages:** keep TypeScript 7 out of the peer range ([c19856b](https://github.com/eskwisit/harness-kit/commit/c19856b))
 
-## 2026-12-08
+## v0.2.0 (2026-12-08)
 
 | Package | Version |
 | --- | --- |
