@@ -29,6 +29,14 @@ To change the voice, send `/mumble <voice>`. The voice is kept in `~/.config/mum
 - It does not make the output of the read, edit, write and task tools shorter.
 - It does not send network requests.
 
+## Results
+
+The voice benchmark of 2026-12-09 has 48 runs on 4 tasks. All runs did their task correctly.
+
+- On the explain tasks, `ultra` gives 35% fewer reply words than no voice. On all tasks, it gives 19% fewer output tokens. It costs 25% less than caveman.
+- `ste` also gives 36% fewer reply words, but not fewer output tokens.
+- With `ste`, the model thinks before its reply in 8 of 12 runs. With no voice, it does this in 3 of 12 runs. These hidden tokens cancel the decrease.
+
 ## License
 
 MIT
