@@ -125,6 +125,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          day=$(date -u +%Y-%m-%d)
+          version=$(node -p "require('./packages/core/package.json').version")
           node tools/release-notes.ts > "$RUNNER_TEMP/notes.md"
-          gh release create "release-${day}-${GITHUB_SHA::7}" "$RUNNER_TEMP"/assets/* --target "$GITHUB_SHA" --title "Release ${day}" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "v${version}" "$RUNNER_TEMP"/assets/* --target "$GITHUB_SHA" --title "v${version}" --notes-file "$RUNNER_TEMP/notes.md"

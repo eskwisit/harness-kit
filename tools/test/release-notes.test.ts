@@ -22,13 +22,13 @@ test('the changes show one heading for each visible type, and the breaking chang
 
 test('the entry lists the packages by name', () => {
   const entry = releaseEntry(next);
-  assert.match(entry, /^## 2026-12-08\n\n\| Package \| Version \|\n\| --- \| --- \|\n\| \[@s\/core\]/);
+  assert.match(entry, /^## v0\.2\.0 \(2026-12-08\)\n\n\| Package \| Version \|\n\| --- \| --- \|\n\| \[@s\/core\]/);
   assert.match(releaseEntry({ ...next, commits: [] }), /Only the versions of the packages changed\./);
 });
 
 test('the full changelog shows the newest release first, and the first entry is the newest', () => {
   const log = renderChangelog([old, next]);
-  assert.match(log, /^# Changelog\n\n## 2026-12-08\n/);
+  assert.match(log, /^# Changelog\n\n## v0\.2\.0 \(2026-12-08\)\n/);
   assert.ok(log.indexOf('2026-12-08') < log.indexOf('2026-12-01'));
   assert.match(firstEntry(log), /skip the tests/);
   assert.doesNotMatch(firstEntry(log), /add the profile/);

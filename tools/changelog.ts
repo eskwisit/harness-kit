@@ -44,12 +44,13 @@ export function changes(commits: Commit[]): string {
 /**
  * Makes the entry of one release.
  * @param release - The release.
- * @returns The entry: the day, a table of the packages, then the changes.
+ * @returns The entry: the version when all packages have one version, the day, a table of the packages, then the changes.
  */
 export function releaseEntry(release: Release): string {
   const packages = [...release.packages].sort((a, b) => a.name.localeCompare(b.name));
   const table = ['| Package | Version |', '| --- | --- |', ...packages.map((p) => `| [${p.name}](https://www.npmjs.com/package/${p.name}/v/${p.version}) | ${p.version} |`)];
-  return `## ${release.day}\n\n${table.join('\n')}\n\n${changes(release.commits) || 'Only the versions of the packages changed.'}\n`;
+  const one = new Set(packages.map((p) => p.version)).size === 1 && packages.length > 1 ? `v${packages[0]?.version} ` : '';
+  return `## ${one}${one ? `(${release.day})` : release.day}\n\n${table.join('\n')}\n\n${changes(release.commits) || 'Only the versions of the packages changed.'}\n`;
 }
 
 /**

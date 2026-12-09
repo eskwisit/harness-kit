@@ -53,9 +53,9 @@
     "projects": [
       "packages/*"
     ],
-    "projectsRelationship": "independent",
+    "projectsRelationship": "fixed",
     "releaseTag": {
-      "pattern": "{projectName}@{version}"
+      "pattern": "v{version}"
     },
     "version": {
       "conventionalCommits": true,
@@ -71,13 +71,13 @@
         "refactor": {
           "semverBump": "patch",
           "changelog": {
-            "title": "\ud83d\udc85 Refactors"
+            "title": "💅 Refactors"
           }
         },
         "perf": {
           "semverBump": "patch",
           "changelog": {
-            "title": "\ud83d\udd25 Performance"
+            "title": "🔥 Performance"
           }
         }
       }
