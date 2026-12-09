@@ -31,7 +31,7 @@ test('thinking off gives no claude flag and the pi level off', () => {
 
 test('a lesson counts only after a failed gate and in the form cause -> fix', () => {
   const report = 'GOTCHA: vi.mock on a local module does nothing -> use TestBed providers\nDONE';
-  assert.equal(lessonOf(report, 1), 'vi.mock on a local module does nothing -> use TestBed providers');
-  assert.equal(lessonOf(report, 0), undefined);
-  assert.equal(lessonOf('GOTCHA: no arrow here\nDONE', 2), undefined);
+  assert.equal(lessonOf(report, true), 'vi.mock on a local module does nothing -> use TestBed providers');
+  assert.equal(lessonOf(report, false), undefined);
+  assert.equal(lessonOf('GOTCHA: no arrow here\nDONE', true), undefined);
 });

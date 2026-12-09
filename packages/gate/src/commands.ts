@@ -24,12 +24,14 @@ const gateCommand: Command = async (args, ctx) => {
     ctx.out(`gate ${role}: ${proof.ok ? 'pass' : `fail at ${failed?.name}`} (${proof.steps.map((s) => s.name).join(', ')})`);
     if (failed?.out) ctx.out(failed.out);
   }
+  if (ticketId && !proof.ok) writeFileSync(ticketFile(profile.root, `${ticketId}.failed`), `${proof.steps.find((s) => !s.ok)?.out ?? ''}\n`);
   return proof.ok ? 0 : 1;
 };
 
+const ticketFile = (root: string, name: string) => join(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'hk', 'tickets', name);
+
 function readTicket(root: string, id: string): { role: string; base: string; paths: string[] } {
-  const dir = git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
-  return JSON.parse(readFileSync(join(dir, 'hk', 'tickets', `${id}.json`), 'utf8')) as { role: string; base: string; paths: string[] };
+  return JSON.parse(readFileSync(ticketFile(root, `${id}.json`), 'utf8')) as { role: string; base: string; paths: string[] };
 }
 
 const steCommand: Command = async (args, ctx) => {

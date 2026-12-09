@@ -2,6 +2,7 @@ import type { Role } from '@eskwisit/core';
 import type { Ticket } from './store.ts';
 
 const WRITER = [
+  'Write and change files only with the Edit and Write tools. Bash runs read commands, git diff, git status and hk gate. Bash cannot write files.',
   'Do not write comments in code. Only write a JSDoc on an exported declaration or a public method: what it does, @param, @returns.',
   'Do not add eslint-disable, @ts-ignore, @ts-expect-error, .only, .skip, any or --no-verify.',
   'Do not change harness.json, AGENTS.md, CLAUDE.md, .claude, lint, format or tsconfig files.',
@@ -43,9 +44,9 @@ export function message(ticket: Ticket, context: string, feedback?: string): str
 /**
  * Reads the lesson of a worker. A lesson counts only when the gate failed before: it has proof that the trap is real.
  * @param report - The reply of the worker.
- * @param attempt - The attempt number, from 0.
+ * @param gateFailed - True when the gate of the ticket failed before: in a past attempt, or in a gate run of the worker.
  * @returns The text after `GOTCHA:` in the form `<cause> -> <fix>`, or undefined.
  */
-export function lessonOf(report: string, attempt: number): string | undefined {
-  return attempt > 0 ? /^GOTCHA:\s*(.*\S\s*->\s*\S.*)$/m.exec(report)?.[1]?.trim() : undefined;
+export function lessonOf(report: string, gateFailed: boolean): string | undefined {
+  return gateFailed ? /^GOTCHA:\s*(.*\S\s*->\s*\S.*)$/m.exec(report)?.[1]?.trim() : undefined;
 }

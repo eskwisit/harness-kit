@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Proof } from '@eskwisit/core';
 import { git } from '@eskwisit/core';
@@ -23,6 +23,34 @@ export type Ticket = {
 };
 
 export const hkDir = (root: string) => join(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'hk');
+
+/**
+ * Tells if the gate of a ticket failed one time or more. `hk gate --ticket` writes the mark when it fails.
+ * @param root - The main checkout.
+ * @param id - The ticket id.
+ * @returns True when the mark exists.
+ */
+export const gateFailed = (root: string, id: string) => existsSync(join(ticketDir(root), `${id}.failed`));
+
+/**
+ * Removes the gate failure mark of a ticket.
+ * @param root - The main checkout.
+ * @param id - The ticket id.
+ */
+export const clearGateFailed = (root: string, id: string) => rmSync(join(ticketDir(root), `${id}.failed`), { force: true });
+
+/**
+ * Gives the files that the last failed gate of a ticket named.
+ * @param root - The main checkout.
+ * @param id - The ticket id.
+ * @returns The paths at the start of the finding lines, each one time.
+ */
+export function failedFiles(root: string, id: string): string[] {
+  const file = join(ticketDir(root), `${id}.failed`);
+  if (!existsSync(file)) return [];
+  const paths = readFileSync(file, 'utf8').split('\n').map((l) => /^([^\s:]+\.[\w]+)(?::\d+)? \w+:/.exec(l)?.[1]).filter((p): p is string => !!p);
+  return [...new Set(paths)];
+}
 
 const ticketDir = (root: string) => {
   const dir = join(hkDir(root), 'tickets');

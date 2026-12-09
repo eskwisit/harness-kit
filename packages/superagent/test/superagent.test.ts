@@ -6,7 +6,7 @@ import { parseDrafts, addDrafts } from '../src/plan.ts';
 import { citations } from '../src/citations.ts';
 import { system } from '../src/prompt.ts';
 import { role } from '@eskwisit/core';
-import { add, list, overlaps } from '../src/store.ts';
+import { add, failedFiles, hkDir, list, overlaps } from '../src/store.ts';
 import { land, prepare, shim } from '../src/worktree.ts';
 import { proveWithGate } from '../src/prove-with-gate.ts';
 import { jj, snapshot, writeTree } from '@eskwisit/core';
@@ -43,6 +43,7 @@ test('worker system prompt is fixed and scoped', () => {
   assert.match(s, /Change only files that match: libs\/ui\/\*\*/);
   assert.match(s, /hk gate --ticket T1/);
   assert.match(s, /Do not write comments/);
+  assert.match(s, /Bash cannot write files/);
 });
 
 test('worktree carries uncommitted work and lands the proved tree', () => {
@@ -113,4 +114,13 @@ test('the gate proof comes from hk gate --json, and fails clearly without the ga
   assert.equal(proof.steps[0]?.name, 'checks');
   r.write({ 'harness.json': '{"plugins":[]}\n' });
   await assert.rejects(proveWithGate(bin, r.root, ['all', '--no-commands']), /Install @eskwisit\/gate/);
+});
+
+test('the files of a failed gate come from its finding lines', () => {
+  const r = repo();
+  const dir = join(hkDir(r.root), 'tickets');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'T3.failed'), 'src/a.ts:9 docs: "duration" is not STE\nsrc/a.ts ste: x\ntest/b.spec.ts:2 bypass: y\nnot a finding\n');
+  assert.deepEqual(failedFiles(r.root, 'T3'), ['src/a.ts', 'test/b.spec.ts']);
+  assert.deepEqual(failedFiles(r.root, 'T4'), []);
 });

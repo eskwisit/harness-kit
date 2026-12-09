@@ -5,7 +5,7 @@ import { lessonOf, message, system } from './prompt.ts';
 import { citations } from './citations.ts';
 import { role as getRole } from '@eskwisit/core';
 import { proveWithGate } from './prove-with-gate.ts';
-import { list, save, type Ticket } from './store.ts';
+import { failedFiles, gateFailed, list, save, type Ticket } from './store.ts';
 import { land, prepare, remove, shim } from './worktree.ts';
 
 export type RunOptions = { host: Host; parallel: number; retries: number; timeoutMin: number; cli: string; log: (line: string) => void };
@@ -51,7 +51,7 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
     if (blocked) return finish(root, { ...t, status: 'blocked', note: blocked }, opts, true);
     const verdict = r.write.length ? await writerProof(bin, tree.dir, t, env) : readerProof(tree.dir, t);
     t = { ...t, proof: verdict.proof };
-    const lesson = lessonOf(res.text, attempt);
+    const lesson = lessonOf(res.text, attempt > 0 || gateFailed(root, t.id));
     if (verdict.ok) return finish(root, { ...t, status: r.write.length ? 'proved' : 'done', ...(lesson ? { lesson } : {}) }, opts, !r.write.length);
     feedback = verdict.out;
   }
@@ -107,7 +107,9 @@ async function landWave(profile: Profile, ids: string[], bin: string, opts: RunO
 
 async function learn(profile: Profile, t: Ticket, opts: RunOptions) {
   if (!t.lesson || !t.base || !t.proof) return;
-  const paths = git(profile.root, ['diff', '--name-only', t.base, t.proof.tree]).split('\n').filter(Boolean);
+  const changed = git(profile.root, ['diff', '--name-only', t.base, t.proof.tree]).split('\n').filter(Boolean);
+  const flagged = failedFiles(profile.root, t.id).filter((p) => changed.includes(p));
+  const paths = flagged.length ? flagged : changed;
   for (const p of await loadPlugins(profile.root, profile.plugins)) p.learn?.(profile.root, { paths, text: t.lesson });
   opts.log(`${t.id} learned: ${t.lesson}`);
 }

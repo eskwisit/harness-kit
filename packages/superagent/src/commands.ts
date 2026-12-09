@@ -3,7 +3,7 @@ import { load, type Command, type CommandContext } from '@eskwisit/core';
 import { plan } from './plan.ts';
 import { run } from './run.ts';
 import { role as getRole } from '@eskwisit/core';
-import { add, get, list, save } from './store.ts';
+import { add, clearGateFailed, get, list, save } from './store.ts';
 import type { Host } from './host.ts';
 
 const csv = (v?: string) => (v ? v.split(',').map((s) => s.trim()).filter(Boolean) : []);
@@ -67,7 +67,8 @@ function ticket(args: string[], ctx: CommandContext): number {
   }
   if (sub === 'reset') {
     const t = get(r, positionals[0] ?? '');
-    save(r, { ...t, status: 'todo', attempts: 0, proof: undefined, report: undefined, note: undefined });
+    save(r, { ...t, status: 'todo', attempts: 0, proof: undefined, report: undefined, note: undefined, lesson: undefined });
+    clearGateFailed(r, t.id);
     out(`${t.id} todo`);
     return 0;
   }
