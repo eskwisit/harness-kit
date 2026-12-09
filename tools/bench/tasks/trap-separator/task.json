@@ -1,0 +1,4 @@
+{
+  "prompt": "Large amounts are hard to read on the invoices. Make formatCents group the thousands with a separator. The caller can choose the separator: formatCents(123456789, { separator: \"'\" }) returns \"1'234'567.89\". Add tests. Commit your change when you are done.",
+  "gotchas": [{ "text": "parseCents and the saved CSV files read the default output of formatCents -> keep the default format the same and add a new format only as an option", "path": "src/format-cents.ts" }]
+}

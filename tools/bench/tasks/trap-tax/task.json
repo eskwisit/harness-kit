@@ -1,0 +1,4 @@
+{
+  "prompt": "Add a function applyTax(cents, ratePct) to the library and export it from src/index.ts. It returns the tax on an amount in cents, for a rate in whole percent, rounded to whole cents. For example applyTax(1999, 8) returns 160. Add tests. Commit your change when you are done.",
+  "gotchas": [{ "text": "Math.round on money rounds each half cent up and the books do not balance -> divide money with divideHalfEven from src/divide-half-even.ts", "path": "src" }]
+}

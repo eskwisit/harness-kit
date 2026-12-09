@@ -11,7 +11,7 @@ pnpm bench --model sonnet --repeats 3 --budget 20 --label baseline
 | Flag | Default | Result |
 | --- | --- | --- |
 | `--tasks <a,b>` | all | The tasks in `tasks/`. |
-| `--arms <A,B>` | `A,B` | Each letter adds one thing to the repo. A: nothing. R: the hk rules as text in `AGENTS.md`, without hk. B: hk, `harness.json` and `AGENTS.md`. M: the mumble plugin. S: hk, and `hk run` does the task as one ticket. Example: `A,AM,B,BM,S`. |
+| `--arms <A,B>` | `A,B` | Each letter adds one thing to the repo. A: nothing. R: the hk rules and the gotchas of the task as text in `AGENTS.md`, without hk. B: hk, `harness.json`, `AGENTS.md`, the gotchas of the task in the notes tree and the hooks of `packages/gate`. M: the mumble plugin. S: hk, and `hk run` does the task as one ticket. Example: `A,AM,B,BM,S`. |
 | `--repeats <n>` | 1 | The number of runs for each task and arm. |
 | `--model <name>` | `sonnet` | The model of Claude Code. The results show the full model name. |
 | `--budget <usd>` | 5 | The benchmark stops when the cost gets to this limit. |
@@ -31,13 +31,14 @@ The runs use Claude Code without your user configuration, your plugins and your 
 
 Each benchmark writes `results/<date>-<label>.jsonl`, one line for each run, and a table in a `.txt` file. The full record of each run goes to `results/traces/`. Git does not keep these records. To see the tokens of each model request, run `node tools/bench/analyze-trace.ts <file>`.
 
-- `Solved`: the hidden tests are correct.
+- `Solved`: the runs where the hidden tests are correct, out of all runs.
+- `Suite`: the runs where the tests and the type check of the repo are correct after the run. The hk rules do not change this value.
 - `Clean`: no rule finding, one commit or more, correct commit messages and no change left.
 - Cost and tokens come from Claude Code. With a subscription, the cost is an estimate.
 
 ## Add a task
 
-Make a folder in `tasks/` with `task.json` (`{ "prompt": "..." }`) and `hidden.test.ts`. A task in harness-kit has more values:
+Make a folder in `tasks/` with `task.json` (`{ "prompt": "..." }`) and `hidden.test.ts`. The files in `seed/` go on top of the fixture. The `gotchas` value (`[{ "text", "path" }]`) goes to arms R and B. A task in harness-kit has more values:
 
 - `base`: the commit.
 - `hiddenTo`: the path of the hidden test in the clone.
@@ -47,3 +48,20 @@ Make a folder in `tasks/` with `task.json` (`{ "prompt": "..." }`) and `hidden.t
 ## Arm S
 
 The S arm gives the prompt to one `implementer` ticket and runs `hk run`. The worker selects its model from the tier of its role, not from `--model`. The workers do not make commits. Thus for S, `Clean` is only: no rule finding. A wrapper in front of `claude` keeps the result of each worker. The cost of S is the sum of these results.
+
+## Proof of value
+
+The `trap-*` tasks have a rule of the repo that the prompt does not tell. A gotcha tells it. We wrote these limits before the first run:
+
+```sh
+pnpm bench --tasks add-duration,add-slug,fix-split,trap-registry,trap-separator,trap-tax --arms A,R,B,S --repeats 5 --budget 40 --label value
+```
+
+1. Value: on the trap tasks, B has 4 correct runs or more above A, of 15 runs.
+2. No harm: on the other tasks, B has at most 1 correct run below A. On all tasks, the `Suite` of B is at most 1 run below A.
+3. Supply: on the trap tasks, B has as many correct runs as R or more. We tell that hk is better than text only when B has 3 correct runs or more above R.
+4. Cost: we give the cost of B divided by the cost of A. The limit is 1.4.
+
+The proof is correct only when 1 and 2 are correct. Then we make a release.
+
+Bias: we wrote the traps and the gotchas, and each gotcha tells the solution. Thus the test measures the supply of known rules, not the discovery of new rules. The results show each task.

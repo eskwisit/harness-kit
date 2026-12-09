@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** One benchmark task. Without `base`, the task runs in the fixture library. With `base`, it runs in a clone of harness-kit at that commit. */
+/** One gotcha of a task: the text, and the file or folder that it is for. */
+export type Gotcha = { text: string; path: string };
+
+/** One benchmark task. Without `base`, the task runs in the fixture library, with the files of its `seed/` folder. With `base`, it runs in a clone of harness-kit at that commit. Arm R gets `gotchas` as text, arm B gets them in the notes tree. */
 export type Task = {
   name: string;
   dir: string;
@@ -11,6 +14,7 @@ export type Task = {
   run: string;
   lint?: string;
   test?: string;
+  gotchas?: Gotcha[];
 };
 
 /**

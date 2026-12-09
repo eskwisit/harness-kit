@@ -12,12 +12,12 @@ test('parseRun reads the usage of claude -p, and an output that is not JSON is a
   assert.match(parseRun('', 'spawn claude ENOENT').error ?? '', /ENOENT/);
 });
 
-const row = (over: Partial<Row>): Row => ({ task: 't', arm: 'A', model: 'm', costUsd: 0.1, inputTokens: 1000, outputTokens: 100, turns: 2, durationMs: 60_000, hiddenPass: 2, hiddenFail: 0, findings: 0, commits: 1, commitErrors: 0, uncommitted: 0, ...over });
+const row = (over: Partial<Row>): Row => ({ task: 't', arm: 'A', model: 'm', costUsd: 0.1, inputTokens: 1000, outputTokens: 100, turns: 2, durationMs: 60_000, hiddenPass: 2, hiddenFail: 0, testsOk: true, lintOk: true, findings: 0, commits: 1, commitErrors: 0, uncommitted: 0, ...over });
 
 test('summarize gives one line for each arm and for each task and arm', () => {
-  const table = summarize([row({}), row({ findings: 2 }), row({ error: 'limit', costUsd: 0 }), row({ arm: 'B', hiddenFail: 1, commitErrors: 1 })]);
-  assert.match(table, /\| \*\*A\*\* \| 2 \| 1 \| 100% \| 50% \| 1\.0 \| 0\.0 \| \$0\.100 \| 1k \| 0k \| 2\.0 \| 1\.0m \|/);
-  assert.match(table, /\| \*\*B\*\* \| 1 \| 0 \| 0% \| 0% \|/);
+  const table = summarize([row({}), row({ findings: 2 }), row({ error: 'limit', costUsd: 0 }), row({ arm: 'B', hiddenFail: 1, commitErrors: 1, lintOk: false })]);
+  assert.match(table, /\| \*\*A\*\* \| 2 \| 1 \| 2\/2 \| 2\/2 \| 50% \| 1\.0 \| 0\.0 \| \$0\.100 \| 1k \| 0k \| 2\.0 \| 1\.0m \|/);
+  assert.match(table, /\| \*\*B\*\* \| 1 \| 0 \| 0\/1 \| 0\/1 \| 0% \|/);
   assert.match(table, /\| A t \| 2 \| 1 \|/);
   assert.match(table, /Models: m$/);
 });

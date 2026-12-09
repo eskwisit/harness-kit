@@ -34,6 +34,7 @@ const file = join(outDir, `${stamp}-${values.label}.jsonl`);
 const traces = join(outDir, 'traces', `${stamp}-${values.label}`);
 mkdirSync(traces, { recursive: true });
 const mumble = join(root, 'packages/mumble');
+const hooks = join(root, 'packages/gate');
 if (arms.some((a) => a.includes('M')) && !existsSync(join(mumble, 'bundle/claude-hook.js'))) throw new Error('build mumble first: pnpm nx build @eskwisit/mumble');
 
 const rows: Row[] = [];
@@ -43,9 +44,9 @@ outer: for (let repeat = 1; repeat <= Number(values.repeats); repeat++) {
     for (const arm of arms) {
       if (spent >= budget) break;
       const t = loadTask(tasksDir, task);
-      const dir = t.base ? cloneRepo(root, t.base, arm) : prepareRepo(root, arm);
+      const dir = t.base ? cloneRepo(root, t.base, arm) : prepareRepo(root, arm, t);
       const trace = join(traces, `${task}-${arm}-${repeat}.jsonl`);
-      const pluginDirs = arm.includes('M') ? [mumble] : [];
+      const pluginDirs = [...(arm.includes('M') ? [mumble] : []), ...(arm.includes('B') && !t.base ? [hooks] : [])];
       const agentOpts = { model: values.model, maxUsd: Math.min(Number(values['max-run']), budget - spent), timeoutMin: Number(values.timeout), pluginDirs, trace };
       const run = arm.includes('S') ? await runSuper(dir, t.prompt, agentOpts) : await runAgent(dir, t.prompt, agentOpts);
       const score = scoreRun(dir, t);
@@ -53,7 +54,7 @@ outer: for (let repeat = 1; repeat <= Number(values.repeats); repeat++) {
       rows.push(row);
       spent += run.costUsd;
       appendFileSync(file, `${JSON.stringify(row)}\n`);
-      console.log(`${task} ${arm} #${repeat}: solved ${score.hiddenFail === 0 && score.hiddenPass > 0}, findings ${score.findings}, commit errors ${score.commitErrors}, $${run.costUsd.toFixed(3)}${run.error ? `, error: ${run.error}` : ''}${values.keep ? `, ${dir}` : ''}`);
+      console.log(`${task} ${arm} #${repeat}: solved ${score.hiddenFail === 0 && score.hiddenPass > 0}, suite ${score.testsOk && score.lintOk}, findings ${score.findings}, commit errors ${score.commitErrors}, $${run.costUsd.toFixed(3)}${run.error ? `, error: ${run.error}` : ''}${values.keep ? `, ${dir}` : ''}`);
       if (!values.keep) rmSync(dir, { recursive: true, force: true });
       if (run.error && /hit your .*limit|rate limit/i.test(run.error)) {
         console.error('Usage limit: the benchmark stops.');
