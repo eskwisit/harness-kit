@@ -18,7 +18,7 @@ pnpm bench --model sonnet --repeats 3 --budget 20 --label baseline
 | `--max-run <usd>` | 2 | The cost limit of one run. |
 | `--keep` | off | Keep the repo of each run. |
 
-The runs use Claude Code without your user configuration, your plugins and your MCP servers. To use a different account, set `CLAUDE_CONFIG_DIR` to its folder. The results show the account.
+The runs use Claude Code without your user configuration, your plugins and your MCP servers. To use a different account, set `CLAUDE_CONFIG_DIR` or `CLAUDE_CODE_OAUTH_TOKEN`. The results show the login method and the plan, not the email.
 
 ## How it works
 
@@ -29,7 +29,7 @@ The runs use Claude Code without your user configuration, your plugins and your 
 
 ## Results
 
-Each benchmark writes `results/<date>-<label>.jsonl`, one line for each run, and a table in a `.txt` file. The full record of each run goes to `results/traces/`. Git does not keep these records. To see the tokens of each model request, run `node tools/bench/analyze-trace.ts <file>`.
+Each benchmark writes `results/<date>-<label>.jsonl`, one line for each run, and a table in a `.txt` file. The full record of each run goes to `results/traces/`. Git does not keep the files in that folder. To see the tokens of each model request, run `node tools/bench/analyze-trace.ts <file>`.
 
 - `Solved`: the runs where the hidden tests are correct, out of all runs.
 - `Suite`: the runs where the tests and the type check of the repo are correct after the run. The hk rules do not change this value.

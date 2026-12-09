@@ -38,8 +38,8 @@ const mumble = join(root, 'packages/mumble');
 const hooks = join(root, 'packages/gate');
 if (arms.some((a) => a.includes('M')) && !existsSync(join(mumble, 'bundle/claude-hook.js'))) throw new Error('build mumble first: pnpm nx build @eskwisit/mumble');
 
-const auth = JSON.parse(execFileSync('claude', ['auth', 'status'], { encoding: 'utf8' })) as { email?: string; orgName?: string; subscriptionType?: string };
-const account = `${auth.email ?? 'unknown'} (${auth.orgName ?? 'no organization'}, ${auth.subscriptionType ?? 'no subscription'})`;
+const auth = JSON.parse(execFileSync('claude', ['auth', 'status'], { encoding: 'utf8' })) as { authMethod?: string; subscriptionType?: string };
+const account = `${auth.authMethod ?? 'unknown'}, ${auth.subscriptionType ?? 'plan unknown'}`;
 console.log(`Account: ${account}`);
 
 const rows: Row[] = [];
