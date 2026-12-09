@@ -53,7 +53,13 @@ claude plugin install hk@harness-kit
 | Before a request | Gives the new messages from other sessions. See `hk bus` in `@eskwisit/superagent`. |
 | Stop | Runs the checks on the changes. On a finding or a new message, the agent must continue, at most 2 times in a turn. |
 
-The hooks do nothing in a repo without `harness.json` or without `@eskwisit/core`.
+The hooks do nothing in a repo without `node_modules/.bin/hk`. `harness.json` is not necessary.
+
+## The desktop app and the pi CLI
+
+`bundle/pi-desktop` is a plugin for the desktop app, with the id `eskwisit.hk`. Make a `.piplug` file from it and install that file in the app. The pi CLI uses `bundle/pi-extension.js` from the `pi` key of `package.json`.
+
+The extension does the same work as the hooks. At the end of a turn, it sends the problems of the checks as a new message. The `/hk` command runs `hk` with your words.
 
 ## License
 

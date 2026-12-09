@@ -1,0 +1,108 @@
+import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+type Part = { type?: string; text?: string };
+type Event = { toolName?: string; input?: Record<string, unknown>; content?: Part[]; systemPrompt?: string };
+type Ui = { confirm?: (title: string, message: string) => Promise<boolean>; notify?: (text: string, kind: string) => void };
+type Ctx = { cwd?: string; ui?: Ui };
+type Output = { decision?: string; reason?: string; hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string; additionalContext?: string } };
+type Pi = {
+  on: (event: string, handler: (event: Event, ctx: Ctx) => unknown) => void;
+  sendUserMessage?: (text: string, options?: { deliverAs?: string }) => unknown;
+  exec?: (command: string, args: string[], options?: { cwd?: string; timeout?: number }) => Promise<{ stdout: string; stderr: string; code: number }>;
+  registerCommand?: (name: string, def: { description: string; handler: (args: string, ctx: Ctx) => Promise<void> }) => void;
+};
+
+const TOOL_NAMES: Record<string, string> = { bash: 'Bash', read: 'Read', edit: 'Edit', write: 'Write' };
+const STOP_TIMEOUT = 28_000;
+const TOOL_TIMEOUT = 10_000;
+
+/**
+ * Gives the input of `hk hook` for one tool event of the desktop app or the pi CLI.
+ * @param event - The hook event name of `hk hook`.
+ * @param session - The session id.
+ * @param e - The tool event.
+ * @returns The hook input.
+ */
+export function hookInput(event: string, session: string, e: Event = {}): Record<string, unknown> {
+  const name = String(e.toolName ?? '');
+  const input = { ...e.input };
+  const file = input['file_path'] ?? input['path'];
+  if (file !== undefined) input['file_path'] = file;
+  return { hook_event_name: event, session_id: session, tool_name: TOOL_NAMES[name] ?? name, tool_input: input };
+}
+
+/**
+ * Gives the path of the hk program of the repo, or null when the repo has none.
+ * @param root - The project folder.
+ * @returns The path of node_modules/.bin/hk, or null.
+ */
+export function hkBin(root: string): string | null {
+  const bin = join(root, 'node_modules', '.bin', 'hk');
+  return existsSync(bin) ? bin : null;
+}
+
+function runHook(root: string, input: Record<string, unknown>, timeout: number): Promise<Output | null> {
+  const bin = hkBin(root);
+  if (!bin) return Promise.resolve(null);
+  return new Promise((done) => {
+    const child = execFile(bin, ['hook'], { cwd: root, timeout, maxBuffer: 1 << 20 }, (_err, stdout) => {
+      try {
+        done(stdout.trim() ? (JSON.parse(stdout) as Output) : null);
+      } catch {
+        done(null);
+      }
+    });
+    child.stdin?.end(JSON.stringify(input));
+  });
+}
+
+const context = (out: Output | null) => out?.hookSpecificOutput?.additionalContext ?? '';
+
+async function onToolCall(root: string, session: string, e: Event, ctx: Ctx) {
+  const out = (await runHook(root, hookInput('PreToolUse', session, e), TOOL_TIMEOUT))?.hookSpecificOutput;
+  if (!out?.permissionDecision) return undefined;
+  const reason = out.permissionDecisionReason ?? 'hk stopped this tool call.';
+  if (out.permissionDecision === 'ask' && (await ctx.ui?.confirm?.('hk: protected file', reason))) return undefined;
+  return { block: true, reason };
+}
+
+async function onToolResult(root: string, session: string, e: Event) {
+  const text = context(await runHook(root, hookInput('PostToolUse', session, e), TOOL_TIMEOUT));
+  return text ? { content: [...(e.content ?? []), { type: 'text', text }] } : undefined;
+}
+
+async function onCommand(pi: Pi, root: string, args: string, ctx: Ctx) {
+  const bin = hkBin(root);
+  if (!bin || !pi.exec) return void ctx.ui?.notify?.('hk: this project has no node_modules/.bin/hk.', 'warning');
+  const r = await pi.exec(bin, args.trim().split(/\s+/).filter(Boolean), { cwd: root, timeout: 300_000 });
+  ctx.ui?.notify?.(`${r.stdout}${r.stderr}`.trim().slice(-1500) || `hk exited with code ${r.code}`, r.code ? 'error' : 'info');
+}
+
+/**
+ * The agent extension of hk for the desktop app and the pi CLI: it runs `hk hook` of the repo at each tool call, tool result, request and end of turn.
+ * @param pi - The pi ExtensionAPI.
+ */
+export default function hkExtension(pi: Pi): void {
+  let session = `pi-${process.pid}-${Date.now()}`;
+  let own = false;
+  const root = (ctx?: Ctx) => ctx?.cwd ?? process.cwd();
+  pi.on('session_start', () => {
+    session = `pi-${process.pid}-${Date.now()}`;
+  });
+  pi.on('tool_call', (e, ctx) => onToolCall(root(ctx), session, e, ctx));
+  pi.on('tool_result', (e, ctx) => onToolResult(root(ctx), session, e));
+  pi.on('before_agent_start', async (e, ctx) => {
+    if (own) return void (own = false);
+    const text = context(await runHook(root(ctx), hookInput('UserPromptSubmit', session), TOOL_TIMEOUT));
+    return text ? { systemPrompt: `${e.systemPrompt ?? ''}\n\n${text}` } : undefined;
+  });
+  pi.on('agent_end', async (_e, ctx) => {
+    const out = await runHook(root(ctx), hookInput('Stop', session), STOP_TIMEOUT);
+    if (out?.decision !== 'block' || !out.reason || !pi.sendUserMessage) return;
+    own = true;
+    pi.sendUserMessage(out.reason, { deliverAs: 'followUp' });
+  });
+  pi.registerCommand?.('hk', { description: 'Run hk in this project, for example: /hk gate all', handler: (args, ctx) => onCommand(pi, root(ctx), args, ctx) });
+}

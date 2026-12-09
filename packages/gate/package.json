@@ -3,6 +3,7 @@
   "version": "0.2.11",
   "description": "The checks and the gate of the agent harnesses: hk gate, hk ste.",
   "keywords": [
+    "pi-package",
     "ai-agents",
     "harness"
   ],
@@ -29,11 +30,17 @@
   },
   "files": [
     "dist",
+    "bundle",
     ".claude-plugin",
     "hooks"
   ],
+  "pi": {
+    "extensions": [
+      "./bundle/pi-extension.js"
+    ]
+  },
   "scripts": {
-    "build": "rm -rf dist tsconfig.tsbuildinfo && tsc -p . && node ../../tools/bundle.ts",
+    "build": "rm -rf dist tsconfig.tsbuildinfo && tsc -p . && node ../../tools/bundle.ts && node scripts/bundle.ts",
     "typecheck": "tsc -p . --noEmit",
     "test": "node --conditions=hk-source --test \"test/**/*.test.ts\""
   },
@@ -47,6 +54,17 @@
   },
   "devDependencies": {
     "@eskwisit/core": "workspace:^",
-    "@eskwisit/ste": "workspace:^"
+    "@eskwisit/ste": "workspace:^",
+    "esbuild": "^0.28.2"
+  },
+  "nx": {
+    "targets": {
+      "build": {
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/bundle"
+        ]
+      }
+    }
   }
 }

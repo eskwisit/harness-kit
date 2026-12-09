@@ -69,6 +69,9 @@ importers:
       '@eskwisit/ste':
         specifier: workspace:^
         version: link:../ste
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
 
   packages/mumble:
     devDependencies:

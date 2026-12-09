@@ -4,5 +4,5 @@ dist
 .DS_Store
 .llm-council/
 .nx/
-packages/mumble/bundle/
+packages/*/bundle/
 tools/bench/results/traces/

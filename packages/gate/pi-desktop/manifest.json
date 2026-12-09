@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "eskwisit.hk",
+  "name": "hk",
+  "version": "0.0.0",
+  "description": "The agent harnesses of harness-kit in the desktop app: no raw commits, protected files, folder gotchas, session messages and the hk checks at the end of each turn.",
+  "author": "eskwisit",
+  "license": "MIT",
+  "categories": [
+    "coding"
+  ],
+  "main": "main.js",
+  "safetyNotes": "agent.extension loads one agent module in each session. The module does nothing in a project without node_modules/.bin/hk. In a project with it, the module runs that hk program of the project: before each tool call (hk can stop a git commit, a jj commit or a commit that skips the git hooks, or ask you before a change to a protected file), after each tool result (it adds the gotchas of the folder and new session messages), before each request (new session messages) and at the end of each turn (the hk checks, without the test and lint commands; on findings it sends the findings as a new message, at most two times in a turn). The /hk command runs hk with your words. The session state goes to the hk-hook folder in the temporary folder of the system. No network requests.",
+  "contributes": {
+    "agentExtensions": [
+      "extension/hk.js"
+    ]
+  },
+  "permissions": [
+    "agent.extension"
+  ],
+  "engines": {
+    "piDesktop": ">=0.21.0"
+  },
+  "activationEvents": [
+    "onStartup"
+  ]
+}
