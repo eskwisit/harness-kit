@@ -15,7 +15,7 @@ pnpm add -D @eskwisit/core @eskwisit/notes
 - Each line is `- <cause> -> <fix> (YYYY-MM-DD)`. A file holds 12 gotchas or fewer.
 - When you add a gotcha that is in the file, it moves to the end with the date of today. When a file is full, the first gotcha goes out. Thus a trap that comes back stays in the tree.
 - For a file, an agent gets the gotchas of each folder above the file. These are the gotchas of the file type and of `any`. Thus an agent reads only the gotchas of its files.
-- The agent gets 24 gotchas or fewer. Each round takes the newest gotcha of each folder, the deepest folder first.
+- The agent gets 24 gotchas or fewer. Each round gets the newest gotcha of each folder, the deepest folder first.
 
 ## Commands
 
