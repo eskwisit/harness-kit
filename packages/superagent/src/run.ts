@@ -45,7 +45,7 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
   for (let attempt = 0; attempt <= opts.retries; attempt++) {
     const cmd = argv(opts.host, r, sys, message(t, ctx, feedback), modelFor(opts.host, r, profile.models), effortFor(r, profile));
     const res = await launch(cmd, tree.dir, env, opts.timeoutMin * 60_000);
-    t = { ...t, attempts: attempt + 1, report: res.text };
+    t = { ...t, attempts: attempt + 1, report: res.text, costUsd: (t.costUsd ?? 0) + (res.cost ?? 0) };
     if (res.code !== 0) return finish(root, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, true);
     const blocked = /^BLOCKED:.*$/m.exec(res.text)?.[0];
     if (blocked) return finish(root, { ...t, status: 'blocked', note: blocked }, opts, true);
@@ -73,7 +73,7 @@ function readerProof(dir: string, t: Ticket): { ok: boolean; out: string; proof?
 function finish(root: string, t: Ticket, opts: RunOptions, cleanup: boolean) {
   save(root, t);
   if (cleanup) remove(root, t.id);
-  opts.log(`${t.id} ${t.role} ${t.status}${t.note ? `: ${t.note}` : ''}`);
+  opts.log(`${t.id} ${t.role} ${t.status}${t.costUsd ? ` $${t.costUsd.toFixed(3)}` : ''}${t.note ? `: ${t.note}` : ''}`);
 }
 
 async function recover(profile: Profile, bin: string, opts: RunOptions) {

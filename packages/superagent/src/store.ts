@@ -19,6 +19,7 @@ export type Ticket = {
   report?: string;
   note?: string;
   lesson?: string;
+  costUsd?: number;
 };
 
 export const hkDir = (root: string) => join(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'hk');
