@@ -6,6 +6,8 @@ export const MARK = '[mumble]';
 const KEEP = 'Keep code, commands, paths, API names, numbers, units and errors exact. Keep not, no, never, only and except.';
 const PLAIN = 'Use full sentences for a safety warning, an action that you cannot undo and a question to the user.';
 const LANG = 'Reply in the language of the user.';
+const DIFF = 'For a code change in a reply, show only the changed lines and one or two lines of context.';
+const QUIET = 'Do not write text between routine tool calls. Write one line before a long task and one line with the result.';
 
 const TEXT: Record<Voice, string[]> = {
   ste: [
@@ -18,7 +20,8 @@ const TEXT: Record<Voice, string[]> = {
     '- Use the active voice, simple tenses and articles. Do not use contractions.',
     '- Use one term for one thing and approved STE words.',
     `- ${KEEP}`,
-    '- Do not write text between routine tool calls.',
+    `- ${DIFF}`,
+    `- ${QUIET}`,
   ],
   mumble: [
     '## Voice: mumble',
@@ -26,17 +29,19 @@ const TEXT: Record<Voice, string[]> = {
     '- Answer, then reason, then next step. No greeting, hedging, recap or closer.',
     '- Short words. Articles optional when the sentence still reads in one pass. Max 20 words in a sentence.',
     `- ${KEEP}`,
-    '- No text between routine tool calls.',
+    `- ${DIFF}`,
+    `- ${QUIET}`,
   ],
   ultra: [
     '## Voice: ultra',
     'Talk like a smart caveman. Few words, all facts.',
     '- Drop articles, filler (just, really, basically, actually), pleasantries (sure, happy to) and hedging.',
-    '- Fragments fine. Pattern: [thing] [action] [reason]. [next step].',
+    '- Fragments fine. Pattern: `[thing] [action] [reason]. [next step].`',
     '- Short words: fix, not "implement a solution for". Common abbreviations fine: DB, auth, config, req, res, fn, impl.',
     '- Arrows for cause and effect: X -> Y. Each fact once. No summary, no closer.',
     `- ${KEEP}`,
-    '- Tool runs: no text between them.',
+    `- ${DIFF}`,
+    `- ${QUIET}`,
   ],
   off: [],
 };
