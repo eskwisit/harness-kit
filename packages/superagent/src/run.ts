@@ -1,7 +1,7 @@
-import { context, loadPlugins, resolveBase, usesJj, writeTree, type Profile, type Proof } from '@eskwisit/core';
+import { context, effortFor, git, loadPlugins, resolveBase, usesJj, writeTree, type Profile, type Proof } from '@eskwisit/core';
 import { argv, launch, type Host } from './host.ts';
 import { modelFor } from './models.ts';
-import { message, system } from './prompt.ts';
+import { lessonOf, message, system } from './prompt.ts';
 import { citations } from './citations.ts';
 import { role as getRole } from '@eskwisit/core';
 import { proveWithGate } from './prove-with-gate.ts';
@@ -43,7 +43,7 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
   const ctx = [context({ ...profile, root: tree.dir }, t.paths, r.id), ...notes].join('\n');
   let feedback: string | undefined;
   for (let attempt = 0; attempt <= opts.retries; attempt++) {
-    const cmd = argv(opts.host, r, sys, message(t, ctx, feedback), modelFor(opts.host, r, profile.models));
+    const cmd = argv(opts.host, r, sys, message(t, ctx, feedback), modelFor(opts.host, r, profile.models), effortFor(r, profile));
     const res = await launch(cmd, tree.dir, env, opts.timeoutMin * 60_000);
     t = { ...t, attempts: attempt + 1, report: res.text };
     if (res.code !== 0) return finish(root, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, true);
@@ -51,7 +51,8 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
     if (blocked) return finish(root, { ...t, status: 'blocked', note: blocked }, opts, true);
     const verdict = r.write.length ? await writerProof(bin, tree.dir, t, env) : readerProof(tree.dir, t);
     t = { ...t, proof: verdict.proof };
-    if (verdict.ok) return finish(root, { ...t, status: r.write.length ? 'proved' : 'done' }, opts, !r.write.length);
+    const lesson = lessonOf(res.text, attempt);
+    if (verdict.ok) return finish(root, { ...t, status: r.write.length ? 'proved' : 'done', ...(lesson ? { lesson } : {}) }, opts, !r.write.length);
     feedback = verdict.out;
   }
   return finish(root, { ...t, status: 'failed', note: feedback?.split('\n')[0] }, opts, false);
@@ -93,6 +94,7 @@ async function landWave(profile: Profile, ids: string[], bin: string, opts: RunO
   for (const t of proved) {
     const res = land(root, t.base!, t.proof!.tree, viaJj ? describe(t) : undefined, profile.commit.sign);
     save(root, { ...t, status: res.ok ? 'landed' : 'conflict', note: res.ok ? undefined : res.out.split('\n')[0] });
+    if (res.ok) await learn(profile, t, opts);
     if (res.ok) remove(root, t.id);
     opts.log(`${t.id} ${res.ok ? 'landed' : `conflict: ${res.out.split('\n')[0]}`}`);
   }
@@ -101,6 +103,13 @@ async function landWave(profile: Profile, ids: string[], bin: string, opts: RunO
   const failed = final.steps.find((s) => !s.ok);
   opts.log(final.ok ? 'merge gate: pass' : `merge gate: fail at ${failed?.name}\n${failed?.out}`);
   return final.ok;
+}
+
+async function learn(profile: Profile, t: Ticket, opts: RunOptions) {
+  if (!t.lesson || !t.base || !t.proof) return;
+  const paths = git(profile.root, ['diff', '--name-only', t.base, t.proof.tree]).split('\n').filter(Boolean);
+  for (const p of await loadPlugins(profile.root, profile.plugins)) p.learn?.(profile.root, { paths, text: t.lesson });
+  opts.log(`${t.id} learned: ${t.lesson}`);
 }
 
 function report(all: Ticket[], log: (l: string) => void): boolean {

@@ -29,11 +29,21 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/superagent
 4. A reader must not change files. Each fact in its report must give a file and a line.
 5. The work of each accepted ticket goes into the main checkout. Then the gate runs on all the changes.
 
+## Isolated workers
+
+- A worker gets only the context of its ticket. This is the goal, the rules of its role for the ticket paths and the gotchas of these paths.
+- A worker does not read `AGENTS.md`, `CLAUDE.md`, your configuration, your plugins or your MCP servers.
+- A worker gets only the tools of its role. A reader gets the read tools. A writer also gets the edit tools.
+- With Claude Code, the tools of a role make each request approximately 9000 tokens smaller.
+- The context of a worker stops when the worker stops. The worker has no saved session. Its worktree goes away when its work is in the main checkout.
+- When the gate stops a writer and the writer corrects the problem, it writes `GOTCHA: <cause> -> <fix>`. `hk run` adds this lesson to the gotcha tree of `@eskwisit/notes`. The next workers on these paths get it.
+
 ## Models
 
 - Each role has a tier: `small`, `mid` or `large`. The family of a model gives its tier, for example `haiku`, `sonnet` and `opus`, or `flash-lite`, `flash` and `pro`.
 - With `--host pi`, the worker gets the newest model of the tier from `pi --list-models`. The default provider of pi comes first.
 - With `--host claude`, the worker gets the family name. Claude then uses the newest model of the family.
+- The tier also gives the thinking level: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. Set a maximum with `"thinking": { "max": "medium" }` in `harness.json`. Claude gets `--effort`, pi gets `--thinking`.
 - To set a model, use `"models"` in `harness.json`. The key is a role id or a tier. The value is a family or an exact `provider/id`. Example: `"models": { "large": "fable", "explorer": "google/gemini-3.8-flash" }`.
 
 With `"vcs": "jj"`, each ticket goes into one jj change.

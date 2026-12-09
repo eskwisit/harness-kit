@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFile
 import { join } from 'node:path';
 import type { Proof } from '@eskwisit/core';
 import { git } from '@eskwisit/core';
-import { role } from '@eskwisit/core';
+import { role, type Profile } from '@eskwisit/core';
 
 export type Status = 'todo' | 'running' | 'proved' | 'done' | 'failed' | 'blocked' | 'landed' | 'conflict';
 
@@ -18,6 +18,7 @@ export type Ticket = {
   proof?: Proof;
   report?: string;
   note?: string;
+  lesson?: string;
 };
 
 export const hkDir = (root: string) => join(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'hk');
@@ -57,8 +58,8 @@ export function overlaps(a: string[], b: string[]): boolean {
 
 const OPEN: Status[] = ['todo', 'running', 'proved', 'conflict'];
 
-export function add(root: string, input: Pick<Ticket, 'role' | 'goal' | 'paths'> & { after?: string[] }, writes: boolean): Ticket {
-  const all = list(root).filter((t) => role(t.role).write.length > 0);
+export function add(root: string, input: Pick<Ticket, 'role' | 'goal' | 'paths'> & { after?: string[] }, writes: boolean, profile?: Profile): Ticket {
+  const all = list(root).filter((t) => role(t.role, profile).write.length > 0);
   const id = `T${list(root).reduce((n, t) => Math.max(n, Number(t.id.slice(1))), 0) + 1}`;
   const clash = writes ? all.filter((t) => OPEN.includes(t.status) && overlaps(t.paths, input.paths)).map((t) => t.id) : [];
   const after = [...new Set([...(input.after ?? []), ...clash])];

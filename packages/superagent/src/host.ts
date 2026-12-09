@@ -1,20 +1,46 @@
 import { spawn } from 'node:child_process';
-import type { Role } from '@eskwisit/core';
+import type { Effort, Role } from '@eskwisit/core';
 
 export type Host = 'claude' | 'pi';
 export type Run = { code: number; text: string; cost?: number };
 
-const READ_CLAUDE = ['Read', 'Glob', 'Grep', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git status:*)', 'Bash(hk context:*)'];
-const WRITE_CLAUDE = ['Edit', 'Write', 'Bash(hk gate:*)', 'Bash(hk ste:*)'];
+const READ_TOOLS = ['Read', 'Glob', 'Grep', 'Bash'];
+const WRITE_TOOLS = [...READ_TOOLS, 'Edit', 'Write'];
+const READ_ALLOW = ['Read', 'Glob', 'Grep', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git status:*)', 'Bash(git show:*)'];
+const WRITE_ALLOW = ['Edit', 'Write', 'Bash(hk gate:*)', 'Bash(hk ste:*)'];
 
-export function argv(host: Host, role: Role, system: string, prompt: string, m: string): string[] {
+/**
+ * Gives the CLI flags of the thinking level.
+ * @param host - The agent CLI.
+ * @param effort - The thinking level.
+ * @returns The flags. Claude has no level off, so off gives no flag and the model does not think more than its default.
+ */
+export function effortArgs(host: Host, effort?: Effort): string[] {
+  if (!effort) return [];
+  if (host === 'pi') return ['--thinking', effort];
+  return effort === 'off' ? [] : ['--effort', effort];
+}
+
+/**
+ * Makes the command of one isolated worker. The worker gets only the tools of its role, only the system prompt and the message of the harness,
+ * no project instructions, no user settings, no MCP servers and no saved session. Its context ends with the process.
+ * @param host - The agent CLI.
+ * @param role - The role of the worker. A role without write paths gets read tools only.
+ * @param system - The system prompt.
+ * @param prompt - The message: the ticket and its context.
+ * @param m - The model.
+ * @param effort - The thinking level.
+ * @returns The command and its arguments.
+ */
+export function argv(host: Host, role: Role, system: string, prompt: string, m: string, effort?: Effort): string[] {
   const writes = role.write.length > 0;
   if (host === 'claude') {
-    const tools = writes ? [...READ_CLAUDE, ...WRITE_CLAUDE] : READ_CLAUDE;
-    return ['claude', '-p', '--model', m, '--system-prompt', system, '--permission-mode', 'dontAsk', '--allowedTools', tools.join(','), '--output-format', 'json', '--no-session-persistence', prompt];
+    const tools = writes ? WRITE_TOOLS : READ_TOOLS;
+    const allow = writes ? [...READ_ALLOW, ...WRITE_ALLOW] : READ_ALLOW;
+    return ['claude', '-p', '--model', m, ...effortArgs(host, effort), '--system-prompt', system, '--tools', tools.join(','), '--allowedTools', allow.join(','), '--permission-mode', 'dontAsk', '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json', prompt];
   }
   const tools = writes ? 'read,bash,edit,write,grep,find,ls' : 'read,grep,find,ls,bash';
-  return ['pi', '--no-session', '--no-context-files', '--no-skills', '--no-prompt-templates', '--no-extensions', '--model', m, '--system-prompt', system, '--tools', tools, '--mode', 'json', prompt];
+  return ['pi', '--no-session', '--no-context-files', '--no-skills', '--no-prompt-templates', '--no-extensions', '--model', m, ...effortArgs(host, effort), '--system-prompt', system, '--tools', tools, '--mode', 'json', prompt];
 }
 
 export function launch(cmd: string[], cwd: string, env: NodeJS.ProcessEnv, timeoutMs: number): Promise<Run> {

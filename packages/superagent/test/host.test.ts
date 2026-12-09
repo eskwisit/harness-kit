@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { role } from '@eskwisit/core';
+import { argv, effortArgs } from '../src/host.ts';
+import { lessonOf } from '../src/prompt.ts';
+
+const after = (cmd: string[], flag: string) => cmd[cmd.indexOf(flag) + 1];
+
+test('a claude worker is isolated: tools of its role, no settings, no project instructions, no session', () => {
+  const reader = argv('claude', role('explorer'), 'sys', 'msg', 'haiku', 'low');
+  assert.equal(after(reader, '--tools'), 'Read,Glob,Grep,Bash');
+  assert.equal(after(reader, '--setting-sources'), '');
+  assert.equal(after(reader, '--effort'), 'low');
+  for (const flag of ['--strict-mcp-config', '--no-session-persistence', '--disable-slash-commands']) assert.ok(reader.includes(flag), flag);
+  const writer = argv('claude', role('implementer'), 'sys', 'msg', 'sonnet', 'medium');
+  assert.equal(after(writer, '--tools'), 'Read,Glob,Grep,Bash,Edit,Write');
+  assert.match(after(writer, '--allowedTools') ?? '', /Bash\(hk gate:\*\)/);
+});
+
+test('a pi worker gets no context files and the thinking level', () => {
+  const cmd = argv('pi', role('reviewer'), 'sys', 'msg', 'anthropic/claude-opus-5-5', 'high');
+  assert.ok(cmd.includes('--no-context-files') && cmd.includes('--no-session'));
+  assert.equal(after(cmd, '--thinking'), 'high');
+});
+
+test('thinking off gives no claude flag and the pi level off', () => {
+  assert.deepEqual(effortArgs('claude', 'off'), []);
+  assert.deepEqual(effortArgs('pi', 'off'), ['--thinking', 'off']);
+  assert.deepEqual(effortArgs('claude'), []);
+});
+
+test('a lesson counts only after a failed gate and in the form cause -> fix', () => {
+  const report = 'GOTCHA: vi.mock on a local module does nothing -> use TestBed providers\nDONE';
+  assert.equal(lessonOf(report, 1), 'vi.mock on a local module does nothing -> use TestBed providers');
+  assert.equal(lessonOf(report, 0), undefined);
+  assert.equal(lessonOf('GOTCHA: no arrow here\nDONE', 2), undefined);
+});

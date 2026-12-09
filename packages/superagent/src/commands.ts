@@ -52,7 +52,8 @@ function ticket(args: string[], ctx: CommandContext): number {
   });
   if (sub === 'add') {
     if (!values.role || !values.goal) throw new Error('give --role and --goal');
-    const t = add(r, { role: values.role, goal: values.goal, paths: csv(values.paths), after: csv(values.after) }, getRole(values.role).write.length > 0);
+    const profile = load(r);
+    const t = add(r, { role: values.role, goal: values.goal, paths: csv(values.paths), after: csv(values.after) }, getRole(values.role, profile).write.length > 0, profile);
     out(`${t.id} ${t.role}${t.after.length ? ` after ${t.after.join(',')}` : ''}`);
     return 0;
   }

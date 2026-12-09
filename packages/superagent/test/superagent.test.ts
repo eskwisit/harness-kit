@@ -14,16 +14,16 @@ import { colocate, repo } from '@eskwisit/core/testing';
 
 test('overlapping writer tickets are serialized', () => {
   const r = repo();
-  const a = add(r.root, { role: 'angular-ui', goal: 'a', paths: ['libs/ui/**'] }, true);
-  const b = add(r.root, { role: 'state', goal: 'b', paths: ['libs/ui/store/**'] }, true);
-  const c = add(r.root, { role: 'state', goal: 'c', paths: ['libs/data/**'] }, true);
+  const a = add(r.root, { role: 'implementer', goal: 'a', paths: ['libs/ui/**'] }, true);
+  const b = add(r.root, { role: 'unit-tester', goal: 'b', paths: ['libs/ui/store/**'] }, true);
+  const c = add(r.root, { role: 'unit-tester', goal: 'c', paths: ['libs/data/**'] }, true);
   assert.deepEqual([a.after, b.after, c.after], [[], ['T1'], []]);
   assert.equal(overlaps(['a/**'], ['b/**']), false);
 });
 
 test('planner drafts map indexes to ids', () => {
   const r = repo();
-  const drafts = parseDrafts('text [{"role":"explorer","goal":"find","paths":[]},{"role":"angular-ui","goal":"do","paths":["x/**"],"after":[0]}]');
+  const drafts = parseDrafts('text [{"role":"explorer","goal":"find","paths":[]},{"role":"implementer","goal":"do","paths":["x/**"],"after":[0]}]');
   const made = addDrafts(r.root, drafts);
   assert.deepEqual(made.map((t) => t.after), [[], ['T1']]);
   assert.throws(() => parseDrafts('[{"role":"wizard","goal":"x","paths":[]}]'), /unknown role/);
@@ -39,7 +39,7 @@ test('citations must exist', () => {
 });
 
 test('worker system prompt is fixed and scoped', () => {
-  const s = system(role('angular-ui'), { id: 'T1', role: 'angular-ui', goal: 'g', paths: ['libs/ui/**'], after: [], status: 'todo', attempts: 0 });
+  const s = system(role('implementer'), { id: 'T1', role: 'implementer', goal: 'g', paths: ['libs/ui/**'], after: [], status: 'todo', attempts: 0 });
   assert.match(s, /Change only files that match: libs\/ui\/\*\*/);
   assert.match(s, /hk gate --ticket T1/);
   assert.match(s, /Do not write comments/);
