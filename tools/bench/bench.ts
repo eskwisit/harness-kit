@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -37,6 +38,10 @@ const mumble = join(root, 'packages/mumble');
 const hooks = join(root, 'packages/gate');
 if (arms.some((a) => a.includes('M')) && !existsSync(join(mumble, 'bundle/claude-hook.js'))) throw new Error('build mumble first: pnpm nx build @eskwisit/mumble');
 
+const auth = JSON.parse(execFileSync('claude', ['auth', 'status'], { encoding: 'utf8' })) as { email?: string; orgName?: string; subscriptionType?: string };
+const account = `${auth.email ?? 'unknown'} (${auth.orgName ?? 'no organization'}, ${auth.subscriptionType ?? 'no subscription'})`;
+console.log(`Account: ${account}`);
+
 const rows: Row[] = [];
 let spent = 0;
 outer: for (let repeat = 1; repeat <= Number(values.repeats); repeat++) {
@@ -65,5 +70,5 @@ outer: for (let repeat = 1; repeat <= Number(values.repeats); repeat++) {
 }
 
 const table = summarize(rows);
-writeFileSync(file.replace(/\.jsonl$/, '.txt'), `# Benchmark ${stamp} ${values.label}\n\nSpent: $${spent.toFixed(2)} of $${budget}.\n\n${table}\n`);
+writeFileSync(file.replace(/\.jsonl$/, '.txt'), `# Benchmark ${stamp} ${values.label}\n\nAccount: ${account}.\n\nSpent: $${spent.toFixed(2)} of $${budget}.\n\n${table}\n`);
 console.log(`\n${table}\n\nSpent: $${spent.toFixed(2)} of $${budget}. Results: ${file}`);

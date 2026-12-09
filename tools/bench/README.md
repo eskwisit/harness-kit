@@ -18,7 +18,7 @@ pnpm bench --model sonnet --repeats 3 --budget 20 --label baseline
 | `--max-run <usd>` | 2 | The cost limit of one run. |
 | `--keep` | off | Keep the repo of each run. |
 
-The runs use Claude Code without your user configuration, your plugins and your MCP servers.
+The runs use Claude Code without your user configuration, your plugins and your MCP servers. To use a different account, set `CLAUDE_CONFIG_DIR` to its folder. The results show the account.
 
 ## How it works
 
