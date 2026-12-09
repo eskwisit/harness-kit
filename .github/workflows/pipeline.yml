@@ -112,8 +112,8 @@ jobs:
           for id in ${{ needs.versions.outputs.list }}; do
             name=${id%@*}; version=${id##*@}; short=${name#*/}
             curl -fsSL --retry 20 --retry-delay 15 --retry-all-errors -o "eskwisit-${short}-${version}.tgz" "https://registry.npmjs.org/${name}/-/${short}-${version}.tgz"
-            if [ "$short" = mumble ]; then
-              tar xzf "eskwisit-mumble-${version}.tgz" package/bundle/pi-desktop
+            tar xzf "eskwisit-${short}-${version}.tgz" package/bundle/pi-desktop 2>/dev/null || true
+            if [ -f package/bundle/pi-desktop/manifest.json ]; then
               id=$(node -p "require('./package/bundle/pi-desktop/manifest.json').id")
               (cd package/bundle/pi-desktop && zip -q -0 -X -D -r "$RUNNER_TEMP/assets/${id}-${version}.piplug" extension main.js manifest.json)
               rm -rf package
