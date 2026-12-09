@@ -1,6 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { detectE2e } from './detect-e2e.ts';
+import { detectStack } from './detect-stack.ts';
+import { detectTools } from './detect-tools.ts';
+import { defaultBase } from './git.ts';
+import { nodeCommands } from './node-commands.ts';
 import { detectPacks } from './packs.ts';
 import { DEFAULT_PLUGINS } from './plugin.ts';
 import type { RoleOverride } from './roles.ts';
@@ -18,10 +22,11 @@ export type Limits = {
 export type Profile = {
   name: string;
   root: string;
-  workspace: 'nx' | 'angular-cli' | 'node';
+  workspace: 'nx' | 'angular-cli' | 'node' | 'python' | 'go' | 'rust' | 'maven' | 'gradle' | 'dotnet' | 'ruby' | 'php' | 'make';
   pm: 'pnpm' | 'npm' | 'yarn' | 'bun';
   prefix: string;
   packs: string[];
+  tools: string[];
   designSystem: string[];
   figma: string;
   base: string;
@@ -71,24 +76,34 @@ export const DEFAULT_PROTECTED = [
 const readJson = (file: string): Record<string, unknown> | null =>
   existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>) : null;
 
+/**
+ * Finds the profile of a repo from its files: the workspace, the package manager, the tools, the design system, the packs and the commands.
+ * @param root - The repo root.
+ * @returns The detected profile.
+ */
 export function detect(root: string): Profile {
-  const pkg = readJson(join(root, 'package.json')) ?? {};
+  const pkg = readJson(join(root, 'package.json'));
   const nx = existsSync(join(root, 'nx.json'));
-  const workspace = nx ? 'nx' : existsSync(join(root, 'angular.json')) ? 'angular-cli' : 'node';
+  const found = detectTools(root);
+  const stacks = detectStack(root);
+  const other = !pkg && !nx ? stacks[0] : undefined;
+  const workspace = nx ? 'nx' : existsSync(join(root, 'angular.json')) ? 'angular-cli' : ((other?.id ?? 'node') as Profile['workspace']);
   const pm = detectPm(root);
-  const run = pm === 'npm' ? 'npx' : pm;
-  const e2e = detectE2e(root, run, nx);
+  const e2e = detectE2e(root, pm === 'npm' ? 'npx' : pm, nx);
+  const scripts = (pkg?.['scripts'] ?? {}) as Record<string, string>;
+  const commands = other ? other.commands : nodeCommands({ root, workspace, pm, scripts, deps: found.deps });
   return {
-    name: String(pkg['name'] ?? 'repo'),
+    name: String(pkg?.['name'] ?? basename(root)),
     root,
     workspace,
     pm,
     prefix: detectPrefix(root),
     packs: existsSync(root) ? detectPacks(root) : [],
-    designSystem: [],
+    tools: [...found.tools, ...stacks.map((s) => s.name)],
+    designSystem: found.designSystem,
     figma: '',
-    base: 'origin/main',
-    commands: { ...(workspace === 'nx' ? nxCommands(run) : workspace === 'angular-cli' ? cliCommands(run) : scriptCommands(pkg, pm)), ...(e2e.command ? { e2e: e2e.command } : {}) },
+    base: existsSync(root) ? defaultBase(root) : 'origin/main',
+    commands: { ...commands, ...(e2e.command ? { e2e: e2e.command } : {}) },
     commit: { types: COMMIT_TYPES, scopes: detectScopes(root), sign: true },
     limits: DEFAULT_LIMITS,
     ste: { globs: ['**/*.md'], terms: [] },
@@ -109,25 +124,6 @@ const LOCKS: [string, Profile['pm']][] = [['pnpm-lock.yaml', 'pnpm'], ['yarn.loc
 
 function detectPm(root: string): Profile['pm'] {
   return LOCKS.find(([file]) => existsSync(join(root, file)))?.[1] ?? 'npm';
-}
-
-function scriptCommands(pkg: Record<string, unknown>, pm: Profile['pm']): Record<string, string> {
-  const scripts = (pkg['scripts'] ?? {}) as Record<string, string>;
-  const names: [string, string[]][] = [['lint', ['lint', 'typecheck']], ['test', ['test']], ['build', ['build']]];
-  return Object.fromEntries(names.flatMap(([key, options]) => options.filter((o) => scripts[o]).slice(0, 1).map((o) => [key, `${pm} run ${o}`])));
-}
-
-function nxCommands(run: string): Record<string, string> {
-  const affected = (t: string) => `${run} nx affected -t ${t} --base={base}`;
-  return { lint: affected('lint'), test: affected('test'), build: affected('build') };
-}
-
-function cliCommands(run: string): Record<string, string> {
-  return {
-    lint: `${run} ng lint`,
-    test: `${run} ng test --watch=false --browsers=ChromeHeadless`,
-    build: `${run} ng build`,
-  };
 }
 
 function detectPrefix(root: string): string {

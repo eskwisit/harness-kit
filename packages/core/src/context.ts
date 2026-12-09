@@ -10,6 +10,7 @@ export function context(profile: Profile, paths: string[], roleId?: string): str
   const r = roleId ? getRole(roleId, profile) : null;
   const head = [
     `repo ${profile.name}: ${profile.workspace}, ${profile.pm}${profile.prefix ? `, selector prefix ${profile.prefix}` : ''}`,
+    profile.tools?.length ? `tools: ${profile.tools.join(', ')}` : '',
     profile.designSystem.length ? `design system: ${profile.designSystem.join(', ')}${profile.figma ? `, figma ${profile.figma}` : ''}` : '',
     r ? `role ${r.id}: ${r.does}. Gate: hk gate ${r.id} (checks${r.commands.filter((k) => profile.commands[k]).map((k) => `, ${k}`).join('')})` : '',
   ].filter(Boolean);

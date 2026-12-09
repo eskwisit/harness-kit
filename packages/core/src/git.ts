@@ -82,3 +82,17 @@ function addedLines(cwd: string, base: string, tree: string): Added {
   }
   return out;
 }
+
+/**
+ * Gives the default branch of the origin remote as the base ref, for example origin/master.
+ * @param cwd - The repo root.
+ * @returns The ref of origin/HEAD, or origin/main when git does not know it.
+ */
+export function defaultBase(cwd: string): string {
+  try {
+    const ref = execFileSync('git', ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return ref || 'origin/main';
+  } catch {
+    return 'origin/main';
+  }
+}

@@ -22,7 +22,10 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 
 ## The profile
 
-- `hk` finds the values of the repo: Nx, Angular CLI or the scripts of `package.json`, the package manager, the commit scopes.
+- `hk` finds the values of the repo when it starts. You do not run a setup command. It finds Nx, Angular CLI, the package manager, the commit scopes and the default branch.
+- `hk` reads the dependencies of each `package.json` file. It finds the tools, for example NgRx, Vitest or Playwright, and the design system, for example Angular Material. `hk context` shows them.
+- The commands come from Nx, Angular CLI, the scripts of `package.json` or the known tools.
+- A repo without `package.json` gets a stack from its marker files: Python, Go, Rust, Maven, Gradle, .NET, Ruby, PHP, or the targets of a `Makefile`.
 - The harnesses are generic. A rule set in `packs` connects when the repo uses its stack: `angular` and `nx`. A rule set adds rules and roles. To select the rule sets, set `packs` in `harness.json`, for example `conventions` or `a11y`.
 - The core roles are `explorer`, `reviewer`, `implementer`, `unit-tester`, `e2e-tester`, `migrator`, `docs` and `merger`. `hk roles` shows the roles of the repo.
 - `harness.json` is optional. It changes only the values that you write in it.

@@ -15,7 +15,7 @@
   "properties": {
     "$schema": { "type": "string", "description": "The path or URL of this schema." },
     "name": { "type": "string", "description": "The repo name. Default: the name in package.json." },
-    "workspace": { "enum": ["nx", "angular-cli", "node"], "description": "The workspace tool. node: the commands come from the scripts of package.json." },
+    "workspace": { "enum": ["nx", "angular-cli", "node", "python", "go", "rust", "maven", "gradle", "dotnet", "ruby", "php", "make"], "description": "The workspace tool or the stack. node: the commands come from the scripts of package.json or from the known tools. The other stacks come from their marker files." },
     "pm": { "enum": ["pnpm", "npm", "yarn", "bun"], "description": "The package manager." },
     "prefix": { "type": "string", "description": "The selector prefix of the components." },
     "packs": {
@@ -24,6 +24,7 @@
       "items": { "anyOf": [{ "enum": ["angular", "nx", "a11y", "conventions"] }, { "type": "string" }] },
       "description": "The rule packs for the agents. By default, the packs that detect their stack in the repo: angular, nx."
     },
+    "tools": { "$ref": "#/$defs/strings", "description": "The tools of the repo, found from the dependencies and the marker files. The agent context shows them." },
     "designSystem": { "$ref": "#/$defs/strings", "description": "The packages of the design system." },
     "figma": { "type": "string", "description": "The Figma file of the design system." },
     "base": { "type": "string", "description": "The git ref that the gate compares with. {base} in the commands." },
