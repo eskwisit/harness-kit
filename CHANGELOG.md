@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.6.1 (2026-12-09)
+
+| Package | Version |
+| --- | --- |
+| [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.6.1) | 0.6.1 |
+| [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.6.1) | 0.6.1 |
+| [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.6.1) | 0.6.1 |
+| [@eskwisit/mumble](https://www.npmjs.com/package/@eskwisit/mumble/v/0.6.1) | 0.6.1 |
+| [@eskwisit/notes](https://www.npmjs.com/package/@eskwisit/notes/v/0.6.1) | 0.6.1 |
+| [@eskwisit/ste](https://www.npmjs.com/package/@eskwisit/ste/v/0.6.1) | 0.6.1 |
+| [@eskwisit/superagent](https://www.npmjs.com/package/@eskwisit/superagent/v/0.6.1) | 0.6.1 |
+
+### 🚀 Features
+
+- **mumble:** show only the changed lines and one line for each task ([94a36fc](https://github.com/eskwisit/harness-kit/commit/94a36fc))
+
 ## v0.6.0 (2026-12-09)
 
 | Package | Version |
