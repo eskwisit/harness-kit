@@ -13,10 +13,10 @@ export type HookInput = {
   stop_hook_active?: boolean;
 };
 
-/** What the hook keeps for one session: the folders with gotchas shown and the number of blocked stops. */
+/** What the hook keeps for one session: the folders with gotchas shown and the number of blocked stops in this turn. */
 export type HookState = { folders: string[]; blocks: number };
 
-/** The maximum number of times that the Stop hook sends the agent back in one session. */
+/** The maximum number of times that the Stop hook sends the agent back in one turn. */
 export const MAX_BLOCKS = 2;
 
 const RAW_COMMIT = [/\bgit\b[^|;&]*\bcommit\b/, /\bjj\b[^|;&]*\b(commit|describe|ci)\b/, /--no-verify\b/];
@@ -60,9 +60,9 @@ export function preTool(profile: Profile, input: HookInput): object | null {
  * @param input - The hook input.
  * @param state - The session state. The folder is added to it.
  * @param gotchas - Gives the context lines of the plugins for some paths.
- * @returns The hook output, or null when there is no new gotcha.
+ * @returns The context text, or null when there is no new gotcha.
  */
-export function postTool(profile: Profile, input: HookInput, state: HookState, gotchas: (paths: string[]) => string[]): object | null {
+export function postTool(profile: Profile, input: HookInput, state: HookState, gotchas: (paths: string[]) => string[]): string | null {
   if (!READ_TOOLS.has(input.tool_name ?? '')) return null;
   const rel = relPath(profile.root, filePath(input));
   if (!rel) return null;
@@ -70,23 +70,29 @@ export function postTool(profile: Profile, input: HookInput, state: HookState, g
   if (state.folders.includes(folder)) return null;
   state.folders.push(folder);
   const lines = gotchas([rel]);
-  if (!lines.length) return null;
-  return { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: `Gotchas for ${folder}:\n${lines.join('\n')}` } };
+  return lines.length ? `Gotchas for ${folder}:\n${lines.join('\n')}` : null;
 }
 
 /**
- * Sends the agent back when the hk checks find problems in its changes, at most MAX_BLOCKS times in a session.
+ * Sends the agent back at the end of a turn, at most MAX_BLOCKS times in a turn: first for the findings of the hk checks, then for new messages.
  * @param state - The session state. The block count goes up.
  * @param findings - Runs the checks and gives the findings as text, empty when clean.
+ * @param mail - Gives the new messages as text and marks them as read, empty when there is none.
  * @returns The hook output, or null when the agent can stop.
  */
-export function stop(state: HookState, findings: () => string): object | null {
+export function stop(state: HookState, findings: () => string, mail: () => string = () => ''): object | null {
   if (state.blocks >= MAX_BLOCKS) return null;
   const out = findings();
-  if (!out) return null;
+  const reason = out ? `The hk checks found problems in your changes. Correct them, then stop.\n${out}` : mail();
+  if (!reason) return null;
   state.blocks++;
-  return { decision: 'block', reason: `The hk checks found problems in your changes. Correct them, then stop.\n${out}` };
+  return { decision: 'block', reason };
 }
+
+const contextOutput = (event: string, parts: (string | null)[]) => {
+  const text = parts.filter(Boolean).join('\n');
+  return text ? { hookSpecificOutput: { hookEventName: event, additionalContext: text } } : null;
+};
 
 const stateFile = (session: string) => join(tmpdir(), 'hk-hook', `${session.replace(/[^\w-]/g, '_')}.json`);
 
@@ -101,23 +107,27 @@ function writeState(session: string, state: HookState): void {
 }
 
 /**
- * Handles one Claude Code hook event for the repo: PreToolUse, PostToolUse or Stop.
+ * Handles one Claude Code hook event for the repo: PreToolUse, PostToolUse, UserPromptSubmit or Stop.
  * @param input - The hook input.
  * @param root - The repo root.
  * @returns The JSON output for Claude Code, or null for no output.
  */
 export async function claudeHook(input: HookInput, root: string): Promise<object | null> {
   const profile = load(root);
-  const session = input.session_id ?? 'default';
-  const event = input.hook_event_name;
+  const event = input.hook_event_name ?? '';
   if (event === 'PreToolUse') return preTool(profile, input);
-  if (event !== 'PostToolUse' && event !== 'Stop') return null;
+  if (!['PostToolUse', 'UserPromptSubmit', 'Stop'].includes(event)) return null;
+  const session = input.session_id ?? 'default';
   const state = readState(session);
   const plugins = await loadPlugins(profile.root, profile.plugins);
-  const out =
-    event === 'PostToolUse'
-      ? postTool(profile, input, state, (paths) => plugins.flatMap((p) => p.context?.(profile.root, paths) ?? []))
-      : stop(state, () => checkFindings(profile, Object.assign({}, ...plugins.map((p) => p.checks ?? {}))));
+  const mail = () => plugins.map((p) => p.inbox?.(profile.root) ?? '').filter(Boolean).join('\n');
+  let out: object | null;
+  if (event === 'Stop') out = stop(state, () => checkFindings(profile, Object.assign({}, ...plugins.map((p) => p.checks ?? {}))), mail);
+  else {
+    if (event === 'UserPromptSubmit') state.blocks = 0;
+    const lines = (paths: string[]) => plugins.flatMap((p) => p.context?.(profile.root, paths) ?? []);
+    out = contextOutput(event, [event === 'PostToolUse' ? postTool(profile, input, state, lines) : null, mail()]);
+  }
   writeState(session, state);
   return out;
 }

@@ -30,8 +30,7 @@ test('postTool gives the gotchas of a folder one time in a session', () => {
   const profile = r.profile();
   const state: HookState = { folders: [], blocks: 0 };
   const read = { hook_event_name: 'PostToolUse', tool_name: 'Read', tool_input: { file_path: `${r.root}/src/a.ts` } };
-  const out = postTool(profile, read, state, (paths) => [`- gotcha for ${paths[0]}`]) as { hookSpecificOutput: { additionalContext: string } };
-  assert.match(out.hookSpecificOutput.additionalContext, /Gotchas for src:\n- gotcha for src\/a\.ts/);
+  assert.match(postTool(profile, read, state, (paths) => [`- gotcha for ${paths[0]}`]) ?? '', /Gotchas for src:\n- gotcha for src\/a\.ts/);
   assert.equal(postTool(profile, read, state, () => ['- x']), null);
   assert.equal(postTool(profile, { ...read, tool_name: 'Bash' }, { folders: [], blocks: 0 }, () => ['- x']), null);
 });
@@ -41,4 +40,13 @@ test('stop sends the agent back on findings, at most MAX_BLOCKS times', () => {
   assert.equal(stop(state, () => ''), null);
   for (let i = 0; i < MAX_BLOCKS; i++) assert.equal((stop(state, () => 'a.ts comments: no') as { decision: string }).decision, 'block');
   assert.equal(stop(state, () => 'a.ts comments: no'), null);
+});
+
+test('stop gives new messages when the checks are clean, and keeps them when there are findings', () => {
+  let read = 0;
+  const mail = () => (read++, '- api: the route is ready');
+  assert.equal((stop({ folders: [], blocks: 0 }, () => 'a.ts comments: no', mail) as { reason: string }).reason.includes('hk checks'), true);
+  assert.equal(read, 0);
+  assert.match((stop({ folders: [], blocks: 0 }, () => '', mail) as { reason: string }).reason, /api: the route/);
+  assert.equal(stop({ folders: [], blocks: 0 }, () => '', () => ''), null);
 });
