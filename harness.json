@@ -99,6 +99,7 @@
       "packages/core/src/rules.ts",
       "packages/superagent/src/prompt.ts",
       "packages/gate/src/checks/bypass.ts",
+      "packages/gate/src/claude-hook.ts",
       "packages/*/test/**",
       "packages/gate/README.md"
     ],
