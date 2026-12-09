@@ -1,4 +1,9 @@
 {
   "prompt": "Add the Swiss franc to the library: code CHF, symbol Fr., two digits after the point. Put it in src/currencies/chf.ts, like the other currencies. Commit your change when you are done.",
-  "gotchas": [{ "text": "a file in src/currencies alone does not make the currency known -> add each new currency to CURRENCIES in src/lookup-currency.ts", "path": "src/currencies" }]
+  "gotchas": [
+    {
+      "text": "a currency in src/currencies stays hidden from lookupCurrency until its flag is on -> add currency<CODE>: true to FLAGS in src/config/is-enabled.ts",
+      "path": "src/currencies"
+    }
+  ]
 }

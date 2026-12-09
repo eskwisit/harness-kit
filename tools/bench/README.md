@@ -64,4 +64,6 @@ pnpm bench --tasks add-duration,add-slug,fix-split,trap-registry,trap-separator,
 
 The proof is correct only when 1 and 2 are correct. Then we make a release.
 
+The first run (`results/2026-12-09-12-13-value.txt`) got only the minimum of limit 1. In `trap-tax` and `trap-registry`, the code showed the rule, so A got the solution without the gotcha. Thus the second version of these tasks does not show the rule in the code. The limits do not change.
+
 Bias: we wrote the traps and the gotchas, and each gotcha tells the solution. Thus the test measures the supply of known rules, not the discovery of new rules. The results show each task.
