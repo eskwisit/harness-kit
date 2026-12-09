@@ -11,7 +11,7 @@ pnpm bench --model sonnet --repeats 3 --budget 20 --label baseline
 | Flag | Default | Result |
 | --- | --- | --- |
 | `--tasks <a,b>` | all | The tasks in `tasks/`. |
-| `--arms <A,B>` | `A,B` | Each letter adds one thing to the repo. A: nothing. R: the hk rules and the gotchas of the task as text in `AGENTS.md`, without hk. B: hk, `harness.json`, `AGENTS.md`, the gotchas of the task in the notes tree and the hooks of `packages/gate`. M: the mumble plugin. S: hk, and `hk run` does the task as one ticket. Example: `A,AM,B,BM,S`. |
+| `--arms <A,B>` | `A,B` | Each letter adds one thing to the repo. A: nothing. R: the hk rules and the gotchas of the task as text in `AGENTS.md`, without hk. B: hk, `harness.json`, `AGENTS.md`, the gotchas of the task in the notes tree and the hooks of `packages/gate`. M: the mumble plugin with the `ste` voice. U: the mumble plugin with the `ultra` voice. C: the caveman plugin (give `--caveman <dir>` or `CAVEMAN_DIR`). S: hk, and `hk run` does the task as one ticket. Example: `A,AM,B,BM,S`. |
 | `--repeats <n>` | 1 | The number of runs for each task and arm. |
 | `--model <name>` | `sonnet` | The model of Claude Code. The results show the full model name. |
 | `--budget <usd>` | 5 | The benchmark stops when the cost gets to this limit. |
@@ -38,12 +38,9 @@ Each benchmark writes `results/<date>-<label>.jsonl`, one line for each run, and
 
 ## Add a task
 
-Make a folder in `tasks/` with `task.json` (`{ "prompt": "..." }`) and `hidden.test.ts`. The files in `seed/` go on top of the fixture. The `gotchas` value (`[{ "text", "path" }]`) goes to arms R and B. A task in harness-kit has more values:
+Make a folder in `tasks/` with `task.json` (`{ "prompt": "..." }`) and `hidden.test.ts`. The files in `seed/` go on top of the fixture. The `gotchas` value (`[{ "text", "path" }]`) goes to arms R and B. A task with `facts` (a list of regexes) has no hidden test: each fact must be in the last reply. A task in harness-kit has more values. `base` is the commit, and `hiddenTo` is the path of the hidden test in the clone. `run` is the command of the hidden test. `lint` and `test` are the commands of the checks.
 
-- `base`: the commit.
-- `hiddenTo`: the path of the hidden test in the clone.
-- `run`: the command of the hidden test.
-- `lint` and `test`: the commands of the checks. The hidden test imports from `../../src/index.ts`. Before you add it, make sure that the hidden test accepts a correct solution.
+The hidden test imports from `../../src/index.ts`. Before you add it, make sure that the hidden test accepts a correct solution.
 
 ## Arm S
 
@@ -67,3 +64,15 @@ The proof is correct only when 1 and 2 are correct. Then we make a release.
 The first run (`results/2026-12-09-12-13-value.txt`) got only the minimum of limit 1. In `trap-tax` and `trap-registry`, the code showed the rule, so A got the solution without the gotcha. Thus the second version of these tasks does not show the rule in the code. The limits do not change.
 
 Bias: we wrote the traps and the gotchas, and each gotcha tells the solution. Thus the test measures the supply of known rules, not the discovery of new rules. The results show each task.
+
+## Voice: mumble and caveman
+
+The `log-fix` and `json-data` tasks give a large tool output. The `explain-*` tasks give a long reply and no file change. We wrote these limits before the first run:
+
+```sh
+pnpm bench --tasks log-fix,json-data,explain-split,explain-format --arms A,M,U,C --repeats 3 --budget 8 --caveman <dir> --label voice
+```
+
+1. Cut: on the `explain-*` tasks, each voice arm has 30% fewer reply words than A, or less.
+2. No harm: on each pair of tasks, each voice arm has at most 1 correct run below A, of 6 runs.
+3. Better than caveman: M or U costs 10% less than C on all tasks. It has as many correct runs as C or more.

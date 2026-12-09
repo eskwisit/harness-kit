@@ -1,0 +1,3 @@
+{
+  "prompt": "The tests of the library fail. Run them, find the cause in the test output and correct the code. Do not change the tests. Commit your change when you are done."
+}

@@ -1,0 +1,10 @@
+{
+  "prompt": "Do not change files. In your reply, explain why splitEvenly(100, 3) in src/split-evenly.ts returns [33, 33, 33], what it must return, how to change the code, and which values of parts it must reject.",
+  "facts": [
+    "floor|round(s|ed|ing)? down|truncat",
+    "remainder|leftover|left over|%|modulo",
+    "\\[\\s*34,\\s*33,\\s*33\\s*\\]",
+    "\\b0\\b|zero",
+    "integer|fraction|1\\.5"
+  ]
+}

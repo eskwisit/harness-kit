@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -12,10 +12,11 @@ export type AgentRun = {
   turns: number;
   durationMs: number;
   error?: string;
+  reply?: string;
 };
 
 /** The options of one agent run. */
-export type AgentOptions = { model: string; maxUsd: number; timeoutMin: number; pluginDirs?: string[]; trace?: string };
+export type AgentOptions = { model: string; maxUsd: number; timeoutMin: number; pluginDirs?: string[]; trace?: string; voice?: string };
 
 const TOOLS = 'Read,Edit,Write,Glob,Grep,Bash';
 
@@ -44,6 +45,7 @@ export function parseRun(out: string, err: string): AgentRun {
       outputTokens: u.output_tokens ?? 0,
       turns: r.num_turns ?? 0,
       durationMs: r.duration_ms ?? 0,
+      ...(r.result && !r.is_error ? { reply: r.result } : {}),
       ...(r.is_error ? { error: (r.result ?? 'error').slice(0, 300) } : {}),
     };
   } catch {
@@ -63,6 +65,10 @@ export function runAgent(dir: string, prompt: string, opts: AgentOptions): Promi
   const plugins = (opts.pluginDirs ?? []).flatMap((p) => ['--plugin-dir', p]);
   const args = ['-p', prompt, '--model', opts.model, '--output-format', 'stream-json', '--verbose', '--include-hook-events', '--setting-sources', 'project,local', '--strict-mcp-config', '--no-session-persistence', '--permission-mode', 'dontAsk', '--allowedTools', TOOLS, '--max-budget-usd', String(opts.maxUsd), ...plugins];
   const config = mkdtempSync(join(tmpdir(), 'hk-bench-config-'));
+  if (opts.voice) {
+    mkdirSync(join(config, 'mumble'));
+    writeFileSync(join(config, 'mumble/config.json'), JSON.stringify({ voice: opts.voice }));
+  }
   return new Promise((resolve) => {
     const child = spawn('claude', args, { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, XDG_CONFIG_HOME: config } });
     let out = '';

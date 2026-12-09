@@ -23,6 +23,7 @@ const { values } = parseArgs({
     timeout: { type: 'string', default: '20' },
     label: { type: 'string', default: 'run' },
     keep: { type: 'boolean', default: false },
+    caveman: { type: 'string', default: process.env['CAVEMAN_DIR'] ?? '' },
   },
 });
 
@@ -36,7 +37,9 @@ const traces = join(outDir, 'traces', `${stamp}-${values.label}`);
 mkdirSync(traces, { recursive: true });
 const mumble = join(root, 'packages/mumble');
 const hooks = join(root, 'packages/gate');
-if (arms.some((a) => a.includes('M')) && !existsSync(join(mumble, 'bundle/claude-hook.js'))) throw new Error('build mumble first: pnpm nx build @eskwisit/mumble');
+if (arms.some((a) => /[MU]/.test(a)) && !existsSync(join(mumble, 'bundle/claude-hook.js'))) throw new Error('build mumble first: pnpm nx build @eskwisit/mumble');
+
+if (arms.some((a) => a.includes('C')) && !existsSync(join(values.caveman, '.claude-plugin/plugin.json'))) throw new Error('give the caveman clone: --caveman <dir> or CAVEMAN_DIR');
 
 const auth = JSON.parse(execFileSync('claude', ['auth', 'status'], { encoding: 'utf8' })) as { authMethod?: string; subscriptionType?: string };
 const account = `${auth.authMethod ?? 'unknown'}, ${auth.subscriptionType ?? 'plan unknown'}`;
@@ -51,11 +54,13 @@ outer: for (let repeat = 1; repeat <= Number(values.repeats); repeat++) {
       const t = loadTask(tasksDir, task);
       const dir = t.base ? cloneRepo(root, t.base, arm) : prepareRepo(root, arm, t);
       const trace = join(traces, `${task}-${arm}-${repeat}.jsonl`);
-      const pluginDirs = [...(arm.includes('M') ? [mumble] : []), ...(arm.includes('B') && !t.base ? [hooks] : [])];
-      const agentOpts = { model: values.model, maxUsd: Math.min(Number(values['max-run']), budget - spent), timeoutMin: Number(values.timeout), pluginDirs, trace };
+      const pluginDirs = [...(/[MU]/.test(arm) ? [mumble] : []), ...(arm.includes('C') ? [values.caveman] : []), ...(arm.includes('B') && !t.base ? [hooks] : [])];
+      const voice = arm.includes('U') ? 'ultra' : undefined;
+      const agentOpts = { model: values.model, maxUsd: Math.min(Number(values['max-run']), budget - spent), timeoutMin: Number(values.timeout), pluginDirs, trace, voice };
       const run = arm.includes('S') ? await runSuper(dir, t.prompt, agentOpts) : await runAgent(dir, t.prompt, agentOpts);
-      const score = scoreRun(dir, t);
-      const row = { at: new Date().toISOString(), task, arm, repeat, ...run, ...score };
+      const score = scoreRun(dir, t, run.reply);
+      const replyWords = run.reply?.split(/\s+/).filter(Boolean).length ?? 0;
+      const row = { at: new Date().toISOString(), task, arm, repeat, ...run, replyWords, ...score };
       rows.push(row);
       spent += run.costUsd;
       appendFileSync(file, `${JSON.stringify(row)}\n`);

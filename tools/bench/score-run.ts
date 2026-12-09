@@ -47,14 +47,34 @@ function commitsOf(dir: string, profile: Profile): { commits: number; commitErro
   return { commits: log.length, commitErrors: commitDetails.length, commitDetails };
 }
 
+function hiddenOf(dir: string, task: Task): { hiddenPass: number; hiddenFail: number } {
+  mkdirSync(dirname(join(dir, task.hiddenTo)), { recursive: true });
+  copyFileSync(join(task.dir, 'hidden.test.ts'), join(dir, task.hiddenTo));
+  const hidden = sh(dir, task.run);
+  const out = `${hidden.stdout}${hidden.stderr}`;
+  return { hiddenPass: count(out, 'pass'), hiddenFail: count(out, 'fail') || (hidden.status === 0 ? 0 : 1) };
+}
+
+/**
+ * Scores a reply against the facts of a task.
+ * @param facts - The regexes. Each one must match the reply, without regard to case.
+ * @param reply - The final reply of the agent.
+ * @returns The number of facts that the reply has and the number that it does not have.
+ */
+export function factsOf(facts: string[], reply: string): { hiddenPass: number; hiddenFail: number } {
+  const hits = facts.filter((f) => new RegExp(f, 'i').test(reply)).length;
+  return { hiddenPass: hits, hiddenFail: facts.length - hits };
+}
+
 /**
  * Scores the work of the agent: the rule findings, the commits, the size of the change, the checks and the hidden tests.
  * A fixture task uses the fixed profile of the fixture. A task in a clone uses the harness.json of the clone.
  * @param dir - The repo folder after the run.
  * @param task - The task. Its `hidden.test.ts` goes into the repo only after the run.
+ * @param reply - The final reply of the agent, for a task with facts.
  * @returns The score.
  */
-export function scoreRun(dir: string, task: Task): Score {
+export function scoreRun(dir: string, task: Task, reply = ''): Score {
   const profile = task.base ? { ...load(dir), base: BASE } : profileOf(dir);
   const { byCheck: findingsByCheck, details } = findingsOf(profile);
   const uncommitted = sh(dir, 'git status --porcelain').stdout.split('\n').filter(Boolean).length;
@@ -62,13 +82,8 @@ export function scoreRun(dir: string, task: Task): Score {
   const changedLines = [...stat.matchAll(/(\d+) (insertion|deletion)/g)].reduce((n, m) => n + Number(m[1]), 0);
   const testsOk = sh(dir, task.test ?? BENCH_PROFILE.commands.test).status === 0;
   const lintOk = sh(dir, task.lint ?? BENCH_PROFILE.commands.lint).status === 0;
-  mkdirSync(dirname(join(dir, task.hiddenTo)), { recursive: true });
-  copyFileSync(join(task.dir, 'hidden.test.ts'), join(dir, task.hiddenTo));
-  const hidden = sh(dir, task.run);
-  const out = `${hidden.stdout}${hidden.stderr}`;
   return {
-    hiddenPass: count(out, 'pass'),
-    hiddenFail: count(out, 'fail') || (hidden.status === 0 ? 0 : 1),
+    ...(task.facts ? factsOf(task.facts, reply) : hiddenOf(dir, task)),
     testsOk,
     lintOk,
     findings: Object.values(findingsByCheck).reduce((a, b) => a + b, 0),

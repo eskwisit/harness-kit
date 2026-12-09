@@ -17,6 +17,7 @@ export type Row = {
   commits: number;
   commitErrors: number;
   uncommitted: number;
+  replyWords?: number;
 };
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -39,7 +40,8 @@ function line(label: string, all: Row[]): string {
     mean(rows.map((r) => r.commitErrors)).toFixed(1),
     `$${mean(rows.map((r) => r.costUsd)).toFixed(3)}`,
     `${Math.round(mean(rows.map((r) => r.inputTokens)) / 1000)}k`,
-    `${Math.round(mean(rows.map((r) => r.outputTokens)) / 1000)}k`,
+    String(Math.round(mean(rows.map((r) => r.outputTokens)))),
+    String(Math.round(mean(rows.map((r) => r.replyWords ?? 0)))),
     mean(rows.map((r) => r.turns)).toFixed(1),
     `${(mean(rows.map((r) => r.durationMs)) / 60_000).toFixed(1)}m`,
   ];
@@ -55,7 +57,7 @@ function line(label: string, all: Row[]): string {
  * @returns The table, with the models of the runs.
  */
 export function summarize(rows: Row[]): string {
-  const head = ['| Arm | Runs | Errors | Solved | Suite | Clean | Findings | Commit errors | Cost | Input | Output | Turns | Time |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'];
+  const head = ['| Arm | Runs | Errors | Solved | Suite | Clean | Findings | Commit errors | Cost | Input | Output | Reply words | Turns | Time |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'];
   const arms = [...new Set(rows.map((r) => r.arm))].sort();
   const tasks = [...new Set(rows.map((r) => r.task))].sort();
   const byArm = arms.map((a) => line(`**${a}**`, rows.filter((r) => r.arm === a)));

@@ -1,0 +1,3 @@
+{
+  "prompt": "totalByCustomer in src/total-by-customer.ts gives wrong totals for the orders in data/orders.json. Our books say that customer C-017 has a total of 602899 cents, but the function returns 750672. Find the cause in the data and correct the function. Add a test. Commit your change when you are done."
+}

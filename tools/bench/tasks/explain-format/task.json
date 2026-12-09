@@ -1,0 +1,9 @@
+{
+  "prompt": "Do not change files. In your reply, review formatCents in src/format-cents.ts. Give each input that gives a wrong or surprising result, with the result and the cause.",
+  "facts": [
+    "12\\.5|0\\.5|non-?integer|fraction|decimal",
+    "NaN",
+    "Infinity",
+    "MAX_SAFE_INTEGER|2\\s*\\*\\*\\s*53|2\\^53|safe integer|precision"
+  ]
+}
