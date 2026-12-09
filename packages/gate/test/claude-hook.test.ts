@@ -35,7 +35,17 @@ test('postTool gives the gotchas of a folder one time in a session', () => {
   const read = { hook_event_name: 'PostToolUse', tool_name: 'Read', tool_input: { file_path: `${r.root}/src/a.ts` } };
   assert.match(postTool(profile, read, state, (paths) => [`- gotcha for ${paths[0]}`]) ?? '', /Gotchas for src:\n- gotcha for src\/a\.ts/);
   assert.equal(postTool(profile, read, state, () => ['- x']), null);
-  assert.equal(postTool(profile, { ...read, tool_name: 'Bash' }, { folders: [], blocks: 0 }, () => ['- x']), null);
+  assert.equal(postTool(profile, { ...read, tool_name: 'Grep' }, { folders: [], blocks: 0 }, () => ['- x']), null);
+});
+
+test('postTool gives the gotchas of the repo files that a Bash command names', () => {
+  const r = repo({ 'src/a.ts': '', 'lib/b.ts': '' });
+  const bash = (command: string) => ({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command } });
+  const state: HookState = { folders: [], blocks: 0 };
+  const out = postTool(r.profile(), bash('cat src/a.ts; sed -n 1p lib/b.ts > /dev/null'), state, (paths) => paths.map((p) => `- for ${p}`));
+  assert.equal(out, 'Gotchas for src, lib:\n- for src/a.ts\n- for lib/b.ts');
+  assert.equal(postTool(r.profile(), bash('cat src/a.ts'), state, () => ['- x']), null);
+  assert.equal(postTool(r.profile(), bash('echo hello -n'), { folders: [], blocks: 0 }, () => ['- x']), null);
 });
 
 test('postTool finds the folder when the agent uses a path through a link to the repo', () => {

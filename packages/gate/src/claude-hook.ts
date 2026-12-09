@@ -60,23 +60,28 @@ export function preTool(profile: Profile, input: HookInput): object | null {
   return pre('ask', `${rel} is a protected file. Only the user can authorize this change.`);
 }
 
+function toolPaths(root: string, input: HookInput): string[] {
+  if (input.tool_name !== 'Bash') return READ_TOOLS.has(input.tool_name ?? '') ? [filePath(input)] : [];
+  const words = String(input.tool_input?.['command'] ?? '').split(/[\s;|&<>()'"`=]+/);
+  return words.filter((w) => /[\w.-]/.test(w) && !w.startsWith('-') && existsSync(isAbsolute(w) ? w : join(root, w)));
+}
+
 /**
- * Gives the gotchas of the folder of a file that the agent reads or changes, one time for each folder in a session.
+ * Gives the gotchas of the folders of the files that the agent reads or changes, one time for each folder in a session.
+ * For a Bash call, the files are the words of the command that are files of the repo.
  * @param profile - The repo profile.
  * @param input - The hook input.
- * @param state - The session state. The folder is added to it.
+ * @param state - The session state. The new folders are added to it.
  * @param gotchas - Gives the context lines of the plugins for some paths.
  * @returns The context text, or null when there is no new gotcha.
  */
 export function postTool(profile: Profile, input: HookInput, state: HookState, gotchas: (paths: string[]) => string[]): string | null {
-  if (!READ_TOOLS.has(input.tool_name ?? '')) return null;
-  const rel = relPath(profile.root, filePath(input));
-  if (!rel) return null;
-  const folder = dirname(rel);
-  if (state.folders.includes(folder)) return null;
-  state.folders.push(folder);
-  const lines = gotchas([rel]);
-  return lines.length ? `Gotchas for ${folder}:\n${lines.join('\n')}` : null;
+  const rels = toolPaths(profile.root, input).flatMap((p) => relPath(profile.root, p) ?? []);
+  const fresh = rels.filter((r, i) => !state.folders.includes(dirname(r)) && rels.findIndex((o) => dirname(o) === dirname(r)) === i);
+  if (!fresh.length) return null;
+  state.folders.push(...fresh.map((r) => dirname(r)));
+  const lines = [...new Set(gotchas(fresh))];
+  return lines.length ? `Gotchas for ${fresh.map((r) => dirname(r)).join(', ')}:\n${lines.join('\n')}` : null;
 }
 
 /**
