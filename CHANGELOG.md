@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-09
+
+| Package | Version |
+| --- | --- |
+| [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.2.11) | 0.2.11 |
+| [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.5.0) | 0.5.0 |
+| [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.2.11) | 0.2.11 |
+| [@eskwisit/mumble](https://www.npmjs.com/package/@eskwisit/mumble/v/0.2.8) | 0.2.8 |
+| [@eskwisit/notes](https://www.npmjs.com/package/@eskwisit/notes/v/0.3.0) | 0.3.0 |
+| [@eskwisit/superagent](https://www.npmjs.com/package/@eskwisit/superagent/v/0.2.11) | 0.2.11 |
+
+### 🚀 Features
+
+- **superagent:** learn from the gate output and stop writes by Bash ([23aded1](https://github.com/eskwisit/harness-kit/commit/23aded1))
+- **superagent:** show the cost of each ticket ([ad37c70](https://github.com/eskwisit/harness-kit/commit/ad37c70))
+- **mumble:** speak like a caveman in ultra and make test logs short ([fbcb2b2](https://github.com/eskwisit/harness-kit/commit/fbcb2b2))
+- **superagent:** give each worker only its tools, context and gotchas ([e915fef](https://github.com/eskwisit/harness-kit/commit/e915fef))
+- ⚠️  **notes:** keep the gotchas in a tree of folders and file types ([e5e867b](https://github.com/eskwisit/harness-kit/commit/e5e867b))
+- ⚠️  **core:** connect the rule sets by detection and add a thinking limit ([c7bdc4f](https://github.com/eskwisit/harness-kit/commit/c7bdc4f))
+
+### 🩹 Fixes
+
+- **core:** give the rules for all roles when the role is not known ([9df7dde](https://github.com/eskwisit/harness-kit/commit/9df7dde))
+
+### ⚠️  Breaking Changes
+
+- **notes:** keep the gotchas in a tree of folders and file types ([e5e867b](https://github.com/eskwisit/harness-kit/commit/e5e867b))
+- **core:** connect the rule sets by detection and add a thinking limit ([c7bdc4f](https://github.com/eskwisit/harness-kit/commit/c7bdc4f))
+
 ## 2026-12-08
 
 | Package | Version |
