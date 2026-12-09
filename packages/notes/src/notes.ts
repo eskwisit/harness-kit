@@ -1,156 +1,174 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, matchesGlob } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, extname, join, posix } from 'node:path';
 
-/** The two kinds of note: a trap to avoid, or a choice that others must follow. */
-export type Kind = 'gotcha' | 'decision';
-
-/** One micro-note of the repo. */
-export type Note = { slug: string; kind: Kind; title: string; paths: string[]; status: 'active' | 'retired'; by?: string; created: string; body: string };
-
-/** The folder of the notes, relative to the repo root. */
+/** The root of the gotcha tree, relative to the repo root. */
 export const NOTES_DIR = '.agents/notes';
 
-const FOLDER: Record<Kind, string> = { gotcha: 'gotchas', decision: 'decisions' };
+/** The maximum number of gotchas in one file of the tree. */
+export const MAX_GOTCHAS = 12;
+
+/** One gotcha: a trap in the files of one folder and one type, and its fix. */
+export type Gotcha = { scope: string; type: string; text: string; date: string };
+
+const LINE = /^- (.+?) \((\d{4}-\d{2}-\d{2})\)$/;
 
 /**
- * Makes a file name slug from a title.
- * @param title - The title of the note.
- * @returns The lowercase words of the title, joined with hyphens.
+ * Gives the type of a file for the gotcha tree.
+ * @param path - A file path.
+ * @returns `spec` for a test file, else the file extension, else `any`.
  */
-export function slugify(title: string): string {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+export function typeOf(path: string): string {
+  const name = basename(path);
+  if (/\.(spec|test)\.[^.]+$/.test(name)) return 'spec';
+  return extname(name).slice(1).toLowerCase() || 'any';
 }
 
 /**
- * Makes the notes folders of a repo.
- * @param root - The repo root.
+ * Gives the file of the tree that holds the gotchas of one folder and one type.
+ * @param scope - The folder, relative to the repo root. An empty text is the repo root.
+ * @param type - The file type.
+ * @returns The path of the file, relative to the repo root.
  */
-export function init(root: string): void {
-  for (const f of Object.values(FOLDER)) mkdirSync(join(root, NOTES_DIR, f), { recursive: true });
-}
+export const fileOf = (scope: string, type: string) => posix.join(NOTES_DIR, scope, `${type}.md`);
 
 /**
- * Reads all notes of a repo.
- * @param root - The repo root.
- * @returns The notes, gotchas first, sorted by slug.
+ * Reads the gotchas of one file of the tree.
+ * @param text - The file text.
+ * @param scope - The folder of the file.
+ * @param type - The type of the file.
+ * @returns The gotchas, in file sequence.
  */
-export function list(root: string): Note[] {
-  return (Object.entries(FOLDER) as [Kind, string][]).flatMap(([kind, folder]) => {
-    const dir = join(root, NOTES_DIR, folder);
-    if (!existsSync(dir)) return [];
-    return readdirSync(dir)
-      .filter((f) => f.endsWith('.md'))
-      .sort()
-      .map((f) => parse(kind, f.slice(0, -3), readFileSync(join(dir, f), 'utf8')));
+export function parse(text: string, scope: string, type: string): Gotcha[] {
+  return text.split('\n').flatMap((l) => {
+    const m = LINE.exec(l.trim());
+    return m?.[1] && m[2] ? [{ scope, type, text: m[1], date: m[2] }] : [];
   });
 }
 
 /**
- * Reads one note file.
- * @param kind - The kind of the note.
- * @param slug - The file name of the note, without .md.
- * @param text - The text of the note file.
- * @returns The note.
+ * Writes the gotchas of one file of the tree.
+ * @param gotchas - The gotchas of one folder and one type.
+ * @param scope - The folder.
+ * @param type - The type.
+ * @returns The file text.
  */
-export function parse(kind: Kind, slug: string, text: string): Note {
-  const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text);
-  const head = Object.fromEntries((m?.[1] ?? '').split('\n').map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]));
-  return {
-    slug,
-    kind,
-    title: head['title'] ?? slug,
-    paths: head['paths'] ? (JSON.parse(head['paths']) as string[]) : ['**'],
-    status: head['status'] === 'retired' ? 'retired' : 'active',
-    ...(head['by'] ? { by: head['by'] } : {}),
-    created: head['created'] ?? '',
-    body: (m?.[2] ?? text).trim(),
-  };
+export function serialize(gotchas: Gotcha[], scope: string, type: string): string {
+  return `# ${type} gotchas in ${scope || 'the repo root'}\n\n${gotchas.map((g) => `- ${g.text} (${g.date})`).join('\n')}\n`;
+}
+
+function read(root: string, scope: string, type: string): Gotcha[] {
+  const file = join(root, fileOf(scope, type));
+  return existsSync(file) ? parse(readFileSync(file, 'utf8'), scope, type) : [];
+}
+
+function write(root: string, scope: string, type: string, gotchas: Gotcha[]): void {
+  const file = join(root, fileOf(scope, type));
+  if (!gotchas.length) {
+    rmSync(file, { force: true });
+    return;
+  }
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, serialize(gotchas, scope, type));
 }
 
 /**
- * Writes a note as text with a front matter.
- * @param note - The note.
- * @returns The text of the note file.
- */
-export function serialize(note: Note): string {
-  const head = [`title: ${note.title}`, `paths: ${JSON.stringify(note.paths)}`, `status: ${note.status}`, ...(note.by ? [`by: ${note.by}`] : []), `created: ${note.created}`];
-  return `---\n${head.join('\n')}\n---\n${note.body}\n`;
-}
-
-/**
- * Writes a note to its file.
+ * Reads the full gotcha tree of a repo.
  * @param root - The repo root.
- * @param note - The note.
+ * @returns All gotchas, sorted by folder and type.
  */
-export function save(root: string, note: Note): void {
-  const dir = join(root, NOTES_DIR, FOLDER[note.kind]);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, `${note.slug}.md`), serialize(note));
+export function list(root: string): Gotcha[] {
+  const base = join(root, NOTES_DIR);
+  if (!existsSync(base)) return [];
+  const files = readdirSync(base, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.md')).sort();
+  return files.flatMap((f) => read(root, dirname(f) === '.' ? '' : dirname(f).split('\\').join('/'), basename(f, '.md')));
+}
+
+function scopes(path: string): string[] {
+  const parts = dirname(path).split('/').filter((p) => p && p !== '.');
+  return ['', ...parts.map((_, i) => parts.slice(0, i + 1).join('/'))];
 }
 
 /**
- * Adds a new note.
+ * Selects the gotchas for some files: the gotchas of each folder above a file, for the type of the file and for all types.
  * @param root - The repo root.
- * @param input - The kind, title, path globs and body of the note.
- * @returns The new note, with a slug that no other note has.
+ * @param paths - The files of the task. With no files, the gotchas of the repo root apply.
+ * @returns The gotchas, from the repo root to the deepest folder, each one time.
  */
-export function add(root: string, input: { kind: Kind; title: string; paths: string[]; body: string }): Note {
-  const taken = new Set(list(root).map((n) => n.slug));
-  const base = slugify(input.title);
-  let slug = base;
-  for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`;
-  const note: Note = { slug, kind: input.kind, title: input.title, paths: input.paths.length ? input.paths : ['**'], status: 'active', created: new Date().toISOString().slice(0, 10), body: input.body.trim() };
-  save(root, note);
-  return note;
+export function select(root: string, paths: string[]): Gotcha[] {
+  const keys = new Set<string>();
+  for (const p of paths.length ? paths : ['x']) for (const s of scopes(p)) for (const t of new Set([typeOf(p), 'any'])) keys.add(`${s}\0${t}`);
+  const depth = (k: string) => (k.startsWith('\0') ? 0 : k.split('/').length);
+  return [...keys].sort((a, b) => depth(a) - depth(b)).flatMap((k) => read(root, ...(k.split('\0') as [string, string])));
 }
 
 /**
- * Marks a note as retired.
+ * Adds a gotcha to the tree. The same text in the same file is not added again.
+ * When the file has {@link MAX_GOTCHAS} gotchas, the oldest one goes out.
  * @param root - The repo root.
- * @param slug - The slug of the note to retire.
- * @param by - The slug of the note that replaces it.
- * @returns The retired note.
+ * @param input - The text `<cause> -> <fix>`, a file or folder of the repo, an optional type and `folder` when the path is a folder that does not exist.
+ * @returns The gotcha and the gotcha that went out, if any.
  */
-export function retire(root: string, slug: string, by?: string): Note {
-  const note = list(root).find((n) => n.slug === slug);
-  if (!note) throw new Error(`no note ${slug}`);
-  const next: Note = { ...note, status: 'retired', ...(by ? { by } : {}) };
-  save(root, next);
-  return next;
+export function add(root: string, input: { text: string; path: string; type?: string; folder?: boolean }): { gotcha: Gotcha; dropped?: Gotcha } {
+  const text = input.text.replace(/\s+/g, ' ').trim();
+  if (!/\S\s*->\s*\S/.test(text)) throw new Error('write the gotcha as "<cause> -> <fix>"');
+  const path = input.path.replace(/^\.\/?/, '').replace(/\/$/, '');
+  const folder = !path || input.folder === true || input.path.endsWith('/') || (existsSync(join(root, path)) && statSync(join(root, path)).isDirectory());
+  const scope = folder ? path : dirname(path) === '.' ? '' : dirname(path);
+  const type = input.type ?? (folder ? 'any' : typeOf(path));
+  const now = read(root, scope, type);
+  const gotcha: Gotcha = { scope, type, text, date: new Date().toISOString().slice(0, 10) };
+  if (now.some((g) => g.text === text)) return { gotcha };
+  const next = [...now, gotcha];
+  const dropped = next.length > MAX_GOTCHAS ? next.shift() : undefined;
+  write(root, scope, type, next);
+  return { gotcha, ...(dropped ? { dropped } : {}) };
 }
 
 /**
- * Selects the active notes for a set of files.
- * @param notes - All notes of the repo.
- * @param paths - The files of the task. With no files, all active notes apply.
- * @returns The active notes whose path globs match one of the files.
- */
-export function select(notes: Note[], paths: string[]): Note[] {
-  const hit = (n: Note) => paths.length === 0 || paths.some((p) => n.paths.some((g) => matchesGlob(p, g)));
-  return notes.filter((n) => n.status === 'active' && hit(n));
-}
-
-/**
- * Formats notes as context lines for an agent.
- * @param notes - The notes to show.
- * @returns One line for each note.
- */
-export function format(notes: Note[]): string[] {
-  return notes.map((n) => `- ${n.kind} ${n.slug}: ${n.title}. ${n.body.replace(/\s+/g, ' ')}`);
-}
-
-/**
- * Splits MEMORY.md into decision notes, one for each level 2 heading.
+ * Removes the gotchas whose text contains some words.
  * @param root - The repo root.
- * @returns The new notes. MEMORY.md stays: delete it after review.
+ * @param file - The file of the tree, relative to the repo root.
+ * @param words - A part of the gotcha text.
+ * @returns The number of removed gotchas.
  */
-export function migrate(root: string): Note[] {
-  const file = join(root, 'MEMORY.md');
-  if (!existsSync(file)) throw new Error('no MEMORY.md in the repo root');
-  const sections = readFileSync(file, 'utf8').split(/^## /m).slice(1);
-  init(root);
-  return sections.map((s) => {
-    const [title = 'note', ...rest] = s.split('\n');
-    return add(root, { kind: 'decision', title: title.trim(), paths: ['**'], body: rest.join('\n').trim() });
-  });
+export function remove(root: string, file: string, words: string): number {
+  const rel = file.startsWith(NOTES_DIR) ? posix.relative(NOTES_DIR, file) : file;
+  const scope = dirname(rel) === '.' ? '' : dirname(rel);
+  const type = basename(rel, '.md');
+  const now = read(root, scope, type);
+  const next = now.filter((g) => !g.text.includes(words));
+  write(root, scope, type, next);
+  return now.length - next.length;
+}
+
+/**
+ * Gives the deepest folder that holds all files.
+ * @param paths - Files of the repo.
+ * @returns The common folder, or an empty text for the repo root.
+ */
+export function commonScope(paths: string[]): string {
+  const lists = paths.map((p) => scopes(p));
+  const first = lists[0] ?? [''];
+  return [...first].reverse().find((s) => lists.every((l) => l.includes(s))) ?? '';
+}
+
+/**
+ * Stores the lesson of a worker: one gotcha for each type of the changed files, in their common folder.
+ * @param root - The repo root.
+ * @param lesson - The changed files and the text `<cause> -> <fix>`.
+ * @returns The new gotchas.
+ */
+export function learn(root: string, lesson: { paths: string[]; text: string }): Gotcha[] {
+  const byType = new Map<string, string[]>();
+  for (const p of lesson.paths.filter((x) => !x.startsWith(`${NOTES_DIR}/`))) byType.set(typeOf(p), [...(byType.get(typeOf(p)) ?? []), p]);
+  return [...byType].map(([type, files]) => add(root, { text: lesson.text, path: commonScope(files), type, folder: true }).gotcha);
+}
+
+/**
+ * Formats gotchas as context lines for an agent.
+ * @param gotchas - The gotchas to show.
+ * @returns One line for each gotcha.
+ */
+export function format(gotchas: Gotcha[]): string[] {
+  return gotchas.map((g) => `- gotcha (${g.scope || '.'}, ${g.type}): ${g.text}`);
 }

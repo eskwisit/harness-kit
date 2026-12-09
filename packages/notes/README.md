@@ -1,6 +1,6 @@
 # @eskwisit/notes
 
-Micro-notes for agents. A note keeps one trap or one decision in the repo, near the paths that it is about.
+A tree of gotchas for agents. A gotcha is one trap in the repo and its fix. The tree follows the folders of the repo, with one file for each type of file.
 
 ## Install
 
@@ -8,25 +8,35 @@ Micro-notes for agents. A note keeps one trap or one decision in the repo, near 
 pnpm add -D @eskwisit/core @eskwisit/notes
 ```
 
+## The tree
+
+- A gotcha for `libs/ui/button.ts` goes to `.agents/notes/libs/ui/ts.md`.
+- The type is `spec` for a test file, else the file extension. `any.md` holds the gotchas for all types.
+- Each line is `- <cause> -> <fix> (YYYY-MM-DD)`. A file holds 12 gotchas or fewer. When a file is full, the oldest gotcha goes out.
+- For a file, an agent gets the gotchas of each folder above the file. These are the gotchas of the file type and of `any`. Thus an agent reads only the gotchas of its files.
+
 ## Commands
 
 The commands are `hk notes <subcommand>`. `harness-notes <subcommand>` does the same thing without `hk`.
 
 | Command | Result |
 | --- | --- |
-| `hk notes init` | Makes `.agents/notes/gotchas` and `.agents/notes/decisions`. |
-| `hk notes add gotcha "<title>" --paths "<globs>" --body "<text>"` | Writes a note about a trap. |
-| `hk notes add decision "<title>" --paths "<globs>" --body "<text>"` | Writes a note about a decision. |
-| `hk notes context <paths>` | Shows the active notes for these paths. |
-| `hk notes ls` | Shows all the notes. |
-| `hk notes retire <slug> [--by <slug>]` | Marks a note as expired. |
-| `hk notes migrate` | Makes decision notes from the sections of `MEMORY.md`. |
+| `hk notes add "<cause> -> <fix>" --path <file or folder> [--type <type>]` | Adds a gotcha to the tree. |
+| `hk notes context <paths>` | Shows the gotchas for these files. |
+| `hk notes ls` | Shows all the gotchas. |
+| `hk notes rm <file> "<words>"` | Removes the gotchas of the file that contain the words. |
+| `hk notes migrate` | Moves the notes of the old format and the sections of `MEMORY.md` into the tree. |
+
+## The repo teaches the agents
+
+- `hk run` gives each worker the gotchas of its ticket paths.
+- When the gate stops a worker, and the worker corrects the problem, the worker writes `GOTCHA: <cause> -> <fix>`. Then `hk run` adds the gotcha to the tree, in the common folder of the changed files.
+- Thus the tree learns with the repo. Commit the new gotchas with the work.
 
 ## With the other harnesses
 
-- `hk context` adds the notes of the paths.
-- `hk run` gives the notes of the ticket paths to each worker.
-- `hk gate` runs the `notes` check. It checks the folder, the header and the length of each changed file in `.agents/notes`.
+- `hk context` adds the gotchas of the paths.
+- `hk gate` runs the `notes` check: the file name, the form of each line and the number of gotchas.
 
 ## License
 

@@ -1,11 +1,12 @@
 import { parseArgs } from 'node:util';
 import type { Command, CommandContext } from '@eskwisit/core';
-import { add, format, init, list, migrate, retire, select, type Kind } from './notes.ts';
+import { migrateMemory, migrateOld } from './migrate.ts';
+import { add, fileOf, format, list, remove, select } from './notes.ts';
 
-const csv = (v?: string) => (v ? v.split(',').map((s) => s.trim()).filter(Boolean) : []);
+const USAGE = 'hk notes <add|context|ls|rm|migrate>. add: hk notes add "<cause> -> <fix>" --path <file or folder> [--type <type>]';
 
 /**
- * Runs one notes subcommand: init, add, context, ls, retire or migrate.
+ * Runs one notes subcommand: add, context, ls, rm or migrate.
  * @param args - The subcommand and its arguments.
  * @param ctx - The CLI context.
  * @returns The exit code.
@@ -13,37 +14,34 @@ const csv = (v?: string) => (v ? v.split(',').map((s) => s.trim()).filter(Boolea
 export function notesCommand(args: string[], ctx: CommandContext): number {
   const [sub, ...rest] = args;
   const root = ctx.root();
-  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { paths: { type: 'string' }, body: { type: 'string' }, by: { type: 'string' } } });
-  if (sub === 'init') {
-    init(root);
-    ctx.out('made .agents/notes/gotchas and .agents/notes/decisions');
-    return 0;
-  }
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { path: { type: 'string' }, type: { type: 'string' } } });
   if (sub === 'add') {
-    const [kind, title] = positionals;
-    if ((kind !== 'gotcha' && kind !== 'decision') || !title || !values.body) return ctx.fail('harness-notes add <gotcha|decision> "<title>" --paths "<globs>" --body "<text>"');
-    ctx.out(add(root, { kind: kind as Kind, title, paths: csv(values.paths), body: values.body }).slug);
+    if (!positionals[0] || !values.path) return ctx.fail(USAGE);
+    const r = add(root, { text: positionals[0], path: values.path, ...(values.type ? { type: values.type } : {}) });
+    ctx.out(`added to ${fileOf(r.gotcha.scope, r.gotcha.type)}${r.dropped ? `. Removed the oldest: ${r.dropped.text}` : ''}`);
     return 0;
   }
   if (sub === 'context') {
-    format(select(list(root), positionals)).forEach((l) => ctx.out(l));
+    format(select(root, positionals)).forEach((l) => ctx.out(l));
     return 0;
   }
   if (sub === 'ls') {
-    list(root).forEach((n) => ctx.out(`${n.status} ${n.kind} ${n.slug} [${n.paths.join(', ')}]`));
+    list(root).forEach((g) => ctx.out(`${fileOf(g.scope, g.type)}: ${g.text} (${g.date})`));
     return 0;
   }
-  if (sub === 'retire') {
-    const n = retire(root, positionals[0] ?? '', values.by);
-    ctx.out(`retired ${n.slug}${n.by ? ` by ${n.by}` : ''}`);
+  if (sub === 'rm') {
+    const [file, words] = positionals;
+    if (!file || !words) return ctx.fail('hk notes rm <file> "<words of the gotcha>"');
+    ctx.out(`removed ${remove(root, file, words)}`);
     return 0;
   }
   if (sub === 'migrate') {
-    migrate(root).forEach((n) => ctx.out(`decision ${n.slug}`));
-    ctx.out('Check the notes, then delete MEMORY.md.');
+    const made = [...migrateOld(root), ...migrateMemory(root)];
+    made.forEach((g) => ctx.out(`${fileOf(g.scope, g.type)}: ${g.text}`));
+    ctx.out(`moved ${made.length} notes into the gotcha tree. Check them. Delete MEMORY.md if it exists.`);
     return 0;
   }
-  return ctx.fail('harness-notes <init|add|context|ls|retire|migrate>');
+  return ctx.fail(USAGE);
 }
 
 /** The hk subcommands of the notes harness. */

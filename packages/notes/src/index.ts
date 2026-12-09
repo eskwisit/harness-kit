@@ -1,5 +1,6 @@
-export { add, format, init, list, migrate, NOTES_DIR, parse, retire, save, select, serialize, slugify, type Kind, type Note } from './notes.ts';
-export { checkNotes, MAX_BODY_LINES, type NoteIssue } from './check.ts';
+export { add, commonScope, fileOf, format, learn, list, MAX_GOTCHAS, NOTES_DIR, parse, remove, select, serialize, typeOf, type Gotcha } from './notes.ts';
+export { migrateMemory, migrateOld } from './migrate.ts';
+export { checkNotes, type NoteIssue } from './check.ts';
 export { commands, notesCommand } from './commands.ts';
 export { plugin } from './plugin.ts';
 export { notesCheck } from './notes-check.ts';

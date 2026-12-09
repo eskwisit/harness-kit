@@ -1,33 +1,23 @@
-import { basename, dirname } from 'node:path';
-import { NOTES_DIR, parse, type Kind } from './notes.ts';
+import { basename } from 'node:path';
+import { MAX_GOTCHAS, NOTES_DIR } from './notes.ts';
 
-/** One problem in a note file. */
+/** One problem in a file of the gotcha tree. */
 export type NoteIssue = { file: string; message: string };
 
-const KINDS: Record<string, Kind> = { gotchas: 'gotcha', decisions: 'decision' };
-
-/** The maximum number of body lines in a note. */
-export const MAX_BODY_LINES = 6;
+const BULLET = /^- .*\S\s*->\s*\S.* \(\d{4}-\d{2}-\d{2}\)$/;
 
 /**
- * Checks the changed note files.
+ * Checks the changed files of the gotcha tree.
  * @param files - The changed files, relative to the repo root.
  * @param read - Reads a file of the repo.
- * @returns The problems: unknown folder, bad front matter, empty or long body.
+ * @returns The problems: a bad file name, a line that is not a gotcha, too many gotchas.
  */
 export function checkNotes(files: string[], read: (path: string) => string): NoteIssue[] {
   return files.filter((f) => f.startsWith(`${NOTES_DIR}/`) && f.endsWith('.md')).flatMap((file) => {
-    const kind = KINDS[basename(dirname(file))];
-    if (!kind) return [{ file, message: `put a note in ${NOTES_DIR}/gotchas or ${NOTES_DIR}/decisions` }];
-    const text = read(file);
-    if (!text.startsWith('---\n')) return [{ file, message: 'add the front matter: title, paths, status, created' }];
-    try {
-      const note = parse(kind, basename(file, '.md'), text);
-      const lines = note.body.split('\n').filter((l) => l.trim()).length;
-      if (!note.body) return [{ file, message: 'write the body: cause -> fix, or context -> choice -> why' }];
-      return lines > MAX_BODY_LINES ? [{ file, message: `body has ${lines} lines, max ${MAX_BODY_LINES}` }] : [];
-    } catch {
-      return [{ file, message: 'paths must be a JSON array of globs' }];
-    }
+    if (!/^[a-z0-9]+$/.test(basename(file, '.md'))) return [{ file, message: 'name the file <type>.md: spec, any or a file extension' }];
+    const lines = read(file).split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+    const bad = lines.filter((l) => !BULLET.test(l));
+    if (bad.length) return [{ file, message: `write each gotcha as "- <cause> -> <fix> (YYYY-MM-DD)": ${bad[0]}` }];
+    return lines.length > MAX_GOTCHAS ? [{ file, message: `${lines.length} gotchas, max ${MAX_GOTCHAS}: remove the old ones` }] : [];
   });
 }
