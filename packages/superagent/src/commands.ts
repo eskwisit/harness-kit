@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { load, type Command, type CommandContext } from '@eskwisit/core';
+import { busCommand } from './bus-command.ts';
 import { plan } from './plan.ts';
 import { run } from './run.ts';
 import { role as getRole } from '@eskwisit/core';
@@ -39,7 +40,7 @@ const runCommand: Command = async (args, ctx) => {
 };
 
 /** The hk subcommands of the superagent harness. */
-export const commands: Record<string, Command> = { ticket: (args, ctx) => ticket(args, ctx), plan: planCommand, run: runCommand };
+export const commands: Record<string, Command> = { ticket: (args, ctx) => ticket(args, ctx), plan: planCommand, run: runCommand, bus: busCommand };
 
 function ticket(args: string[], ctx: CommandContext): number {
   const [sub, ...rest] = args;

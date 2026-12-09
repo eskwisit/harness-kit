@@ -48,6 +48,20 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/superagent
 
 With `"vcs": "jj"`, each ticket goes into one jj change.
 
+## Messages between sessions
+
+Sessions in the worktrees of one repo share a message bus. The name of a session is `HK_SESSION`, else its branch.
+
+| Command | Result |
+| --- | --- |
+| `hk bus post <name> "<text>"` | Sends a message to one session. Use `all` to send it to all the other sessions. |
+| `hk bus read`, `hk bus who`, `hk bus me` | Shows the new messages, the session names or the name of this session. |
+
+- The `hk` plugin of `@eskwisit/gate` gives the new messages to Claude Code at each tool, request and stop.
+- Each time, the plugin gives at most 1200 characters, approximately 300 tokens. The remaining messages come the next time.
+- A session that waits for the user gets its messages only at the next request of the user.
+- Use the bus for contracts, blockers and gotchas between parallel sessions. For short tasks, isolated workers cost less.
+
 ## License
 
 MIT
