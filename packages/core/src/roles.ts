@@ -1,3 +1,4 @@
+import { packRoles } from './packs.ts';
 import type { Profile } from './profile.ts';
 
 export type Tier = 'small' | 'mid' | 'large';
@@ -12,38 +13,45 @@ export type Role = {
   lines: string[];
 };
 
-const VIEW = ['**/*.ts', '**/*.html', '**/*.scss'];
-const STATE = ['**/*-store.ts', '**/*-store.spec.ts', '**/with-*.ts', '**/with-*.spec.ts', '**/data-store/**'];
-const DATA = ['**/*-api.ts', '**/*-api.spec.ts', '**/*-model.ts', '**/data-access/**', '**/data-vendors/**'];
-
 export const ROLES: Role[] = [
   { id: 'explorer', does: 'find code and answer where and how', write: [], tier: 'small', commands: [], lines: ['Answer with file:line facts only.'] },
   { id: 'reviewer', does: 'review a diff for defects', write: [], tier: 'large', commands: [], lines: ['Report only defects that a check cannot find. Tie each to file:line.', 'Write NONE when there is no defect.'] },
-  { id: 'angular-ui', does: 'components, templates, pages, features', write: VIEW, tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Use only design system components from the profile.', 'Update the spec of each component you change.'] },
-  { id: 'a11y', does: 'WAI-ARIA, keyboard, focus, contrast fixes', write: VIEW, tier: 'mid', commands: ['lint', 'test'], lines: ['Follow WAI-ARIA Authoring Practices.', 'Do not change behavior or layout beyond the fix.'] },
-  { id: 'state', does: 'signal stores, store features, rxjs flows', write: STATE, tier: 'mid', commands: ['lint', 'test'], lines: ['Update or add the store spec.'] },
-  { id: 'data-access', does: 'API classes, DTOs, mappers', write: DATA, tier: 'mid', commands: ['lint', 'test'], lines: ['Assert the exact request in the spec.'] },
-  { id: 'charts', does: 'chart components and chart data', write: ['**/charts/**', '**/*chart*'], tier: 'mid', commands: ['lint', 'test'], lines: ['Give each chart a text alternative.'] },
-  { id: 'util', does: 'pure functions, types and constants', write: ['**/*.ts'], tier: 'small', commands: ['lint', 'test'], lines: ['Write pure functions with no Angular dependency.', 'Add or update the spec.'] },
-  { id: 'styles', does: 'SCSS, tokens, Tailwind classes', write: ['**/*.scss', '**/*.css', '**/*.html'], tier: 'small', commands: ['lint', 'stylelint'], lines: ['Use tokens. Do not write raw colors or fonts.'] },
-  { id: 'unit-tester', does: 'unit specs and test helpers', write: ['**/*.spec.ts', 'testing/**'], tier: 'mid', commands: ['test'], lines: ['Do not change production code. Report a bug you find as BLOCKED.'] },
+  { id: 'implementer', does: 'production code: features and fixes', write: ['**'], tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Change only what the goal needs. Add or update the test of each change.'] },
+  { id: 'unit-tester', does: 'unit tests and test helpers', write: ['**/*.spec.*', '**/*.test.*', '**/test/**', '**/tests/**', '**/__tests__/**', '**/testing/**'], tier: 'mid', commands: ['test'], lines: ['Do not change production code. Report a bug you find as BLOCKED.'] },
   { id: 'e2e-tester', does: 'end-to-end specs', write: ['e2e/**', '**/e2e/**', '**/*-e2e/**', '**/*.e2e.ts', '**/*.e2e-spec.ts'], tier: 'mid', commands: ['e2e'], lines: ['Select elements by role and accessible name.'] },
-  { id: 'migrator', does: 'framework and dependency upgrades', write: ['**'], tier: 'large', commands: ['lint', 'test', 'build'], allow: ['package.json', '**/package.json', 'pnpm-lock.yaml', 'package-lock.json', 'pnpm-workspace.yaml', 'tsconfig*.json', '**/tsconfig*.json', 'migrations.json'], lines: ['Use nx migrate or ng update first. Fix the rest by hand.'] },
+  { id: 'migrator', does: 'framework and dependency upgrades', write: ['**'], tier: 'large', commands: ['lint', 'test', 'build'], allow: ['package.json', '**/package.json', 'pnpm-lock.yaml', 'package-lock.json', 'pnpm-workspace.yaml', 'tsconfig*.json', '**/tsconfig*.json', 'migrations.json'], lines: ['Use the migration tool of the framework first. Fix the rest by hand.'] },
   { id: 'docs', does: 'README and docs prose in STE', write: ['**/*.md'], tier: 'small', commands: [], lines: ['Write ASD-STE100 Simplified Technical English.', 'Keep each document short.'] },
   { id: 'merger', does: 'resolve merge conflicts between tickets', write: ['**'], tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Keep the intent of both sides. Do not drop a change.'] },
 ];
 
-/** The values of a role that the profile can change. */
-export type RoleOverride = Partial<Pick<Role, 'write' | 'tier' | 'commands' | 'allow' | 'lines'>>;
+/** The values of a role that the profile can change. A role that is not known needs `does` and `write`. */
+export type RoleOverride = Partial<Pick<Role, 'does' | 'write' | 'tier' | 'commands' | 'allow' | 'lines'>>;
+
+type RoleSource = Partial<Pick<Profile, 'roles' | 'packs'>>;
 
 /**
- * Gives a role, with the values of the profile on top.
+ * Gives all roles of a repo: the core roles, the roles of its packs and the roles of the profile.
+ * @param profile - The repo profile. Without it, only the core roles.
+ * @returns The roles, with the values of the profile on top.
+ */
+export function roles(profile?: RoleSource): Role[] {
+  const base = [...ROLES, ...packRoles(profile?.packs ?? [])];
+  const known = base.map((r) => ({ ...r, ...profile?.roles?.[r.id] }));
+  const added = Object.entries(profile?.roles ?? {})
+    .filter(([id, o]) => !base.some((r) => r.id === id) && o.does && o.write)
+    .map(([id, o]) => ({ id, does: o.does ?? '', write: o.write ?? [], tier: o.tier ?? 'mid', commands: o.commands ?? ['lint', 'test'], lines: o.lines ?? [], ...(o.allow ? { allow: o.allow } : {}) }));
+  return [...known, ...added];
+}
+
+/**
+ * Gives one role of a repo.
  * @param id - The role id.
- * @param profile - The repo profile. Its `roles` value changes the paths, the tier, the commands or the lines of a role.
+ * @param profile - The repo profile: its packs and its `roles` value.
  * @returns The role.
  */
-export function role(id: string, profile?: Pick<Profile, 'roles'>): Role {
-  const r = ROLES.find((x) => x.id === id);
-  if (!r) throw new Error(`unknown role ${id}. Roles: ${ROLES.map((x) => x.id).join(', ')}`);
-  return { ...r, ...profile?.roles?.[id] };
+export function role(id: string, profile?: RoleSource): Role {
+  const all = roles(profile);
+  const r = all.find((x) => x.id === id);
+  if (!r) throw new Error(`unknown role ${id}. Roles: ${all.map((x) => x.id).join(', ')}`);
+  return r;
 }

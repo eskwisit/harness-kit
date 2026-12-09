@@ -1,3 +1,4 @@
+import type { Pack } from '../packs.ts';
 import type { Rule } from '../rules.ts';
 
 const VIEW = ['**/*.html', '**/*.ts', '**/*.scss'];
@@ -5,7 +6,7 @@ const ROLES = ['angular-ui', 'a11y', 'charts', 'styles', 'reviewer', 'e2e-tester
 
 const rule = (id: string, text: string): Rule => ({ id: `a11y.${id}`, text, globs: VIEW, roles: ROLES });
 
-export const a11y: Rule[] = [
+const rules: Rule[] = [
   rule('native', 'Use native elements first: button for an action, a for navigation. Do not put a click on div or span.'),
   rule('name', 'Give each interactive element an accessible name: visible text, aria-label or aria-labelledby.'),
   rule('keyboard', 'Make each interactive element operate with the keyboard: Tab, Enter, Space and Escape.'),
@@ -22,3 +23,10 @@ export const a11y: Rule[] = [
   rule('chart', 'Give each chart a text alternative: an aria-label summary or a data table.'),
   rule('motion', 'Respect prefers-reduced-motion for each animation.'),
 ];
+
+/** The accessibility pack. Add it to the packs of a repo with a user interface. */
+export const a11y: Pack = {
+  id: 'a11y',
+  rules,
+  roles: [{ id: 'a11y', does: 'WAI-ARIA, keyboard, focus, contrast fixes', write: VIEW, tier: 'mid', commands: ['lint', 'test'], lines: ['Follow WAI-ARIA Authoring Practices.', 'Do not change behavior or layout beyond the fix.'] }],
+};

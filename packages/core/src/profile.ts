@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { detectE2e } from './detect-e2e.ts';
+import { detectPacks } from './packs.ts';
 import { DEFAULT_PLUGINS } from './plugin.ts';
 import type { RoleOverride } from './roles.ts';
+import type { Thinking } from './thinking.ts';
 
 export type Limits = {
   ts: number;
@@ -16,8 +18,8 @@ export type Limits = {
 export type Profile = {
   name: string;
   root: string;
-  workspace: 'nx' | 'angular-cli';
-  pm: 'pnpm' | 'npm';
+  workspace: 'nx' | 'angular-cli' | 'node';
+  pm: 'pnpm' | 'npm' | 'yarn' | 'bun';
   prefix: string;
   packs: string[];
   designSystem: string[];
@@ -33,6 +35,7 @@ export type Profile = {
   protected: string[];
   catalogs: Record<string, string[]>;
   models: Record<string, string>;
+  thinking: Thinking;
   roles: Record<string, RoleOverride>;
   vcs: 'git' | 'jj';
   plugins: string[];
@@ -71,20 +74,21 @@ const readJson = (file: string): Record<string, unknown> | null =>
 export function detect(root: string): Profile {
   const pkg = readJson(join(root, 'package.json')) ?? {};
   const nx = existsSync(join(root, 'nx.json'));
-  const pm = existsSync(join(root, 'pnpm-lock.yaml')) ? 'pnpm' : 'npm';
-  const run = pm === 'pnpm' ? 'pnpm' : 'npx';
+  const workspace = nx ? 'nx' : existsSync(join(root, 'angular.json')) ? 'angular-cli' : 'node';
+  const pm = detectPm(root);
+  const run = pm === 'npm' ? 'npx' : pm;
   const e2e = detectE2e(root, run, nx);
   return {
     name: String(pkg['name'] ?? 'repo'),
     root,
-    workspace: nx ? 'nx' : 'angular-cli',
+    workspace,
     pm,
     prefix: detectPrefix(root),
-    packs: nx ? ['angular', 'nx'] : ['angular'],
+    packs: existsSync(root) ? detectPacks(root) : [],
     designSystem: [],
     figma: '',
     base: 'origin/main',
-    commands: { ...(nx ? nxCommands(run) : cliCommands(run)), ...(e2e.command ? { e2e: e2e.command } : {}) },
+    commands: { ...(workspace === 'nx' ? nxCommands(run) : workspace === 'angular-cli' ? cliCommands(run) : scriptCommands(pkg, pm)), ...(e2e.command ? { e2e: e2e.command } : {}) },
     commit: { types: COMMIT_TYPES, scopes: detectScopes(root), sign: true },
     limits: DEFAULT_LIMITS,
     ste: { globs: ['**/*.md'], terms: [] },
@@ -94,10 +98,23 @@ export function detect(root: string): Profile {
     protected: DEFAULT_PROTECTED,
     catalogs: {},
     models: {},
+    thinking: {},
     roles: { 'e2e-tester': { write: e2e.write } },
     vcs: 'git',
     plugins: DEFAULT_PLUGINS,
   };
+}
+
+const LOCKS: [string, Profile['pm']][] = [['pnpm-lock.yaml', 'pnpm'], ['yarn.lock', 'yarn'], ['bun.lock', 'bun'], ['bun.lockb', 'bun']];
+
+function detectPm(root: string): Profile['pm'] {
+  return LOCKS.find(([file]) => existsSync(join(root, file)))?.[1] ?? 'npm';
+}
+
+function scriptCommands(pkg: Record<string, unknown>, pm: Profile['pm']): Record<string, string> {
+  const scripts = (pkg['scripts'] ?? {}) as Record<string, string>;
+  const names: [string, string[]][] = [['lint', ['lint', 'typecheck']], ['test', ['test']], ['build', ['build']]];
+  return Object.fromEntries(names.flatMap(([key, options]) => options.filter((o) => scripts[o]).slice(0, 1).map((o) => [key, `${pm} run ${o}`])));
 }
 
 function nxCommands(run: string): Record<string, string> {
@@ -116,7 +133,7 @@ function cliCommands(run: string): Record<string, string> {
 function detectPrefix(root: string): string {
   const angular = readJson(join(root, 'angular.json'));
   const projects = Object.values((angular?.['projects'] ?? {}) as Record<string, { prefix?: string }>);
-  return projects.find((p) => p.prefix)?.prefix ?? 'app';
+  return projects.find((p) => p.prefix)?.prefix ?? '';
 }
 
 function detectScopes(root: string): string[] {

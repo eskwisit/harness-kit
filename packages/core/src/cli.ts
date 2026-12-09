@@ -7,7 +7,7 @@ import { commandContext, type Command, type CommandContext } from './command-con
 import { context } from './context.ts';
 import { loadPlugins, type Plugin } from './plugin.ts';
 import { detect, load, PROFILE_FILE, serialize } from './profile.ts';
-import { ROLES } from './roles.ts';
+import { roles } from './roles.ts';
 import { sync } from './sync.ts';
 
 const builtins: Record<string, Command> = {
@@ -19,7 +19,7 @@ const builtins: Record<string, Command> = {
     return 0;
   },
   roles: (_args, ctx) => {
-    for (const r of ROLES) ctx.out(`${r.id}: ${r.does}${r.write.length ? '' : ' (read only)'}`);
+    for (const r of roles(load(ctx.root()))) ctx.out(`${r.id}: ${r.does}${r.write.length ? '' : ' (read only)'}`);
     return 0;
   },
   context: async (args, ctx) => {

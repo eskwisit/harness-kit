@@ -4,11 +4,15 @@ import { pathToFileURL } from 'node:url';
 import type { Check } from './check.ts';
 import type { Command } from './command-context.ts';
 
-/** What one harness gives to hk: subcommands, gate checks and context lines. */
+/** A lesson from a worker: a trap in some files and its fix. */
+export type Lesson = { paths: string[]; text: string };
+
+/** What one harness gives to hk: subcommands, gate checks, context lines and a store for the lessons of the workers. */
 export type Plugin = {
   commands?: Record<string, Command>;
   checks?: Record<string, Check>;
   context?: (root: string, paths: string[]) => string[];
+  learn?: (root: string, lesson: Lesson) => void;
 };
 
 /** The harnesses that hk loads when harness.json has no plugins list. */

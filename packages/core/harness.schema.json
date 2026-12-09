@@ -9,19 +9,20 @@
     "strings": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
     "stringMap": { "type": "object", "additionalProperties": { "type": "string" } },
     "listMap": { "type": "object", "additionalProperties": { "$ref": "#/$defs/strings" } },
-    "limit": { "type": "integer", "minimum": 1 }
+    "limit": { "type": "integer", "minimum": 1 },
+    "effort": { "enum": ["off", "low", "medium", "high", "xhigh", "max"] }
   },
   "properties": {
     "$schema": { "type": "string", "description": "The path or URL of this schema." },
     "name": { "type": "string", "description": "The repo name. Default: the name in package.json." },
-    "workspace": { "enum": ["nx", "angular-cli"], "description": "The workspace tool." },
-    "pm": { "enum": ["pnpm", "npm"], "description": "The package manager." },
+    "workspace": { "enum": ["nx", "angular-cli", "node"], "description": "The workspace tool. node: the commands come from the scripts of package.json." },
+    "pm": { "enum": ["pnpm", "npm", "yarn", "bun"], "description": "The package manager." },
     "prefix": { "type": "string", "description": "The selector prefix of the components." },
     "packs": {
       "type": "array",
       "uniqueItems": true,
       "items": { "anyOf": [{ "enum": ["angular", "nx", "a11y", "conventions"] }, { "type": "string" }] },
-      "description": "The rule packs for the agents."
+      "description": "The rule packs for the agents. By default, the packs that detect their stack in the repo: angular, nx."
     },
     "designSystem": { "$ref": "#/$defs/strings", "description": "The packages of the design system." },
     "figma": { "type": "string", "description": "The Figma file of the design system." },
@@ -86,13 +87,23 @@
       "$ref": "#/$defs/stringMap",
       "description": "The model of a role id or a tier (small, mid, large). The value is a family name such as opus, or an exact provider/id. By default, the harness selects the newest model of the tier that the agent CLI has."
     },
+    "thinking": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The thinking level of the agents. By default, the tier gives the level: small low, mid medium, large high.",
+      "properties": {
+        "max": { "$ref": "#/$defs/effort", "description": "The highest level that an agent can use." },
+        "roles": { "type": "object", "additionalProperties": { "$ref": "#/$defs/effort" }, "description": "The level of a role id or a tier." }
+      }
+    },
     "roles": {
       "type": "object",
-      "description": "Changes to a role, by role id. hk init finds the paths of the e2e specs.",
+      "description": "Changes to a role, by role id, or a new role with does and write. hk init finds the paths of the e2e specs.",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "does": { "type": "string", "description": "The task of the role." },
           "write": { "$ref": "#/$defs/strings", "description": "The path globs that the role can change." },
           "tier": { "enum": ["small", "mid", "large"] },
           "commands": { "$ref": "#/$defs/strings", "description": "The gate commands of the role." },

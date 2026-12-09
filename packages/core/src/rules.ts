@@ -1,8 +1,4 @@
 import { matchesGlob } from 'node:path';
-import { angular } from './packs/angular.ts';
-import { a11y } from './packs/a11y.ts';
-import { nx } from './packs/nx.ts';
-import { conventions } from './packs/conventions.ts';
 
 export type Rule = {
   id: string;
@@ -10,8 +6,6 @@ export type Rule = {
   globs?: string[];
   roles?: string[];
 };
-
-export const PACKS: Record<string, Rule[]> = { angular, a11y, conventions, nx };
 
 export const CORE: Rule[] = [
   { id: 'core.no-comments', text: 'Do not write comments. Use clear names.' },
@@ -22,11 +16,6 @@ export const CORE: Rule[] = [
   { id: 'core.one-concept', text: 'Put one concept in each file.' },
 ];
 
-export function packRules(packs: string[]): Rule[] {
-  const unknown = packs.filter((p) => !PACKS[p]);
-  if (unknown.length) throw new Error(`unknown rule pack: ${unknown.join(', ')}`);
-  return [...CORE, ...packs.flatMap((p) => PACKS[p] ?? [])];
-}
 
 const touches = (rule: Rule, paths: string[]) =>
   !rule.globs || paths.length === 0 || paths.some((p) => rule.globs!.some((g) => matchesGlob(p, g)));

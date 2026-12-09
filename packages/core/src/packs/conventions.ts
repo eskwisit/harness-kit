@@ -1,10 +1,11 @@
+import type { Pack } from '../packs.ts';
 import type { Rule } from '../rules.ts';
 
 const TS = ['**/*.ts'];
 const SPEC = ['**/*.spec.ts'];
 const SCSS = ['**/*.scss'];
 
-export const conventions: Rule[] = [
+const rules: Rule[] = [
   { id: 'cv.file-name', text: 'Name a file as the kebab-case of its main export: UserCard -> user-card.ts.', globs: TS },
   { id: 'cv.role-word', text: 'End a class name with its role: Store, Api, Service, Pipe, Directive, Dialog, Story. Other components have no role word.', globs: TS },
   { id: 'cv.role-pick', text: 'Component role: component gallery demo -> Story. In a dialog -> Dialog. Domain route root -> domain name. Route target -> feature name. Else no role word.', globs: TS, roles: ['angular-ui'] },
@@ -37,3 +38,6 @@ export const conventions: Rule[] = [
   { id: 'cv.vi-mock', text: 'vi.mock works only for npm packages. Replace a local module with TestBed providers.', globs: SPEC },
   { id: 'cv.defer', text: 'A component with @defer: await compileComponents(). Stub the deferred child through providers.', globs: SPEC },
 ];
+
+/** The workspace conventions pack. It has no detection: add it to the packs of a repo that follows it. */
+export const conventions: Pack = { id: 'conventions', rules };
