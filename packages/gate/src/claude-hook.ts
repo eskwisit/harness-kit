@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, isAbsolute, join, matchesGlob, relative } from 'node:path';
+import { basename, dirname, isAbsolute, join, matchesGlob, relative } from 'node:path';
 import { load, loadPlugins, resolveBase, type Profile } from '@eskwisit/core';
 import { gate } from './gate.ts';
 
@@ -26,9 +26,15 @@ const READ_TOOLS = new Set(['Read', ...WRITE_TOOLS]);
 const runner = (pm: string) => (pm === 'npm' ? 'npx' : pm);
 const filePath = (input: HookInput) => String(input.tool_input?.['file_path'] ?? input.tool_input?.['notebook_path'] ?? '');
 
+function real(path: string): string {
+  if (existsSync(path)) return realpathSync(path);
+  const parent = dirname(path);
+  return parent === path ? path : join(real(parent), basename(path));
+}
+
 function relPath(root: string, file: string): string | null {
   if (!file) return null;
-  const rel = relative(root, isAbsolute(file) ? file : join(root, file));
+  const rel = relative(real(root), real(isAbsolute(file) ? file : join(root, file)));
   return rel.startsWith('..') ? null : rel;
 }
 

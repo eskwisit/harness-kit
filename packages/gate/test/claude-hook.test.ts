@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { repo } from '@eskwisit/core/testing';
 import { MAX_BLOCKS, postTool, preTool, stop, type HookState } from '../src/claude-hook.ts';
@@ -33,6 +36,16 @@ test('postTool gives the gotchas of a folder one time in a session', () => {
   assert.match(postTool(profile, read, state, (paths) => [`- gotcha for ${paths[0]}`]) ?? '', /Gotchas for src:\n- gotcha for src\/a\.ts/);
   assert.equal(postTool(profile, read, state, () => ['- x']), null);
   assert.equal(postTool(profile, { ...read, tool_name: 'Bash' }, { folders: [], blocks: 0 }, () => ['- x']), null);
+});
+
+test('postTool finds the folder when the agent uses a path through a link to the repo', () => {
+  const r = repo();
+  const link = join(mkdtempSync(join(tmpdir(), 'hk-link-')), 'repo');
+  symlinkSync(r.root, link);
+  const tool = (tool_name: string, file_path: string) => ({ hook_event_name: 'PostToolUse', tool_name, tool_input: { file_path } });
+  const state: HookState = { folders: [], blocks: 0 };
+  assert.match(postTool(r.profile(), tool('Read', `${link}/package.json`), state, () => ['- x']) ?? '', /Gotchas for \./);
+  assert.match(postTool(r.profile(), tool('Write', `${link}/src/new/b.ts`), state, () => ['- x']) ?? '', /Gotchas for src\/new/);
 });
 
 test('stop sends the agent back on findings, at most MAX_BLOCKS times', () => {
