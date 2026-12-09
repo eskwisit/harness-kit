@@ -5,11 +5,32 @@ import { join } from 'node:path';
 import { MARK } from './voice.ts';
 
 export type ShrinkOptions = { min: number; head: number; tail: number; keep: number };
-export const DEFAULTS: ShrinkOptions = { min: 3000, head: 40, tail: 40, keep: 60 };
+export const DEFAULTS: ShrinkOptions = { min: 1200, head: 40, tail: 40, keep: 60 };
 
 const IMPORTANT = /\b(error|errors|fail(ed|ure|s)?|exception|warn(ing)?|denied|not found|cannot|unable|panic|traceback|assert(ion)?|expected|received|TS\d{4}|ERR!?)\b|✗|✘|×/i;
 
+const SUMMARY = /^\s*(ℹ (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms) \d|Test Files\s+\d|Tests:?\s+\d|Test Suites:|\d+ passing\b|\d+ pending\b|# (tests|pass|fail) \d)/;
+const PASSED = /ℹ pass [1-9]|\b\d+ passed\b|\b\d+ passing\b|# pass [1-9]/;
+const FAILED = /ℹ fail [1-9]|\b[1-9]\d* failed\b|\b[1-9]\d* failing\b|# fail [1-9]|✖|\bFAIL\b|^not ok\b/m;
+const ERROR = /\berror\b/i;
+
+/**
+ * Makes the log of a test run with no failure short: only the summary lines stay.
+ * @param text - A tool result.
+ * @returns The summary lines and a mark, or null when the text is not a passing test log or is short.
+ */
+export function compactPassingTests(text: string): string | null {
+  const lines = text.split('\n');
+  const rest = lines.filter((l) => !/^\s*(✔|✓|ok \d)/.test(l)).join('\n');
+  if (text.length < 400 || !PASSED.test(text) || FAILED.test(rest) || ERROR.test(rest)) return null;
+  const kept = lines.filter((l) => SUMMARY.test(l));
+  if (!kept.length) return null;
+  return `${kept.join('\n')}\n${MARK} ${lines.length - kept.length} lines of passing tests elided`;
+}
+
 export function shrinkText(text: string, opts: ShrinkOptions = DEFAULTS): string | null {
+  const tests = compactPassingTests(text);
+  if (tests) return tests;
   if (text.length < opts.min) return null;
   const lines = text.split('\n');
   if (lines.length <= opts.head + opts.tail + 1) return headTail(text, opts.min);

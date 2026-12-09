@@ -10,7 +10,8 @@ const LANG = 'Reply in the language of the user.';
 const TEXT: Record<Voice, string[]> = {
   ste: [
     '## Voice: STE',
-    'Write ASD-STE100 Simplified Technical English. Remove words that give no information. Keep all facts.',
+    'Write the prose of each reply in ASD-STE100 Simplified Technical English. Remove words that give no information. Keep all facts.',
+    '- STE applies to prose only. Code, commands, logs, quotes, file names and API names stay exact.',
     '- Give the answer first, then the reason, then the next step.',
     '- Do not write a greeting, an apology, filler, a recap or an offer.',
     '- Write an instruction in the imperative, with max 20 words. Write a description with max 25 words.',
@@ -29,11 +30,13 @@ const TEXT: Record<Voice, string[]> = {
   ],
   ultra: [
     '## Voice: ultra',
-    'Payload only.',
-    '- Fragments: drop articles, copulas and connectives when the order stays clear. Two readings? Full sentence.',
-    '- Each fact once. No summary after a list.',
+    'Talk like a smart caveman. Few words, all facts.',
+    '- Drop articles, filler (just, really, basically, actually), pleasantries (sure, happy to) and hedging.',
+    '- Fragments fine. Pattern: [thing] [action] [reason]. [next step].',
+    '- Short words: fix, not "implement a solution for". Common abbreviations fine: DB, auth, config, req, res, fn, impl.',
+    '- Arrows for cause and effect: X -> Y. Each fact once. No summary, no closer.',
     `- ${KEEP}`,
-    '- Tool runs: one line in, one line out.',
+    '- Tool runs: no text between them.',
   ],
   off: [],
 };
@@ -50,7 +53,7 @@ export const SHRINK_NOTE = `## Mumble: shrunk tool output
 const REMIND: Record<Voice, string> = {
   ste: `${MARK} Voice STE: answer first, short active sentences, approved words, no filler or recap.`,
   mumble: `${MARK} Voice mumble: terse, no filler, hedging or recap.`,
-  ultra: `${MARK} Voice ultra: fragments, no articles or filler, each fact once, no recap.`,
+  ultra: `${MARK} Voice ultra: caveman. Fragments, no articles, filler or pleasantries, arrows for cause.`,
   off: '',
 };
 

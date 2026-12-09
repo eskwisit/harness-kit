@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { lexicon } from '@eskwisit/ste';
 import { feedback, measure } from '../src/discipline.ts';
 import { addToSystem, CLAUDE_CODE_LINE, remind } from '../src/payload.ts';
-import { shrinkDeep, shrinkText } from '../src/shrink.ts';
+import { compactPassingTests, shrinkDeep, shrinkText } from '../src/shrink.ts';
 import { parseSwitch, section, SHRINK_NOTE } from '../src/voice.ts';
 
 test('shrink keeps head, tail and error lines', () => {
@@ -49,4 +49,19 @@ test('voice switch and STE feedback', () => {
   const lex = lexicon({ source: 't', approved: ['use'], rejected: { utilize: { pos: ['v'], alt: ['use'] } } });
   assert.match(feedback('ste', measure('We utilize it. `utilize` in code is fine.', lex), lex), /utilize->use/);
   assert.equal(feedback('ste', measure('Use it.', lex), lex), '');
+});
+
+test('a passing test log keeps only its summary, a failing one keeps its failures', () => {
+  const pass = [...Array.from({ length: 30 }, (_, i) => `✔ case ${i} throws an error when the input is bad (1.2ms)`), 'ℹ tests 30', 'ℹ pass 30', 'ℹ fail 0', 'ℹ duration_ms 120'].join('\n');
+  assert.equal(compactPassingTests(pass), `ℹ tests 30\nℹ pass 30\nℹ fail 0\nℹ duration_ms 120\n[mumble] 30 lines of passing tests elided`);
+  assert.equal(compactPassingTests(pass.replace('ℹ fail 0', 'ℹ fail 2')), null);
+  assert.equal(compactPassingTests('ℹ pass 1'), null);
+  const vitest = [...Array.from({ length: 30 }, (_, i) => ` ✓ src/a${i}.spec.ts (3 tests) 4ms`), ' Test Files  30 passed (30)', '      Tests  90 passed (90)'].join('\n');
+  assert.match(compactPassingTests(vitest) ?? '', /^ Test Files {2}30 passed \(30\)\n {6}Tests {2}90 passed \(90\)\n\[mumble\] 30 lines/);
+});
+
+test('the ultra voice speaks like a caveman, the STE voice applies to prose only', () => {
+  assert.match(section('ultra', ''), /caveman/);
+  assert.match(section('ultra', ''), /X -> Y/);
+  assert.match(section('ste', ''), /prose only/);
 });

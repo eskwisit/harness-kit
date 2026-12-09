@@ -12,7 +12,7 @@ export function readConfig(file = CONFIG_FILE): Config {
   const raw = parse(file);
   return {
     voice: VOICES.includes(raw.voice as Voice) ? (raw.voice as Voice) : 'ste',
-    min: Number.isFinite(raw.min) ? Math.max(1000, Number(raw.min)) : 3000,
+    min: Number.isFinite(raw.min) ? Math.max(500, Number(raw.min)) : 1200,
   };
 }
 
