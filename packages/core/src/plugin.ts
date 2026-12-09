@@ -7,12 +7,13 @@ import type { Command } from './command-context.ts';
 /** A lesson from a worker: a trap in some files and its fix. */
 export type Lesson = { paths: string[]; text: string };
 
-/** What one harness gives to hk: subcommands, gate checks, context lines and a store for the lessons of the workers. */
+/** What one harness gives to hk: subcommands, gate checks, context lines, a store for the lessons of the workers and new messages for the session. */
 export type Plugin = {
   commands?: Record<string, Command>;
   checks?: Record<string, Check>;
   context?: (root: string, paths: string[]) => string[];
   learn?: (root: string, lesson: Lesson) => void;
+  inbox?: (root: string) => string;
 };
 
 /** The harnesses that hk loads when harness.json has no plugins list. */
