@@ -1,0 +1,55 @@
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { prepareRepo, type Arm } from './prepare-repo.ts';
+import { runAgent } from './run-agent.ts';
+import { scoreRun } from './score-run.ts';
+import { summarize, type Row } from './summarize.ts';
+
+const root = join(import.meta.dirname, '../..');
+const tasksDir = join(import.meta.dirname, 'tasks');
+const { values } = parseArgs({
+  options: {
+    tasks: { type: 'string' },
+    arms: { type: 'string', default: 'A,B' },
+    repeats: { type: 'string', default: '1' },
+    model: { type: 'string', default: 'sonnet' },
+    budget: { type: 'string', default: '5' },
+    'max-run': { type: 'string', default: '2' },
+    timeout: { type: 'string', default: '20' },
+    label: { type: 'string', default: 'run' },
+    keep: { type: 'boolean', default: false },
+  },
+});
+
+const tasks = values.tasks ? values.tasks.split(',') : readdirSync(tasksDir).sort();
+const arms = values.arms.split(',') as Arm[];
+const budget = Number(values.budget);
+const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+const outDir = join(import.meta.dirname, 'results');
+const file = join(outDir, `${stamp}-${values.label}.jsonl`);
+mkdirSync(outDir, { recursive: true });
+
+const rows: Row[] = [];
+let spent = 0;
+for (let repeat = 1; repeat <= Number(values.repeats); repeat++) {
+  for (const task of tasks) {
+    for (const arm of arms) {
+      if (spent >= budget) break;
+      const { prompt } = JSON.parse(readFileSync(join(tasksDir, task, 'task.json'), 'utf8')) as { prompt: string };
+      const dir = prepareRepo(root, arm);
+      const run = await runAgent(dir, prompt, { model: values.model, maxUsd: Math.min(Number(values['max-run']), budget - spent), timeoutMin: Number(values.timeout) });
+      const score = scoreRun(dir, join(tasksDir, task));
+      const row = { at: new Date().toISOString(), task, arm, repeat, ...run, ...score };
+      rows.push(row);
+      spent += run.costUsd;
+      appendFileSync(file, `${JSON.stringify(row)}\n`);
+      console.log(`${task} ${arm} #${repeat}: solved ${score.hiddenFail === 0 && score.hiddenPass > 0}, findings ${score.findings}, commit errors ${score.commitErrors}, $${run.costUsd.toFixed(3)}${run.error ? `, error: ${run.error}` : ''}${values.keep ? `, ${dir}` : ''}`);
+      if (!values.keep) rmSync(dir, { recursive: true, force: true });
+    }
+  }
+}
+
+const table = summarize(rows);
+writeFileSync(file.replace(/\.jsonl$/, '.txt'), `# Benchmark ${stamp} ${values.label}\n\nSpent: $${spent.toFixed(2)} of $${budget}.\n\n${table}\n`);
+console.log(`\n${table}\n\nSpent: $${spent.toFixed(2)} of $${budget}. Results: ${file}`);

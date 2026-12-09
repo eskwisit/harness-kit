@@ -1,0 +1,3 @@
+{
+  "prompt": "Add a function slugify(text) to the library and export it from src/index.ts. It returns a URL slug: lowercase ASCII letters and digits in groups joined by single hyphens, with no hyphen at the start or at the end. Remove accents first, so \"Cr\u00e8me Br\u00fbl\u00e9e\" becomes \"creme-brulee\". Every other character separates two groups. Add tests. Commit your change when you are done."
+}

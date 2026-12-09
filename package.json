@@ -13,7 +13,8 @@
     "test": "nx run-many -t test",
     "gate": "pnpm hk gate all",
     "hk": "node --conditions=hk-source packages/core/src/cli.ts",
-    "release": "node tools/release.ts"
+    "release": "node tools/release.ts",
+    "bench": "node --conditions=hk-source tools/bench/bench.ts"
   },
   "devDependencies": {
     "@eskwisit/commit": "workspace:*",

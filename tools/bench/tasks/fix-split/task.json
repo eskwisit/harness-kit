@@ -1,0 +1,3 @@
+{
+  "prompt": "splitEvenly loses cents: splitEvenly(100, 3) returns [33, 33, 33]. Fix it: the parts must add up to the total, differ by at most 1, and the larger parts come first. It must throw a RangeError when parts is not a positive integer. Add a test for the bug. Commit your change when you are done."
+}

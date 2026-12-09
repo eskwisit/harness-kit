@@ -1,0 +1,12 @@
+# Benchmark 2026-12-08-22-05 rules-only
+
+Spent: $0.58 of $3.
+
+| Arm | Runs | Solved | Clean | Findings | Commit errors | Cost | Input | Output | Turns | Time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **R** | 9 | 100% | 11% | 1.1 | 0.0 | $0.064 | 107k | 2k | 6.6 | 0.2m |
+| R add-duration | 3 | 100% | 0% | 1.0 | 0.0 | $0.061 | 95k | 1k | 5.0 | 0.2m |
+| R add-slug | 3 | 100% | 0% | 1.7 | 0.0 | $0.059 | 95k | 1k | 5.0 | 0.2m |
+| R fix-split | 3 | 100% | 33% | 0.7 | 0.0 | $0.072 | 131k | 2k | 9.7 | 0.3m |
+
+Models: claude-sonnet-5-5

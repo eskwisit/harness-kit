@@ -1,0 +1,40 @@
+# Benchmark
+
+The benchmark measures the effect of hk on an agent. A change to the behavior of the agent must give a result that is equal to or better than the last result.
+
+## Run
+
+```sh
+pnpm bench --model sonnet --repeats 3 --budget 20 --label baseline
+```
+
+| Flag | Default | Result |
+| --- | --- | --- |
+| `--tasks <a,b>` | all | The tasks in `tasks/`. |
+| `--arms <A,R,B>` | `A,B` | A: the repo only. R: the hk rules as text in `AGENTS.md`, without hk. B: the repo with hk, `harness.json` and `AGENTS.md`. |
+| `--repeats <n>` | 1 | The number of runs for each task and arm. |
+| `--model <name>` | `sonnet` | The model of Claude Code. The results show the full model name. |
+| `--budget <usd>` | 5 | The benchmark stops when the cost gets to this limit. |
+| `--max-run <usd>` | 2 | The cost limit of one run. |
+| `--keep` | off | Keep the repo of each run. |
+
+The runs use Claude Code without your user configuration, your plugins and your MCP servers.
+
+## How it works
+
+1. Each run gets a new git repo from `fixture/`.
+2. The agent gets the prompt of the task. The prompt is the same for the two arms. It does not tell the agent about hk.
+3. After the run, the same checks apply to the two arms. These are the hk rule checks, the commit rules, the tests and the type check.
+4. Then the hidden test of the task goes into the repo. The agent does not see it before.
+
+## Results
+
+Each benchmark writes `results/<date>-<label>.jsonl`, one line for each run, and a table in a `.txt` file.
+
+- `Solved`: the hidden tests are correct.
+- `Clean`: no rule finding, one commit or more, correct commit messages and no change left.
+- Cost and tokens come from Claude Code. With a subscription, the cost is an estimate.
+
+## Add a task
+
+Make a folder in `tasks/` with `task.json` (`{ "prompt": "..." }`) and `hidden.test.ts`. The hidden test imports from `../../src/index.ts`. Before you add it, make sure that the hidden test accepts a correct solution.
