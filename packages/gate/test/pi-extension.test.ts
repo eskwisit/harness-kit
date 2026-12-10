@@ -10,6 +10,7 @@ type Handler = (e: object, ctx: object) => unknown;
 const FAKE_HK = `#!/bin/sh
 input=$(cat)
 case "$input" in
+  *PreToolUse*Task*) echo '{"systemMessage":"▶ c1 explorer running"}' ;;
   *PreToolUse*git\\ commit*) echo '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"use hk commit"}}' ;;
   *PostToolUse*) echo '{"hookSpecificOutput":{"additionalContext":"Gotchas for src"}}' ;;
   *Stop*) echo '{"decision":"block","reason":"fix lint"}' ;;
@@ -53,4 +54,14 @@ test('the extension blocks a raw commit, adds gotchas and sends the findings at 
   assert.equal(result.content.at(-1)?.text, 'Gotchas for src');
   await on.get('agent_end')?.({}, { cwd });
   assert.deepEqual(sent, ['fix lint']);
+});
+
+test('hookInput gives the tool call id and the result text, and the extension shows the agent line', async () => {
+  const input = hookInput('PostToolUse', 's', { toolName: 'subagent', toolCallId: 'c1', input: {}, content: [{ type: 'text', text: 'ok' }] });
+  assert.deepEqual(input, { hook_event_name: 'PostToolUse', session_id: 's', tool_name: 'Task', tool_input: {}, tool_use_id: 'c1', tool_response: 'ok' });
+  const cwd = project(true);
+  const { on } = fakePi();
+  const notes: string[] = [];
+  await on.get('tool_call')?.({ toolName: 'subagent', toolCallId: 'c1', input: {} }, { cwd, ui: { notify: (t: string) => notes.push(t) } });
+  assert.deepEqual(notes, ['▶ c1 explorer running']);
 });

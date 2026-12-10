@@ -53,6 +53,8 @@ claude plugin install hk@harness-kit
 | Before a change | Stops a change to a protected file until the user accepts it. |
 | After a tool | Gives the gotchas of the folder of a file, one time for each folder in a session, and the new messages. |
 | Before a request | Gives the new messages from other sessions. See `hk bus` in `@eskwisit/superagent`. |
+| Before a subagent | Records the subagent in `.git/hk/agents.jsonl` and shows one line: the role, the model and the task. |
+| After a subagent | Records the end of the subagent and shows its status. For a subagent in the background, the result of `TaskWait`, `TaskList` or `TaskStop` gives the end. The agents of other sessions also show. |
 | Stop | Runs the checks on the changes. On a finding or a new message, the agent must continue, at most 2 times in a turn. |
 
 The Stop checks accept a protected file in these conditions:

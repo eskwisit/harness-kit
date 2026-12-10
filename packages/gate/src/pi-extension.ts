@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { hookEnv } from './hook-env.ts';
 
 type Part = { type?: string; text?: string };
-type Event = { toolName?: string; input?: Record<string, unknown>; content?: Part[]; systemPrompt?: string };
+type Event = { toolName?: string; toolCallId?: string; input?: Record<string, unknown>; content?: Part[]; systemPrompt?: string };
 type Ui = { confirm?: (title: string, message: string) => Promise<boolean>; notify?: (text: string, kind: string) => void };
 type Ctx = { cwd?: string; ui?: Ui };
-type Output = { decision?: string; reason?: string; hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string; additionalContext?: string } };
+type Output = { decision?: string; reason?: string; systemMessage?: string; hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string; additionalContext?: string } };
 type Pi = {
   on: (event: string, handler: (event: Event, ctx: Ctx) => unknown) => void;
   sendUserMessage?: (text: string, options?: { deliverAs?: string }) => unknown;
@@ -15,7 +15,7 @@ type Pi = {
   registerCommand?: (name: string, def: { description: string; handler: (args: string, ctx: Ctx) => Promise<void> }) => void;
 };
 
-const TOOL_NAMES: Record<string, string> = { bash: 'Bash', read: 'Read', edit: 'Edit', write: 'Write' };
+const TOOL_NAMES: Record<string, string> = { bash: 'Bash', read: 'Read', edit: 'Edit', write: 'Write', subagent: 'Task' };
 const STOP_TIMEOUT = 28_000;
 const TOOL_TIMEOUT = 10_000;
 
@@ -31,7 +31,8 @@ export function hookInput(event: string, session: string, e: Event = {}): Record
   const input = { ...e.input };
   const file = input['file_path'] ?? input['path'];
   if (file !== undefined) input['file_path'] = file;
-  return { hook_event_name: event, session_id: session, tool_name: TOOL_NAMES[name] ?? name, tool_input: input };
+  const response = e.content?.map((p) => p.text ?? '').join('\n');
+  return { hook_event_name: event, session_id: session, tool_name: TOOL_NAMES[name] ?? name, tool_input: input, ...(e.toolCallId ? { tool_use_id: e.toolCallId } : {}), ...(response ? { tool_response: response } : {}) };
 }
 
 /**
@@ -69,16 +70,22 @@ async function runHook(root: string, input: Record<string, unknown>, timeout: nu
 
 const context = (out: Output | null) => out?.hookSpecificOutput?.additionalContext ?? '';
 
+const tell = (ctx: Ctx, out: Output | null) => void (out?.systemMessage && ctx.ui?.notify?.(out.systemMessage, 'info'));
+
 async function onToolCall(root: string, session: string, e: Event, ctx: Ctx) {
-  const out = (await runHook(root, hookInput('PreToolUse', session, e), TOOL_TIMEOUT))?.hookSpecificOutput;
+  const res = await runHook(root, hookInput('PreToolUse', session, e), TOOL_TIMEOUT);
+  tell(ctx, res);
+  const out = res?.hookSpecificOutput;
   if (!out?.permissionDecision) return undefined;
   const reason = out.permissionDecisionReason ?? 'hk stopped this tool call.';
   if (out.permissionDecision === 'ask' && (await ctx.ui?.confirm?.('hk: protected file', reason))) return undefined;
   return { block: true, reason };
 }
 
-async function onToolResult(root: string, session: string, e: Event) {
-  const text = context(await runHook(root, hookInput('PostToolUse', session, e), TOOL_TIMEOUT));
+async function onToolResult(root: string, session: string, e: Event, ctx: Ctx) {
+  const res = await runHook(root, hookInput('PostToolUse', session, e), TOOL_TIMEOUT);
+  tell(ctx, res);
+  const text = context(res);
   return text ? { content: [...(e.content ?? []), { type: 'text', text }] } : undefined;
 }
 
@@ -102,12 +109,14 @@ export default function hkExtension(pi: Pi): void {
     started = runHook(root(ctx), hookInput('SessionStart', session), STOP_TIMEOUT).then(context);
   });
   pi.on('tool_call', (e, ctx) => onToolCall(root(ctx), session, e, ctx));
-  pi.on('tool_result', (e, ctx) => onToolResult(root(ctx), session, e));
+  pi.on('tool_result', (e, ctx) => onToolResult(root(ctx), session, e, ctx));
   pi.on('before_agent_start', async (e, ctx) => {
     if (own) return void (own = false);
     const first = await started;
     started = Promise.resolve('');
-    const text = [first, context(await runHook(root(ctx), hookInput('UserPromptSubmit', session), TOOL_TIMEOUT))].filter(Boolean).join('\n');
+    const out = await runHook(root(ctx), hookInput('UserPromptSubmit', session), TOOL_TIMEOUT);
+    tell(ctx, out);
+    const text = [first, context(out)].filter(Boolean).join('\n');
     return text ? { systemPrompt: `${e.systemPrompt ?? ''}\n\n${text}` } : undefined;
   });
   pi.on('agent_end', async (_e, ctx) => {

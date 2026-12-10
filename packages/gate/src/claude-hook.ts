@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, matchesGlob, relative } from 'node:path';
 import { block, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
 import { gate } from './gate.ts';
+import { agentNews, agentStart, withNews } from './agent-hook.ts';
 
 /** The JSON that Claude Code sends to a command hook on stdin. */
 export type HookInput = {
@@ -11,6 +12,8 @@ export type HookInput = {
   tool_name?: string;
   tool_input?: Record<string, unknown>;
   stop_hook_active?: boolean;
+  tool_use_id?: string;
+  tool_response?: unknown;
 };
 
 /** What the hook keeps for one session: the folders with gotchas shown, the number of blocked stops in this turn, and the protected files that the Stop checks accept. */
@@ -159,7 +162,7 @@ function writeState(session: string, state: HookState): void {
 export async function claudeHook(input: HookInput, root: string): Promise<object | null> {
   const profile = load(root);
   const event = input.hook_event_name ?? '';
-  if (event === 'PreToolUse') return preTool(profile, input);
+  if (event === 'PreToolUse') return preTool(profile, input) ?? agentStart(profile.root, input);
   if (!['SessionStart', 'PostToolUse', 'UserPromptSubmit', 'Stop'].includes(event)) return null;
   const session = input.session_id ?? 'default';
   const state = readState(session);
@@ -172,7 +175,8 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
   else {
     if (event === 'UserPromptSubmit') state.blocks = 0;
     const lines = (paths: string[]) => plugins.flatMap((p) => p.context?.(profile.root, paths) ?? []);
-    out = contextOutput(event, [event === 'PostToolUse' ? postTool(profile, input, state, lines) : null, mail()]);
+    const news = agentNews(profile.root, input);
+    out = withNews(contextOutput(event, [event === 'PostToolUse' ? postTool(profile, input, state, lines) : null, mail(), news]), news);
   }
   writeState(session, state);
   return out;
