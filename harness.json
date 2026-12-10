@@ -11,23 +11,12 @@
     "build": "pnpm nx run-many -t build"
   },
   "commit": {
-    "types": [
-      "build",
-      "chore",
-      "ci",
-      "docs",
-      "feat",
-      "fix",
-      "perf",
-      "refactor",
-      "revert",
-      "test"
-    ],
+    "types": ["build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "test"],
     "map": {
       "packages/core/**": "core",
       "packages/gate/**": "gate",
       "packages/commit/**": "commit",
-      "packages/superagent/**": "superagent",
+      "packages/kingpin/**": "kingpin",
       "packages/notes/**": "notes",
       "packages/ste/**": "ste",
       "packages/mumble/**": "mumble",
@@ -43,9 +32,7 @@
     "md": 80
   },
   "ste": {
-    "globs": [
-      "**/*.md"
-    ],
+    "globs": ["**/*.md"],
     "terms": [
       "harness",
       "Nx",
@@ -73,33 +60,19 @@
       "globs"
     ]
   },
-  "checks": [
-    "protected",
-    "bypass",
-    "comments",
-    "limits",
-    "naming",
-    "notes",
-    "ste"
-  ],
+  "checks": ["protected", "bypass", "comments", "limits", "naming", "notes", "ste"],
   "ignore": {
     "bypass": [
       "packages/core/src/rules.ts",
-      "packages/superagent/src/prompt.ts",
+      "packages/kingpin/src/prompt.ts",
       "packages/gate/src/checks/bypass.ts",
       "packages/gate/src/claude-hook.ts",
       "packages/*/test/**",
       "packages/gate/README.md"
     ],
-    "comments": [
-      "packages/*/test/**"
-    ],
+    "comments": ["packages/*/test/**"],
     "limits": [],
-    "ste": [
-      "**/CHANGELOG.md"
-    ]
+    "ste": ["**/CHANGELOG.md"]
   },
-  "exclude": [
-    "packages/mumble/bundle/**"
-  ]
+  "exclude": ["packages/mumble/bundle/**"]
 }

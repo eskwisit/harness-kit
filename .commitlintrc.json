@@ -1,6 +1,23 @@
 {
   "extends": ["@commitlint/config-conventional"],
   "rules": {
-    "scope-enum": [2, "always", ["core", "gate", "commit", "superagent", "notes", "ste", "mumble", "ast", "deps", "workspace", "packages", "release"]]
+    "scope-enum": [
+      2,
+      "always",
+      [
+        "core",
+        "gate",
+        "commit",
+        "kingpin",
+        "notes",
+        "ste",
+        "mumble",
+        "ast",
+        "deps",
+        "workspace",
+        "packages",
+        "release"
+      ]
+    ]
   }
 }
