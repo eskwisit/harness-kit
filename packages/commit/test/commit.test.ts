@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmodSync } from 'node:fs';
+import { chmodSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { commit, scopeOf, validate } from '../src/commit.ts';
@@ -79,6 +79,14 @@ test('without a .jj folder, hk commit uses git', () => {
   r.write({ 'b.txt': 'b\n' });
   commit(r.profile({ commit: { types: ['feat'], scopes: [], sign: false } }), 'feat: add b', ['b.txt']);
   assert.equal(execFileSync('git', ['log', '-1', '--format=%s'], { cwd: r.root, encoding: 'utf8' }).trim(), 'feat: add b');
+});
+
+test('git mode commits tracked files in an ignored folder', () => {
+  const r = repo({ 'docs/a.md': 'a\n', 'docs/b.md': 'b\n' });
+  r.write({ '.gitignore': 'docs\n', 'docs/a.md': 'a2\n', 'docs/c.md': 'c\n' });
+  rmSync(join(r.root, 'docs/b.md'));
+  commit(r.profile({ commit: { types: ['docs'], scopes: [], sign: false } }), 'docs: change a', ['docs']);
+  assert.equal(execFileSync('git', ['show', '--name-only', '--format=', 'HEAD'], { cwd: r.root, encoding: 'utf8' }).trim(), 'docs/a.md\ndocs/b.md');
 });
 
 test('a commit is signed: without a working gpg, hk commit fails and makes no commit', () => {

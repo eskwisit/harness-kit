@@ -117,7 +117,12 @@ export function commit(profile: Profile, message: string, paths: string[]): stri
 }
 
 function gitCommit(root: string, message: string, paths: string[], sign: boolean): string {
-  git(root, ['add', '-A', '--', ...paths]);
+  const list = (args: string[]) => gitRaw(root, ['ls-files', '-z', ...args, '--', ...paths]).split('\0').filter(Boolean);
+  const tracked = list(['--cached']);
+  const untracked = list(['--others', '--exclude-standard']);
+  if (!tracked.length && !untracked.length) throw new Error(`no change in: ${paths.join(', ')}`);
+  if (tracked.length) git(root, ['--literal-pathspecs', 'add', '-u', '--', ...tracked]);
+  if (untracked.length) git(root, ['--literal-pathspecs', 'add', '--', ...untracked]);
   const staged = git(root, ['diff', '--cached', '--name-only']).split('\n').filter(Boolean);
   const extra = staged.filter((f) => !paths.some((p) => f === p || f.startsWith(p.replace(/\/?$/, '/'))));
   if (extra.length) throw new Error(`staged files outside this commit: ${extra.join(', ')}. Unstage them first.`);
