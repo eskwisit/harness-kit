@@ -34,7 +34,7 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 - `commit.sign` is `true` by default. Then `hk commit` and `hk run` make only signed commits.
 - `roles` in `harness.json` changes a role: its paths, tier, commands or lines. For a new role, `does` and `write` are necessary. `hk init` finds the e2e tool, Playwright or Cypress. Then it sets the `e2e` command and the paths of the `e2e-tester` role.
 - `thinking` sets the thinking level of the agents. The tier gives the default: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. Example: `"thinking": { "max": "medium", "roles": { "reviewer": "high" } }`. An agent does not use a level above `max`.
-- `vcs` is `git` or `jj`. With `jj`, `hk commit` and `hk run` record the history with jj.
+- hk finds jj: in a colocated jj repo with `jj` installed, `hk commit` and `hk run` record the history with jj. Else they use git.
 
 ## Contracts
 

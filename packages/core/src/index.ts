@@ -3,7 +3,7 @@ export { commandContext, type Command, type CommandContext } from './command-con
 export { context } from './context.ts';
 export { exportNames } from './export-names.ts';
 export { DIFF, EMPTY_TREE, git, gitRaw, resolveBase, snapshot, writeTree, type Added, type Change, type Snapshot } from './git.ts';
-export { fileset, jj, jjSigning, usesJj } from './jj.ts';
+export { fileset, jj, jjInstalled, jjSigning, usesJj } from './jj.ts';
 export { DEFAULT_PLUGINS, loadPlugins, type Lesson, type Plugin } from './plugin.ts';
 export { COMMIT_TYPES, DEFAULT_CHECKS, DEFAULT_LIMITS, DEFAULT_PROTECTED, detect, load, PROFILE_FILE, PROFILE_SCHEMA, serialize, type Limits, type Profile } from './profile.ts';
 export { ROLES, role, roles, type Role, type RoleOverride, type Tier } from './roles.ts';

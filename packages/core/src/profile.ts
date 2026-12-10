@@ -42,7 +42,6 @@ export type Profile = {
   models: Record<string, string>;
   thinking: Thinking;
   roles: Record<string, RoleOverride>;
-  vcs: 'git' | 'jj';
   plugins: string[];
 };
 
@@ -115,7 +114,6 @@ export function detect(root: string): Profile {
     models: {},
     thinking: {},
     roles: { 'e2e-tester': { write: e2e.write } },
-    vcs: 'git',
     plugins: DEFAULT_PLUGINS,
   };
 }

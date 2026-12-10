@@ -41,7 +41,7 @@ These rules apply with commitlint and without commitlint:
 
 ## Git and jj
 
-With `"vcs": "jj"` in `harness.json`, `hk commit` runs `jj commit` with the paths. The checks stay the same. jj signs with the name, the email, `gpg.program` and the key of git.
+In a colocated jj repo, `hk commit` runs `jj commit` with the paths. The checks stay the same. jj signs with the name, the email, `gpg.program` and the key of git.
 
 ## License
 

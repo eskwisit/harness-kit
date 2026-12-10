@@ -46,7 +46,7 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/superagent
 - The tier also gives the thinking level: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. Set a maximum with `"thinking": { "max": "medium" }` in `harness.json`. Claude gets `--effort`, pi gets `--thinking`.
 - To set a model, use `"models"` in `harness.json`. The key is a role id or a tier. The value is a family or an exact `provider/id`. Example: `"models": { "large": "fable", "explorer": "google/gemini-3.8-flash" }`.
 
-With `"vcs": "jj"`, each ticket goes into one jj change.
+In a colocated jj repo, each ticket goes into one jj change.
 
 ## Messages between sessions
 

@@ -113,7 +113,6 @@
         }
       }
     },
-    "vcs": { "enum": ["git", "jj"], "description": "The version control system. Default: git." },
     "plugins": { "$ref": "#/$defs/strings", "description": "The harness packages that hk loads." }
   }
 }

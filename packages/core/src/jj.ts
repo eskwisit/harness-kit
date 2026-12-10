@@ -12,16 +12,32 @@ import type { Profile } from './profile.ts';
 export const jj = (cwd: string, args: string[]): string =>
   execFileSync('jj', ['--no-pager', '--color=never', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 }).trimEnd();
 
+let installed: boolean | undefined;
+
 /**
- * Tells if hk must record history with jj. The repo must set "vcs": "jj" in harness.json and be a colocated jj repo.
- * @param profile The repo profile.
- * @returns True for jj, false for git.
- * @throws When harness.json asks for jj and the repo has no .jj folder.
+ * Tells if the jj program runs on this machine. The result is kept for the process.
+ * @returns True when `jj --version` runs.
  */
-export function usesJj(profile: Pick<Profile, 'root' | 'vcs'>): boolean {
-  if (profile.vcs !== 'jj') return false;
-  if (!existsSync(join(profile.root, '.jj'))) throw new Error('harness.json has "vcs": "jj", but .jj is missing. Run: jj git init --colocate');
-  return true;
+export function jjInstalled(): boolean {
+  if (installed === undefined) {
+    try {
+      execFileSync('jj', ['--version'], { stdio: 'ignore' });
+      installed = true;
+    } catch {
+      installed = false;
+    }
+  }
+  return installed;
+}
+
+/**
+ * Tells if hk records history with jj: the repo is a colocated jj repo and jj runs. Else hk uses git.
+ * @param profile The repo profile.
+ * @param hasJj Tells if jj runs on this machine.
+ * @returns True for jj, false for git.
+ */
+export function usesJj(profile: Pick<Profile, 'root'>, hasJj: () => boolean = jjInstalled): boolean {
+  return existsSync(join(profile.root, '.jj')) && existsSync(join(profile.root, '.git')) && hasJj();
 }
 
 /**

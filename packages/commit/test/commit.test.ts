@@ -67,12 +67,18 @@ test('jj mode commits only the given paths', () => {
   const r = repo({ 'a.txt': 'a\n' });
   colocate(r.root);
   r.write({ 'src/one.ts': '1\n', 'two.ts': '2\n' });
-  const p = r.profile({ vcs: 'jj', commit: { types: ['feat'], scopes: [], sign: false } });
+  const p = r.profile({ commit: { types: ['feat'], scopes: [], sign: false } });
   assert.match(commit(p, 'feat: add one', ['src']), / feat: add one$/);
   assert.equal(jj(r.root, ['diff', '--name-only', '-r', '@-']), 'src/one.ts');
   assert.equal(jj(r.root, ['diff', '--name-only', '-r', '@']), 'two.ts');
   assert.throws(() => commit(p, 'feat: add one', ['src']), /no change in: src/);
-  assert.throws(() => commit({ ...p, root: repo().root }, 'feat: add one', ['x']), /\.jj is missing/);
+});
+
+test('without a .jj folder, hk commit uses git', () => {
+  const r = repo({ 'a.txt': 'a\n' });
+  r.write({ 'b.txt': 'b\n' });
+  commit(r.profile({ commit: { types: ['feat'], scopes: [], sign: false } }), 'feat: add b', ['b.txt']);
+  assert.equal(execFileSync('git', ['log', '-1', '--format=%s'], { cwd: r.root, encoding: 'utf8' }).trim(), 'feat: add b');
 });
 
 test('a commit is signed: without a working gpg, hk commit fails and makes no commit', () => {

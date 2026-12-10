@@ -43,7 +43,7 @@ Small, deterministic harnesses for AI agents. They work in Claude Code, pi and P
 
 ## Git and jj
 
-The default is git. To use jj for the history, set `"vcs": "jj"` in `harness.json` and run `jj git init --colocate` one time.
+hk uses jj when the repo is a colocated jj repo and `jj` is installed. Else it uses git. To start jj, run `jj git init --colocate` one time.
 
 - `hk commit` runs `jj commit` with the given paths. The subject check stays the same.
 - `hk run` puts each ticket in one jj change, with the ticket id in the description. Then it starts a new empty change for your work.
