@@ -1,4 +1,5 @@
 export { finding, live, type Check, type CheckInput, type Finding, type Proof, type Step } from './check.ts';
+export { BYPASS_MARKERS, CODE_FILE, type BypassMarker, type MarkerSite } from './bypass-markers.ts';
 export { commandContext, type Command, type CommandContext } from './command-context.ts';
 export { context } from './context.ts';
 export { exportNames } from './export-names.ts';

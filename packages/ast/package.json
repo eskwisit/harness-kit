@@ -1,0 +1,52 @@
+{
+  "name": "@eskwisit/ast",
+  "version": "0.8.1",
+  "description": "AST checks of the agent harnesses: the bypass check on the syntax tree of the code.",
+  "keywords": [
+    "ai-agents",
+    "harness",
+    "ast"
+  ],
+  "license": "MIT",
+  "author": "eskwisit",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eskwisit/harness-kit.git",
+    "directory": "packages/ast"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "hk-source": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./plugin": {
+      "hk-source": "./src/plugin.ts",
+      "default": "./dist/plugin.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "hk": {
+    "plugin": true
+  },
+  "scripts": {
+    "build": "rm -rf dist tsconfig.tsbuildinfo && tsc -p . && node ../../tools/bundle.ts",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "node --conditions=hk-source --test \"test/**/*.test.ts\""
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "peerDependencies": {
+    "@eskwisit/core": ">=0.9.0 <1.0.0",
+    "typescript": ">=5.8 <7"
+  },
+  "devDependencies": {
+    "@eskwisit/core": "workspace:^"
+  }
+}
