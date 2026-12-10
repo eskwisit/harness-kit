@@ -73,7 +73,7 @@
       "type": "array",
       "uniqueItems": true,
       "items": { "anyOf": [{ "enum": ["protected", "bypass", "comments", "docs", "limits", "naming", "notes", "ste"] }, { "type": "string" }] },
-      "description": "The checks of the gate."
+      "description": "The checks of the gate. The checks of the plugins run too. Start a name with ! to turn that check off."
     },
     "exclude": { "$ref": "#/$defs/strings", "description": "The path globs that all checks skip." },
     "ignore": { "$ref": "#/$defs/listMap", "description": "The path globs that one check skips, by check name." },

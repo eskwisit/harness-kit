@@ -34,7 +34,7 @@ The gate checks only the changed files. It compares them with `base` in `harness
 | `naming` | A file name that is not the kebab-case name of its main export. |
 | `ste` | Prose that is not ASD-STE100 in the Markdown files. |
 
-A harness can add more checks. For example, `@eskwisit/notes` adds the `notes` check.
+A harness can add more checks. For example, `@eskwisit/notes` adds the `notes` check. The checks of a harness run without a change to `checks` in `harness.json`. To turn a check off, add `"!<name>"` to `checks`.
 
 ## Claude Code plugin
 

@@ -31,7 +31,8 @@ export function runChecks(profile: Profile, snap: Snapshot, opts: RunOptions = {
     list: (d) => readdirSync(join(profile.root, d)).map((f) => join(d, f)),
   };
   const all = { ...CHECKS, ...opts.extra };
-  const names = (opts.only ?? profile.checks).filter((n) => all[n]);
+  const off = new Set(profile.checks.filter((n) => n.startsWith('!')).map((n) => n.slice(1)));
+  const names = (opts.only ?? [...new Set([...profile.checks, ...Object.keys(opts.extra ?? {})])]).filter((n) => all[n] && !off.has(n));
   const found = names.flatMap((n) => {
     const ignored = profile.ignore[n] ?? [];
     const out = all[n]!(input).filter((f) => !ignored.some((g) => matchesGlob(f.file, g)));

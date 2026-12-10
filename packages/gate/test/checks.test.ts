@@ -137,3 +137,12 @@ test('docs: summary, params, returns, no types, no history, known tags', () => {
   assert.ok(msgs.some((m) => m.startsWith('mul: tag @todo is not allowed')));
   assert.equal(msgs.filter((m) => m.startsWith('add:')).length, 1);
 });
+
+test('the checks of the plugins run without the checks list, and ! turns a check off', () => {
+  const r = repo();
+  r.write({ 'a.ts': 'export const a = 1;\n' });
+  const site = () => [{ check: 'site', file: 'a.ts', message: 'site drift' }];
+  const names = (checks: string[]) => runChecks(r.profile({ checks }), snapshot(r.root, 'HEAD'), { extra: { site } }).map((f) => f.check);
+  assert.deepEqual(names([]), ['site']);
+  assert.deepEqual(names(['!site']), []);
+});
