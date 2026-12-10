@@ -3,8 +3,8 @@ import type { Ticket } from './store.ts';
 
 const WRITER = [
   'Write and change files only with the Edit and Write tools. Bash runs read commands, git diff, git status and hk gate. Bash cannot write files.',
-  'Do not write comments in code. Only write a JSDoc on an exported declaration or a public method: what it does, @param, @returns.',
-  'Do not add eslint-disable, @ts-ignore, @ts-expect-error, .only, .skip, any or --no-verify.',
+  'Do not write comments in code. Only write a doc comment on a public declaration, in the style of the context rules.',
+  'Do not add a lint, type check or test bypass. Do not skip the git hooks. The context rules name the markers.',
   'Do not change harness.json, AGENTS.md, CLAUDE.md, .claude, lint, format or tsconfig files.',
   'Do not invent APIs, files or facts. Read the code before you change it.',
   'When information is missing, stop and reply BLOCKED: <reason>.',

@@ -22,7 +22,7 @@ export type Limits = {
 export type Profile = {
   name: string;
   root: string;
-  workspace: 'nx' | 'angular-cli' | 'node' | 'python' | 'go' | 'rust' | 'maven' | 'gradle' | 'dotnet' | 'ruby' | 'php' | 'make';
+  workspace: 'nx' | 'angular-cli' | 'node' | 'python' | 'go' | 'rust' | 'maven' | 'gradle' | 'dotnet' | 'ruby' | 'php' | 'cpp' | 'make';
   pm: 'pnpm' | 'npm' | 'yarn' | 'bun';
   prefix: string;
   tools: string[];

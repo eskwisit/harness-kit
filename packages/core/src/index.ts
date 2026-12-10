@@ -15,6 +15,7 @@ export { dependencies, dependsOn } from './depends-on.ts';
 export { findPlugins, mergePlugins } from './find-plugins.ts';
 export { detectE2e, type E2e } from './detect-e2e.ts';
 export { CORE, select, type Rule } from './rules.ts';
+export { docStyles, languageRules, languages, type Language } from './languages.ts';
 export { block, BLOCK_END, BLOCK_START, files as syncFiles, generated, mergeAgents, mergeClaude, sync } from './sync.ts';
 export { AGENT_PREFIX, AGENTS_DIR, hkCommand, subagent, subagents } from './subagents.ts';
 export { agentEvents, agentsFile, agentsOf, logAgent, newAgentEvents, type Agent, type AgentEvent, type AgentInput, type AgentKind } from './agent-log.ts';

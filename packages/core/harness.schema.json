@@ -15,7 +15,7 @@
   "properties": {
     "$schema": { "type": "string", "description": "The path or URL of this schema." },
     "name": { "type": "string", "description": "The repo name. Default: the name in package.json." },
-    "workspace": { "enum": ["nx", "angular-cli", "node", "python", "go", "rust", "maven", "gradle", "dotnet", "ruby", "php", "make"], "description": "The workspace tool or the stack. node: the commands come from the scripts of package.json or from the known tools. The other stacks come from their marker files." },
+    "workspace": { "enum": ["nx", "angular-cli", "node", "python", "go", "rust", "maven", "gradle", "dotnet", "ruby", "php", "cpp", "make"], "description": "The workspace tool or the stack. node: the commands come from the scripts of package.json or from the known tools. The other stacks come from their marker files." },
     "pm": { "enum": ["pnpm", "npm", "yarn", "bun"], "description": "The package manager." },
     "prefix": { "type": "string", "description": "The selector prefix of the components." },
     "tools": { "$ref": "#/$defs/strings", "description": "The tools of the repo, found from the dependencies and the marker files. The agent context shows them." },

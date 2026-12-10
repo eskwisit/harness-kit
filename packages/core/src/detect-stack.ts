@@ -30,6 +30,7 @@ const DEFS: Def[] = [
   { id: 'dotnet', name: '.NET', markers: ['*.sln', '*.csproj', 'global.json'], commands: () => ({ lint: 'dotnet format --verify-no-changes', test: 'dotnet test', build: 'dotnet build' }) },
   { id: 'ruby', name: 'Ruby', markers: ['Gemfile'], commands: (read, has) => pick([['lint', /rubocop/.test(read('Gemfile')) && 'bundle exec rubocop'], ['test', has('spec') ? 'bundle exec rspec' : 'bundle exec rake test']]) },
   { id: 'php', name: 'PHP', markers: ['composer.json'], commands: (read) => pick([['lint', /phpstan/.test(read('composer.json')) && 'vendor/bin/phpstan analyse'], ['test', /phpunit/.test(read('composer.json')) && 'vendor/bin/phpunit']]) },
+  { id: 'cpp', name: 'C++', markers: ['CMakeLists.txt'], commands: () => ({ test: 'ctest --test-dir build', build: 'cmake --build build' }) },
   { id: 'make', name: 'Make', markers: ['Makefile'], commands: makeTargets },
 ];
 

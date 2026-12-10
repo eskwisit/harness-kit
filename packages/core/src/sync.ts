@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { docStyles } from './languages.ts';
 import type { Profile } from './profile.ts';
 import { AGENT_PREFIX, AGENTS_DIR, hkCommand, subagents } from './subagents.ts';
 
@@ -33,7 +34,7 @@ export function block(profile: Profile): string {
     `- Give a specific task to the subagent \`hk-<role>\`. Roles: \`${hk} roles\`.`,
     `- If your agent does not run \`${hk} hook\`, run \`${hk} agents start --role <role> --goal "<goal>"\` for each subagent, then \`${hk} agents end <id>\`. To see all agents, run: \`${hk} agents\`.`,
     `- Write prose in ASD-STE100. Check it with: \`${hk} ste <files>\`.`,
-    '- Do not write comments in code. Write a JSDoc on each exported declaration and public method only.',
+    `- Do not write comments in code. Write a doc comment on each public declaration only: ${docStyles(profile)}.`,
     `- Found a trap: make it a test or a lint rule. Else run: \`${hk} notes add "<cause> -> <fix>" --path <file or folder>\`.`,
     `- A gotcha is incorrect or expired: \`${hk} notes rm <file> "<words of the gotcha>"\`.`,
     BLOCK_END,

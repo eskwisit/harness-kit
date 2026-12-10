@@ -29,7 +29,8 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 - The commands come from Nx, Angular CLI, the scripts of `package.json` or the known tools.
 - The `format` command uses Prettier only when the repo has a Prettier config: `.prettierrc*`, `prettier.config.*` or a `prettier` key in `package.json`. Prettier reads its rules from that config.
 - The `style` command uses Stylelint on the CSS and SCSS files only when the repo has a Stylelint config: `.stylelintrc*`, `stylelint.config.*` or a `stylelint` key in `package.json`.
-- A repo without `package.json` gets a stack from its marker files: Python, Go, Rust, Maven, Gradle, .NET, Ruby, PHP, or the targets of a `Makefile`.
+- A repo without `package.json` gets a stack from its marker files: Python, Go, Rust, Maven, Gradle, .NET, Ruby, PHP, C++ (`CMakeLists.txt`), or the targets of a `Makefile`.
+- hk gives the doc comment rule and the bypass rule of each language that it finds: JSDoc in TypeScript, rustdoc in Rust, Doxygen in C++ and more. Each rule applies only to the files of its language.
 - The harnesses are generic. A built-in plugin connects when the repo uses its stack: `angular`, `nx` and `ui`. The `conventions` and `a11y` plugins connect only when you add them to `plugins` in `harness.json`.
 - The `ui` plugin connects when the repo uses a UI tool, for example Tailwind CSS, Stylelint, Angular Material, PrimeNG, Bootstrap, Foundation or Storybook. `hk context` then shows the config files and the rules of each tool.
 - The core roles are `explorer`, `reviewer`, `implementer`, `designer`, `unit-tester`, `e2e-tester`, `migrator`, `docs` and `merger`. `hk roles` shows the roles of the repo.

@@ -29,8 +29,8 @@ The gate checks only the changed files. It compares them with `base` in `harness
 | `protected` | A change to a protected file, for example `harness.json` or `AGENTS.md`. |
 | `deny` | With a role, a change to an existing file in the `deny` paths of the role. For example, `implementer` must not change an existing template or style. |
 | `bypass` | A lint disable, `@ts-ignore`, `.only`, `.skip`, `--no-verify` or an `any` type. |
-| `comments` | A new comment in the code. The gate lets you write only a JSDoc on an exported declaration. |
-| `docs` | An exported declaration without a correct JSDoc: summary, `@param` and `@returns`. |
+| `comments` | A new comment in the code. The gate lets you write only a JSDoc on an exported declaration. It checks TypeScript, JavaScript, HTML and CSS files. |
+| `docs` | An exported declaration without a correct JSDoc: summary, `@param` and `@returns`. It checks TypeScript and JavaScript files. |
 | `limits` | A file or a function that is longer than the limit. |
 | `naming` | A file name that is not the kebab-case name of its main export. |
 | `ste` | Prose that is not ASD-STE100 in the Markdown files. |
