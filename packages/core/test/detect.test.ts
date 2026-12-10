@@ -19,6 +19,17 @@ test('detectTools finds the Angular ecosystem and the design system from all the
   assert.deepEqual(found.designSystem, ['@angular/material', '@spartan-ng/brain']);
 });
 
+test('detectTools finds Bootstrap and Foundation as design systems', () => {
+  const r = repo({ 'package.json': pkg({ dependencies: { bootstrap: '^5', 'foundation-sites': '^6' } }) });
+  assert.deepEqual(detectTools(r.root).designSystem, ['bootstrap', 'foundation-sites']);
+});
+
+test('detectTools finds the build, UI, chart, date and commit tools', () => {
+  const deps = { '@angular/build': '^20', 'ng-packagr': '^20', '@angular/cdk': '^20', 'ngx-echarts': '^20', echarts: '^6', 'date-fns': '^4', tailwindcss: '^4', postcss: '^8', '@commitlint/cli': '^20', stylelint: '^16' };
+  const r = repo({ 'package.json': pkg({ devDependencies: deps }) });
+  assert.deepEqual(detectTools(r.root).tools, ['Angular build', 'ng-packagr', 'Angular CDK', 'ECharts', 'date-fns', 'Tailwind CSS', 'PostCSS', 'commitlint', 'Stylelint']);
+});
+
 test('load without harness.json gives the tools and the commands of the known tools of a Node repo', () => {
   const r = repo({ 'package.json': pkg({ devDependencies: { eslint: '^9', vitest: '^3' } }), 'eslint.config.js': 'export default [];\n' });
   const p = load(r.root);
@@ -30,6 +41,24 @@ test('load without harness.json gives the tools and the commands of the known to
 test('load uses the package.json scripts before the commands of the tools', () => {
   const r = repo({ 'package.json': pkg({ scripts: { test: 'vitest' }, devDependencies: { vitest: '^3' } }) });
   assert.equal(load(r.root).commands['test'], 'npm run test');
+});
+
+test('load gives a Prettier format command only when the repo has a Prettier config', () => {
+  const deps = { devDependencies: { prettier: '^3' } };
+  assert.equal(load(repo({ 'package.json': pkg(deps), '.prettierrc': '{}\n' }).root).commands['format'], 'npx prettier --check .');
+  assert.equal(load(repo({ 'package.json': pkg({ ...deps, prettier: {} }) }).root).commands['format'], 'npx prettier --check .');
+  assert.equal(load(repo({ 'package.json': pkg(deps) }).root).commands['format'], undefined);
+});
+
+test('an Nx repo with a Prettier config gets nx format:check', () => {
+  const r = repo({ 'package.json': pkg({ devDependencies: { prettier: '^3', nx: '^21' } }), 'nx.json': '{}\n', 'prettier.config.js': 'export default {};\n' });
+  assert.equal(load(r.root).commands['format'], 'npx nx format:check --base={base}');
+});
+
+test('load gives a Stylelint style command only when the repo has a Stylelint config', () => {
+  const deps = { devDependencies: { stylelint: '^16' } };
+  assert.equal(load(repo({ 'package.json': pkg(deps), '.stylelintrc.json': '{}\n' }).root).commands['style'], 'npx stylelint "**/*.{css,scss}"');
+  assert.equal(load(repo({ 'package.json': pkg(deps) }).root).commands['style'], undefined);
 });
 
 test('a Python repo without package.json gets the python stack and its commands', () => {

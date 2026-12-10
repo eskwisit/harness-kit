@@ -10,13 +10,17 @@ export type Role = {
   tier: Tier;
   commands: string[];
   allow?: string[];
+  deny?: string[];
   lines: string[];
 };
+
+const UI_FILES = ['**/*.html', '**/*.css', '**/*.scss', '**/*.stories.ts'];
 
 export const ROLES: Role[] = [
   { id: 'explorer', does: 'find code and answer where and how', write: [], tier: 'small', commands: [], lines: ['Answer with file:line facts only.'] },
   { id: 'reviewer', does: 'examine a diff for defects', write: [], tier: 'large', commands: [], lines: ['Report only defects that a check cannot find. Attach a file:line to each.', 'Write NONE when there is no defect.'] },
-  { id: 'implementer', does: 'production code: features and repairs', write: ['**'], tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Change only what is necessary for the goal. Add or update the test of each change.'] },
+  { id: 'implementer', does: 'production code: features, logic and repairs', write: ['**'], deny: UI_FILES, tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Change only what is necessary for the goal. Add or update the test of each change.', 'Write the TypeScript first: inputs, outputs, signals and logic. The designer role writes the templates and styles after you.', 'You can make the files of a new component with a generator. Do not change an existing template or style.'] },
+  { id: 'designer', does: 'templates, styles, stories and their format', write: UI_FILES, tier: 'mid', commands: ['format', 'style', 'lint', 'test', 'build'], lines: ['Use the inputs, outputs and signals of the implementer role. To change a .ts file, report BLOCKED to the implementer role.', 'Keep the format of the Prettier config and the rules of the Stylelint config. Do not change these configs.'] },
   { id: 'unit-tester', does: 'unit tests and test helpers', write: ['**/*.spec.*', '**/*.test.*', '**/test/**', '**/tests/**', '**/__tests__/**', '**/testing/**'], tier: 'mid', commands: ['test'], lines: ['Do not change production code. Report a bug you find as BLOCKED.'] },
   { id: 'e2e-tester', does: 'end-to-end specs', write: ['e2e/**', '**/e2e/**', '**/*-e2e/**', '**/*.e2e.ts', '**/*.e2e-spec.ts'], tier: 'mid', commands: ['e2e'], lines: ['Select elements by role and by the name that a screen reader gives.'] },
   { id: 'migrator', does: 'framework and dependency upgrades', write: ['**'], tier: 'large', commands: ['lint', 'test', 'build'], allow: ['package.json', '**/package.json', 'pnpm-lock.yaml', 'package-lock.json', 'pnpm-workspace.yaml', 'tsconfig*.json', '**/tsconfig*.json', 'migrations.json'], lines: ['Use the migration tool of the framework first. Then repair the remaining items by hand.'] },
@@ -25,7 +29,7 @@ export const ROLES: Role[] = [
 ];
 
 /** The values of a role that the profile can change. A role that is not known needs `does` and `write`. */
-export type RoleOverride = Partial<Pick<Role, 'does' | 'write' | 'tier' | 'commands' | 'allow' | 'lines'>>;
+export type RoleOverride = Partial<Pick<Role, 'does' | 'write' | 'tier' | 'commands' | 'allow' | 'deny' | 'lines'>>;
 
 type RoleSource = Partial<Pick<Profile, 'roles' | 'plugins' | 'root'>>;
 
@@ -36,10 +40,11 @@ type RoleSource = Partial<Pick<Profile, 'roles' | 'plugins' | 'root'>>;
  */
 export function roles(profile?: RoleSource): Role[] {
   const base = [...ROLES, ...pluginRoles(profile ?? {})];
-  const known = base.map((r) => ({ ...r, ...profile?.roles?.[r.id] }));
-  const added = Object.entries(profile?.roles ?? {})
+  const overrides = profile?.roles ?? {};
+  const known = base.map((r) => ({ ...r, ...overrides[r.id] }));
+  const added = Object.entries(overrides)
     .filter(([id, o]) => !base.some((r) => r.id === id) && o.does && o.write)
-    .map(([id, o]) => ({ id, does: o.does ?? '', write: o.write ?? [], tier: o.tier ?? 'mid', commands: o.commands ?? ['lint', 'test'], lines: o.lines ?? [], ...(o.allow ? { allow: o.allow } : {}) }));
+    .map(([id, o]) => ({ id, does: o.does ?? '', write: o.write ?? [], tier: o.tier ?? 'mid', commands: o.commands ?? ['lint', 'test'], lines: o.lines ?? [], ...(o.allow ? { allow: o.allow } : {}), ...(o.deny ? { deny: o.deny } : {}) }));
   return [...known, ...added];
 }
 

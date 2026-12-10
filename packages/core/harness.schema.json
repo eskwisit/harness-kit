@@ -112,6 +112,7 @@
           "tier": { "enum": ["small", "mid", "large"] },
           "commands": { "$ref": "#/$defs/strings", "description": "The gate commands of the role." },
           "allow": { "$ref": "#/$defs/strings", "description": "The protected paths that the role can change." },
+          "deny": { "$ref": "#/$defs/strings", "description": "The existing files that the role must not change. The role can add new files that match." },
           "lines": { "$ref": "#/$defs/strings", "description": "The instructions of the role." }
         }
       }

@@ -29,7 +29,14 @@ const TOOLS: [string, string[]][] = [
   ['TypeScript', ['typescript']],
   ['Vite', ['vite']],
   ['Webpack', ['webpack']],
+  ['Angular build', ['@angular/build']],
+  ['ng-packagr', ['ng-packagr']],
+  ['Angular CDK', ['@angular/cdk']],
+  ['ECharts', ['echarts', 'ngx-echarts']],
+  ['date-fns', ['date-fns']],
   ['Tailwind CSS', ['tailwindcss']],
+  ['PostCSS', ['postcss']],
+  ['commitlint', ['@commitlint/cli']],
   ['Storybook', ['storybook', '@storybook/']],
   ['Vitest', ['vitest']],
   ['Jest', ['jest', 'jest-preset-angular']],
@@ -50,6 +57,7 @@ const TOOLS: [string, string[]][] = [
 const DESIGN_SYSTEMS = [
   '@angular/material', 'primeng', '@taiga-ui/core', '@spartan-ng/', 'ng-zorro-antd', '@ng-bootstrap/ng-bootstrap', 'ngx-bootstrap',
   '@ionic/angular', '@clr/angular', '@progress/kendo-angular-', '@siemens/ix-angular', '@mui/material', '@chakra-ui/react', 'antd', 'vuetify',
+  'bootstrap', 'foundation-sites',
 ];
 
 const matches = (dep: string, pattern: string) => (pattern.endsWith('/') || pattern.endsWith('-') ? dep.startsWith(pattern) : dep === pattern);

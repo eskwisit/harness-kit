@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { DEFAULT_PLUGINS, pluginRules } from '../src/plugin.ts';
+import { DEFAULT_PLUGINS, pluginRules, resolvePlugins } from '../src/plugin.ts';
 import { detect, load } from '../src/profile.ts';
 import { role, roles } from '../src/roles.ts';
 import { effortFor } from '../src/thinking.ts';
@@ -26,7 +26,7 @@ test('a plain repo gets only the default plugins, the generic roles and the comm
   assert.equal(p.workspace, 'node');
   assert.equal(p.pm, 'yarn');
   assert.deepEqual(p.commands, { lint: 'yarn run typecheck', test: 'yarn run test' });
-  assert.deepEqual(roles(p).map((x) => x.id), ['explorer', 'reviewer', 'implementer', 'unit-tester', 'e2e-tester', 'migrator', 'docs', 'merger']);
+  assert.deepEqual(roles(p).map((x) => x.id), ['explorer', 'reviewer', 'implementer', 'designer', 'unit-tester', 'e2e-tester', 'migrator', 'docs', 'merger']);
   assert.throws(() => role('angular-ui', p), /unknown role angular-ui/);
 });
 
@@ -67,4 +67,17 @@ test('thinking comes from the tier, the profile sets a level and a maximum', () 
   assert.equal(effortFor({ id: 'explorer', tier: 'small' }), 'low');
   assert.equal(effortFor(large, { thinking: { roles: { reviewer: 'max' } } }), 'max');
   assert.equal(effortFor(large, { thinking: { roles: { large: 'xhigh' }, max: 'medium' } }), 'medium');
+});
+
+test('the implementer role must not change the UI files, the designer role writes only them', () => {
+  assert.ok(role('implementer').deny?.includes('**/*.html'));
+  assert.deepEqual(role('designer').write, role('implementer').deny);
+});
+
+test('the ui plugin plugs in with a UI tool and gives its config and rules', () => {
+  const r = repo({ 'package.json': JSON.stringify({ devDependencies: { tailwindcss: '^4' } }), 'tailwind.config.js': '' });
+  const p = detect(r.root);
+  assert.ok(p.plugins.includes('ui'));
+  const lines = resolvePlugins(r.root, ['ui'])[0]?.context?.(r.root, []) ?? [];
+  assert.match(lines.join('\n'), /^ui Tailwind CSS \(config: tailwind\.config\.js\): /);
 });

@@ -25,14 +25,19 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 - `hk` finds the values of the repo when it starts. You do not run a setup command. It finds Nx, Angular CLI, the package manager, the commit scopes and the default branch.
 - `hk` reads the dependencies of each `package.json` file. It finds the tools, for example NgRx, Vitest or Playwright, and the design system, for example Angular Material. `hk context` shows them.
 - The commands come from Nx, Angular CLI, the scripts of `package.json` or the known tools.
+- The `format` command uses Prettier only when the repo has a Prettier config: `.prettierrc*`, `prettier.config.*` or a `prettier` key in `package.json`. Prettier reads its rules from that config.
+- The `style` command uses Stylelint on the CSS and SCSS files only when the repo has a Stylelint config: `.stylelintrc*`, `stylelint.config.*` or a `stylelint` key in `package.json`.
 - A repo without `package.json` gets a stack from its marker files: Python, Go, Rust, Maven, Gradle, .NET, Ruby, PHP, or the targets of a `Makefile`.
-- The harnesses are generic. A built-in plugin connects when the repo uses its stack: `angular` and `nx`. The `conventions` and `a11y` plugins connect only when you add them to `plugins` in `harness.json`.
-- The core roles are `explorer`, `reviewer`, `implementer`, `unit-tester`, `e2e-tester`, `migrator`, `docs` and `merger`. `hk roles` shows the roles of the repo.
+- The harnesses are generic. A built-in plugin connects when the repo uses its stack: `angular`, `nx` and `ui`. The `conventions` and `a11y` plugins connect only when you add them to `plugins` in `harness.json`.
+- The `ui` plugin connects when the repo uses a UI tool, for example Tailwind CSS, Stylelint, Angular Material, PrimeNG, Bootstrap, Foundation or Storybook. `hk context` then shows the config files and the rules of each tool.
+- The core roles are `explorer`, `reviewer`, `implementer`, `designer`, `unit-tester`, `e2e-tester`, `migrator`, `docs` and `merger`. `hk roles` shows the roles of the repo.
+- The `implementer` role writes the TypeScript first. Then the `designer` role writes the templates, the styles and the stories. `implementer` must not change an existing template or style. It can make the files of a new component.
 - `harness.json` is optional. It changes only the values that you write in it.
 - The JSON schema of `harness.json` is in `@eskwisit/core/harness.schema.json`. `hk init` adds this line, and your editor then shows the keys and the errors: `"$schema": "./node_modules/@eskwisit/core/harness.schema.json"`.
 - `hk` finds the plugins of the repo. It always uses `gate`, `commit`, `superagent` and `notes`. It also uses each dependency that has `"hk": { "plugin": true }` in its `package.json`. `plugins` in `harness.json` adds plugins. A name that starts with `!` removes that plugin.
 - `commit.sign` is `true` by default. Then `hk commit` and `hk run` make only signed commits.
-- `roles` in `harness.json` changes a role: its paths, tier, commands or lines. For a new role, `does` and `write` are necessary. `hk init` finds the e2e tool, Playwright or Cypress. Then it sets the `e2e` command and the paths of the `e2e-tester` role.
+- `roles` in `harness.json` changes a role: its paths, deny paths, tier, commands or lines. For a new role, `does` and `write` are necessary. `hk init` finds the e2e tool, Playwright or Cypress. Then it sets the `e2e` command and the paths of the `e2e-tester` role.
+- `deny` of a role has path globs. `hk gate <role>` flags each existing file in `deny` that the role changes. A new file is not flagged.
 - `thinking` sets the thinking level of the agents. The tier gives the default: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. Example: `"thinking": { "max": "medium", "roles": { "reviewer": "high" } }`. An agent does not use a level above `max`.
 - `worktrees.exclude` has path globs. `hk run` does not put a ticket with a path in this list in a worktree. The ticket runs alone in the main checkout. With `**`, `hk run` makes no worktree and the hk section tells agents not to make one.
 - hk finds jj: in a colocated jj repo with `jj` installed, `hk commit` and `hk run` record the history with jj. Else they use git.
