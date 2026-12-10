@@ -28,6 +28,7 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/superagent
 3. A writer must change files, and `hk gate` must accept the ticket paths. If the gate does not accept them, the worker gets the output and tries again.
 4. A reader must not change files. Each fact in its report must give a file and a line.
 5. The work of each accepted ticket goes into the main checkout. Then the gate runs on all the changes.
+6. `hk run` shows one line when each worker starts, tries again or stops. `hk agents` shows all the workers.
 
 ## Isolated workers
 

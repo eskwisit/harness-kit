@@ -8,6 +8,8 @@ import { proveWithGate } from './prove-with-gate.ts';
 import { failedFiles, gateFailed, list, save, type Ticket } from './store.ts';
 import { inCheckout, nextWave } from './in-checkout.ts';
 import { land, prepare, remove, shim } from './worktree.ts';
+import { logWorker } from './log-worker.ts';
+import { relative } from 'node:path';
 
 export type RunOptions = { host: Host; parallel: number; retries: number; timeoutMin: number; cli: string; log: (line: string) => void };
 
@@ -45,8 +47,10 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
   const notes = (await loadPlugins(root, profile.plugins)).flatMap((p) => p.context?.(tree.dir, t.paths) ?? []);
   const ctx = [context({ ...profile, root: tree.dir }, t.paths, r.id), ...notes].join('\n');
   let feedback: string | undefined;
+  const model = modelFor(opts.host, r, profile.models);
+  opts.log(logWorker(root, 'start', t, { model, where: local ? 'main checkout' : relative(root, tree.dir), attempt: 1 }));
   for (let attempt = 0; attempt <= opts.retries; attempt++) {
-    const cmd = argv(opts.host, r, sys, message(t, ctx, feedback), modelFor(opts.host, r, profile.models), effortFor(r, profile));
+    const cmd = argv(opts.host, r, sys, message(t, ctx, feedback), model, effortFor(r, profile));
     const res = await launch(cmd, tree.dir, env, opts.timeoutMin * 60_000);
     t = { ...t, attempts: attempt + 1, report: res.text, costUsd: (t.costUsd ?? 0) + (res.cost ?? 0) };
     if (res.code !== 0) return finish(root, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, !local);
@@ -61,6 +65,7 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
     }
     if (verdict.ok) return finish(root, { ...t, status: r.write.length ? 'proved' : 'done', ...(lesson ? { lesson } : {}) }, opts, !r.write.length && !local);
     feedback = verdict.out;
+    if (attempt < opts.retries) opts.log(logWorker(root, 'update', t, { attempt: attempt + 2, note: feedback.split('\n')[0] }));
   }
   return finish(root, { ...t, status: 'failed', note: feedback?.split('\n')[0] }, opts, false);
 }
@@ -80,6 +85,7 @@ function readerProof(dir: string, t: Ticket): { ok: boolean; out: string; proof?
 function finish(root: string, t: Ticket, opts: RunOptions, cleanup: boolean) {
   save(root, t);
   if (cleanup) remove(root, t.id);
+  logWorker(root, t.status === 'proved' ? 'update' : 'end', t, { note: t.note, costUsd: t.costUsd });
   opts.log(`${t.id} ${t.role} ${t.status}${t.costUsd ? ` $${t.costUsd.toFixed(3)}` : ''}${t.note ? `: ${t.note}` : ''}`);
 }
 
@@ -100,7 +106,8 @@ async function landWave(profile: Profile, ids: string[], bin: string, opts: RunO
   const viaJj = usesJj(profile);
   for (const t of proved) {
     const res = land(root, t.base!, t.proof!.tree, viaJj ? describe(t) : undefined, profile.commit.sign);
-    save(root, { ...t, status: res.ok ? 'landed' : 'conflict', note: res.ok ? undefined : res.out.split('\n')[0] });
+    const done = save(root, { ...t, status: res.ok ? 'landed' : 'conflict', note: res.ok ? undefined : res.out.split('\n')[0] });
+    logWorker(root, 'end', done, { note: done.note });
     if (res.ok) await learn(profile, t, opts);
     if (res.ok) remove(root, t.id);
     opts.log(`${t.id} ${res.ok ? 'landed' : `conflict: ${res.out.split('\n')[0]}`}`);
