@@ -63,6 +63,13 @@ test('protected and scope', () => {
   assert.deepEqual(f.map((x) => `${x.check}:${x.file}`).sort(), ['protected:eslint.config.cjs', 'protected:harness.json', 'scope:eslint.config.cjs', 'scope:harness.json']);
 });
 
+test('scope: ** covers dot folders', () => {
+  const r = repo();
+  r.write({ '.agents/x.md': '', '.gitea/ci.yml': '', 'src/a.ts': '' });
+  const f = runChecks(r.profile(), snapshot(r.root, 'HEAD'), { only: ['protected'], scopes: [['**']] });
+  assert.deepEqual(f.filter((x) => x.check === 'scope'), []);
+});
+
 test('comments: regex literals with slashes are not comments', () => {
   const r = repo();
   r.write({ 'a.ts': 'export const re = /\\/i18n\\//;\nexport const b = 1;\n' });

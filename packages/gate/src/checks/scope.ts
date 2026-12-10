@@ -1,7 +1,10 @@
 import { matchesGlob } from 'node:path';
 import { finding, type Check } from './types.ts';
 
-const match = (path: string, globs: string[]) => globs.some((g) => matchesGlob(path, g));
+const dotless = (s: string) => s.replace(/(^|\/)\.(?=[^/.*])/g, '$1');
+
+const match = (path: string, globs: string[]) =>
+  globs.some((g) => matchesGlob(path, g) || matchesGlob(dotless(path), dotless(g)));
 
 export const protectedFiles: Check = (input) =>
   input.snap.changes
