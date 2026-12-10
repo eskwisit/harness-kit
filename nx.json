@@ -62,23 +62,13 @@
       "preserveLocalDependencyProtocols": true,
       "fallbackCurrentVersionResolver": "disk"
     },
-    "changelog": {
-      "workspaceChangelog": false,
-      "projectChangelogs": false
-    },
     "conventionalCommits": {
       "types": {
         "refactor": {
-          "semverBump": "patch",
-          "changelog": {
-            "title": "💅 Refactors"
-          }
+          "semverBump": "patch"
         },
         "perf": {
-          "semverBump": "patch",
-          "changelog": {
-            "title": "🔥 Performance"
-          }
+          "semverBump": "patch"
         }
       }
     }

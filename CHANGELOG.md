@@ -1,5 +1,3 @@
-# Changelog
-
 ## v0.9.0 (2026-12-10)
 
 | Package | Version |
