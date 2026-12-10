@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.8.2 (2026-12-10)
+
+| Package | Version |
+| --- | --- |
+| [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.8.2) | 0.8.2 |
+| [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.8.2) | 0.8.2 |
+| [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.8.2) | 0.8.2 |
+| [@eskwisit/mumble](https://www.npmjs.com/package/@eskwisit/mumble/v/0.8.2) | 0.8.2 |
+| [@eskwisit/notes](https://www.npmjs.com/package/@eskwisit/notes/v/0.8.2) | 0.8.2 |
+| [@eskwisit/ste](https://www.npmjs.com/package/@eskwisit/ste/v/0.8.2) | 0.8.2 |
+| [@eskwisit/superagent](https://www.npmjs.com/package/@eskwisit/superagent/v/0.8.2) | 0.8.2 |
+
+### 🚀 Features
+
+- **superagent:** run some tickets in the main checkout ([2267622](https://github.com/eskwisit/harness-kit/commit/2267622))
+
+### 🩹 Fixes
+
+- **gate:** let ** include dot folders in scope checks ([3e06ce3](https://github.com/eskwisit/harness-kit/commit/3e06ce3))
+
 ## v0.8.1 (2026-12-10)
 
 | Package | Version |

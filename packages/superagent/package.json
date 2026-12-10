@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/superagent",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Tickets, workers in worktrees and proofs from the gate: hk plan, hk run.",
   "keywords": [
     "ai-agents",
