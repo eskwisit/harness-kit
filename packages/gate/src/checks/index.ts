@@ -7,7 +7,7 @@ import { comments } from './comments.ts';
 import { docs } from './docs.ts';
 import { limits } from './limits.ts';
 import { naming } from './naming.ts';
-import { protectedFiles, scope } from './scope.ts';
+import { deny, protectedFiles, scope } from './scope.ts';
 import { ste } from './ste.ts';
 import type { Check, CheckInput, Finding } from './types.ts';
 
@@ -17,7 +17,7 @@ export const CHECKS: Record<string, Check> = { protected: protectedFiles, bypass
 
 const ADDED_ONLY = new Set(['comments']);
 
-export type RunOptions = { role?: string; scopes?: string[][]; allow?: string[]; only?: string[]; extra?: Record<string, Check> };
+export type RunOptions = { role?: string; scopes?: string[][]; allow?: string[]; deny?: string[]; only?: string[]; extra?: Record<string, Check> };
 
 export function runChecks(profile: Profile, snap: Snapshot, opts: RunOptions = {}): Finding[] {
   const keep = (p: string) => !profile.exclude.some((g) => matchesGlob(p, g));
@@ -38,7 +38,8 @@ export function runChecks(profile: Profile, snap: Snapshot, opts: RunOptions = {
     const out = all[n]!(input).filter((f) => !ignored.some((g) => matchesGlob(f.file, g)));
     return ADDED_ONLY.has(n) ? out.filter((f) => isAdded(visible, f)) : out;
   });
-  return [...(opts.scopes ?? []).flatMap((g) => scope(g)(input)), ...found];
+  const denied = opts.deny?.length ? deny(opts.deny, opts.role ?? 'all')(input) : [];
+  return [...(opts.scopes ?? []).flatMap((g) => scope(g)(input)), ...denied, ...found];
 }
 
 function isAdded(snap: Snapshot, f: Finding): boolean {

@@ -27,6 +27,7 @@ The gate checks only the changed files. It compares them with `base` in `harness
 | Check | Finds |
 | --- | --- |
 | `protected` | A change to a protected file, for example `harness.json` or `AGENTS.md`. |
+| `deny` | With a role, a change to an existing file in the `deny` paths of the role. For example, `implementer` must not change an existing template or style. |
 | `bypass` | A lint disable, `@ts-ignore`, `.only`, `.skip`, `--no-verify` or an `any` type. |
 | `comments` | A new comment in the code. The gate lets you write only a JSDoc on an exported declaration. |
 | `docs` | An exported declaration without a correct JSDoc: summary, `@param` and `@returns`. |
@@ -34,7 +35,7 @@ The gate checks only the changed files. It compares them with `base` in `harness
 | `naming` | A file name that is not the kebab-case name of its main export. |
 | `ste` | Prose that is not ASD-STE100 in the Markdown files. |
 
-A harness can add more checks. For example, `@eskwisit/notes` adds the `notes` check. The checks of a harness run without a change to `checks` in `harness.json`. To turn a check off, add `"!<name>"` to `checks`.
+A harness can add more checks. For example, `@eskwisit/notes` adds the `notes` check. A check of a harness replaces the check with the same name. For example, `@eskwisit/ast` replaces `bypass` with a check on the syntax tree. The checks of a harness run without a change to `checks` in `harness.json`. To turn a check off, add `"!<name>"` to `checks`.
 
 ## Claude Code plugin
 

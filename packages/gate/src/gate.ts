@@ -12,7 +12,7 @@ export function gate(profile: Profile, opts: GateOptions): Proof {
   const made = generated(profile, opts.base, snap.changes.map((c) => c.path));
   const allow = [...(r?.allow ?? []), ...(opts.allow ?? []), ...made];
   const steps: Step[] = [checkStep(profile, snap, opts, allow.length ? allow : undefined)];
-  const keys = r ? r.commands : ['lint', 'test', 'build'];
+  const keys = r ? r.commands : ['format', 'style', 'lint', 'test', 'build'];
   for (const key of opts.commands === false ? [] : keys) {
     if (!steps.every((s) => s.ok)) break;
     const cmd = profile.commands[key];
@@ -24,7 +24,7 @@ export function gate(profile: Profile, opts: GateOptions): Proof {
 function checkStep(profile: Profile, snap: ReturnType<typeof snapshot>, opts: GateOptions, allow?: string[]): Step {
   const start = Date.now();
   const scopes = [opts.scope ?? [], opts.role === 'all' ? [] : getRole(opts.role, profile).write].filter((g) => g.length);
-  const findings = runChecks(profile, snap, { role: opts.role, scopes, allow, extra: opts.checks });
+  const findings = runChecks(profile, snap, { role: opts.role, scopes, allow, deny: opts.role === 'all' ? undefined : getRole(opts.role, profile).deny, extra: opts.checks });
   return { name: 'checks', ok: findings.length === 0, ms: Date.now() - start, out: format(findings) };
 }
 

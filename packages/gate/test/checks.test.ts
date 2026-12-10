@@ -70,6 +70,13 @@ test('scope: ** covers dot folders', () => {
   assert.deepEqual(f.filter((x) => x.check === 'scope'), []);
 });
 
+test('deny: flags a changed existing file, not a new file', () => {
+  const r = repo({ 'a/old.html': '<p>a</p>\n' });
+  r.write({ 'a/old.html': '<p>b</p>\n', 'a/new.html': '<p>c</p>\n', 'a/x.ts': '' });
+  const f = runChecks(r.profile(), snapshot(r.root, 'HEAD'), { only: ['protected'], role: 'implementer', deny: ['**/*.html'] });
+  assert.deepEqual(f.filter((x) => x.check === 'deny').map((x) => x.file), ['a/old.html']);
+});
+
 test('comments: regex literals with slashes are not comments', () => {
   const r = repo();
   r.write({ 'a.ts': 'export const re = /\\/i18n\\//;\nexport const b = 1;\n' });

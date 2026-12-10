@@ -15,3 +15,14 @@ export const scope = (globs: string[]): Check => (input) =>
   input.snap.changes
     .filter((c) => !match(c.path, globs))
     .map((c) => finding('scope', c.path, `outside the ticket scope: ${globs.join(', ')}`));
+
+/**
+ * Flags each existing file that the role changes and that matches a deny glob. A new file is not flagged.
+ * @param globs The deny globs of the role.
+ * @param role The id of the role.
+ * @returns A check that gives a deny finding for each such file.
+ */
+export const deny = (globs: string[], role: string): Check => (input) =>
+  input.snap.changes
+    .filter((c) => c.status !== 'A' && match(c.path, globs))
+    .map((c) => finding('deny', c.path, `the ${role} role must not change this existing file: ${globs.join(', ')}`));
