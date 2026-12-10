@@ -64,4 +64,5 @@ test('the ultra voice speaks like a caveman, the STE voice applies to prose only
   assert.match(section('ultra', ''), /caveman/);
   assert.match(section('ultra', ''), /X -> Y/);
   assert.match(section('ste', ''), /prose only/);
+  assert.match(section('ste', ''), /already -> before/);
 });

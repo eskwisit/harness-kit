@@ -1,3 +1,5 @@
+import { hintLine } from '@eskwisit/ste';
+
 export const VOICES = ['ste', 'mumble', 'ultra', 'off'] as const;
 export type Voice = (typeof VOICES)[number];
 
@@ -19,6 +21,7 @@ const TEXT: Record<Voice, string[]> = {
     '- Write an instruction in the imperative, with max 20 words. Write a description with max 25 words.',
     '- Use the active voice, simple tenses and articles. Do not use contractions.',
     '- Use one term for one thing and approved STE words.',
+    `- Replace common rejected words: ${hintLine()}.`,
     `- ${KEEP}`,
     `- ${DIFF}`,
     `- ${QUIET}`,
