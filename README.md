@@ -19,7 +19,7 @@ Small, deterministic harnesses for AI agents. They work in Claude Code, pi and P
 
 - `core` gives the profile, git and jj, the `hk` CLI and the contracts: `Command`, `Check`, `Plugin` and `Proof`. `ste` is a library: the dictionary and the prose check.
 - Each harness (`gate`, `commit`, `notes`, `superagent`, `mumble`, `ast`) imports only `core` and `ste`. A harness does not import a different harness. The test in `tools/test/layers.test.ts` makes sure of this.
-- `core` and `ste` are peer dependencies. Each harness gives one `plugin`: its commands, its gate checks and its context lines. `hk` uses the plugins that `plugins` in `harness.json` names. By default, `hk` uses all the harnesses.
+- `core` and `ste` are peer dependencies. Each harness gives one `plugin`: its commands, its gate checks and its context lines. `hk` uses the plugins that `plugins` in `harness.json` names. By default, `hk` uses `gate`, `commit`, `superagent` and `notes`. It also uses each installed harness that has `"hk": { "plugin": true }`, for example `ast`.
 - `superagent` runs `hk gate --json` to get each proof. Thus `hk run` works only when `@eskwisit/gate` is installed.
 
 ## Use in a repo

@@ -13,7 +13,7 @@ pnpm add -D @eskwisit/ste
 ## What it checks
 
 - Words that are not approved. The check gives the approved words to use.
-- Sentences of more than 20 words.
+- Sentences that are too long: max 20 words in an instruction, max 25 words in a description.
 - Contractions.
 - It does not check code. It lets you use technical names, software terms and the terms of the profile.
 
