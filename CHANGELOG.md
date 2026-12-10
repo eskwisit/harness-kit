@@ -1,3 +1,29 @@
+## 0.9.1 (2026-12-10)
+
+### 🚀 Features
+
+- **core:** add the agent log and hk agents ([8d458d3](https://github.com/eskwisit/harness-kit/commit/8d458d3))
+- **core:** send a request of more than one role to plan and run ([fea8457](https://github.com/eskwisit/harness-kit/commit/fea8457))
+- **core:** give the doc and bypass rules of each language of the stack ([f894cf5](https://github.com/eskwisit/harness-kit/commit/f894cf5))
+- **gate:** show the subagents of a session ([f2ab16c](https://github.com/eskwisit/harness-kit/commit/f2ab16c))
+- **gate:** start jj at the start of a session when jj is installed ([9ad0041](https://github.com/eskwisit/harness-kit/commit/9ad0041))
+- **mumble:** show ste hints in the ste voice ([ddcfb8a](https://github.com/eskwisit/harness-kit/commit/ddcfb8a))
+- **ste:** add hints for top rejected words and more software terms ([b01c7d3](https://github.com/eskwisit/harness-kit/commit/b01c7d3))
+- **superagent:** log the workers of hk run ([509a613](https://github.com/eskwisit/harness-kit/commit/509a613))
+
+### 🩹 Fixes
+
+- **core:** split the comment rule and the doc comment rule ([002cfda](https://github.com/eskwisit/harness-kit/commit/002cfda))
+
+### 💅 Refactors
+
+- **core:** rename designSystem to uiLibraries and figma to the design list ([516db2e](https://github.com/eskwisit/harness-kit/commit/516db2e))
+- **core:** keep only plan and run in the rule for more than one role ([cd93cd6](https://github.com/eskwisit/harness-kit/commit/cd93cd6))
+
+### ❤️ Thank You
+
+- Esk @eskwisit
+
 ## v0.9.0 (2026-12-10)
 
 | Package | Version |
