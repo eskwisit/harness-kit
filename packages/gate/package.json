@@ -32,7 +32,8 @@
     "dist",
     "bundle",
     ".claude-plugin",
-    "hooks"
+    "hooks",
+    "commands"
   ],
   "pi": {
     "extensions": [
