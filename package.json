@@ -17,6 +17,9 @@
     "bench": "node --conditions=hk-source tools/bench/bench.ts"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eskwisit/ast": "workspace:*",
     "@eskwisit/commit": "workspace:*",
     "@eskwisit/core": "workspace:*",
     "@eskwisit/gate": "workspace:*",

@@ -24,18 +24,6 @@
       "revert",
       "test"
     ],
-    "scopes": [
-      "core",
-      "gate",
-      "commit",
-      "superagent",
-      "notes",
-      "ste",
-      "mumble",
-      "deps",
-      "workspace",
-      "packages"
-    ],
     "map": {
       "packages/core/**": "core",
       "packages/gate/**": "gate",
@@ -43,7 +31,8 @@
       "packages/superagent/**": "superagent",
       "packages/notes/**": "notes",
       "packages/ste/**": "ste",
-      "packages/mumble/**": "mumble"
+      "packages/mumble/**": "mumble",
+      "packages/ast/**": "ast"
     }
   },
   "limits": {
