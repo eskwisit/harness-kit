@@ -8,6 +8,7 @@ import { system } from '../src/prompt.ts';
 import { role } from '@eskwisit/core';
 import { add, failedFiles, hkDir, list, overlaps } from '../src/store.ts';
 import { land, prepare, shim } from '../src/worktree.ts';
+import { inCheckout, nextWave } from '../src/in-checkout.ts';
 import { proveWithGate } from '../src/prove-with-gate.ts';
 import { jj, snapshot, writeTree } from '@eskwisit/core';
 import { colocate, repo } from '@eskwisit/core/testing';
@@ -123,4 +124,15 @@ test('the files of a failed gate come from its finding lines', () => {
   writeFileSync(join(dir, 'T3.failed'), 'src/a.ts:9 docs: "duration" is not STE\nsrc/a.ts ste: x\ntest/b.spec.ts:2 bypass: y\nnot a finding\n');
   assert.deepEqual(failedFiles(r.root, 'T3'), ['src/a.ts', 'test/b.spec.ts']);
   assert.deepEqual(failedFiles(r.root, 'T4'), []);
+});
+
+test('worktrees.exclude sends a ticket to the main checkout, alone in its wave', () => {
+  const t = (id: string, paths: string[]) => ({ id, paths });
+  assert.equal(inCheckout(t('a', ['src/x.ts']), ['**']), true);
+  assert.equal(inCheckout(t('a', ['src/x.ts']), ['apps/**']), false);
+  assert.equal(inCheckout(t('a', ['apps/web/y.ts']), ['apps/**']), true);
+  const ready = [t('a', ['src/x.ts']), t('b', ['apps/y.ts']), t('c', ['lib/z.ts'])];
+  assert.deepEqual(nextWave(ready, ['apps/**'], 4).map((x) => x.id), ['a', 'c']);
+  assert.deepEqual(nextWave([ready[1]!, ready[0]!], ['apps/**'], 4).map((x) => x.id), ['b']);
+  assert.deepEqual(nextWave(ready, [], 2).map((x) => x.id), ['a', 'b']);
 });

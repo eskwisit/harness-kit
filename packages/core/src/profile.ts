@@ -42,6 +42,7 @@ export type Profile = {
   thinking: Thinking;
   roles: Record<string, RoleOverride>;
   plugins: string[];
+  worktrees: { exclude: string[] };
 };
 
 export const PROFILE_FILE = 'harness.json';
@@ -113,6 +114,7 @@ export function detect(root: string): Profile {
     thinking: {},
     roles: { 'e2e-tester': { write: e2e.write } },
     plugins: existsSync(root) ? findPlugins(root) : DEFAULT_PLUGINS,
+    worktrees: { exclude: [] },
   };
 }
 
@@ -151,6 +153,7 @@ export function load(root: string): Profile {
     limits: { ...base.limits, ...(file['limits'] as object) },
     ste: { ...base.ste, ...(file['ste'] as object) },
     roles: { ...base.roles, ...(file['roles'] as object) },
+    worktrees: { ...base.worktrees, ...(file['worktrees'] as object) },
     commands: (file['commands'] as Record<string, string> | undefined) ?? base.commands,
     plugins: mergePlugins(base.plugins, [...((packs as string[] | undefined) ?? []), ...((plugins as string[] | undefined) ?? [])]),
   } as Profile;

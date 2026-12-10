@@ -92,6 +92,14 @@
         "roles": { "type": "object", "additionalProperties": { "$ref": "#/$defs/effort" }, "description": "The level of a role id or a tier." }
       }
     },
+    "worktrees": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The tickets that hk run does not put in a worktree.",
+      "properties": {
+        "exclude": { "$ref": "#/$defs/strings", "description": "The path globs of the tickets that run in the main checkout, one at a time. The glob ** sends all the tickets to the main checkout." }
+      }
+    },
     "roles": {
       "type": "object",
       "description": "Changes to a role, by role id, or a new role with does and write. hk init finds the paths of the e2e specs.",

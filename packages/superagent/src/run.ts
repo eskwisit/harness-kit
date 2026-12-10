@@ -6,6 +6,7 @@ import { citations } from './citations.ts';
 import { role as getRole } from '@eskwisit/core';
 import { proveWithGate } from './prove-with-gate.ts';
 import { failedFiles, gateFailed, list, save, type Ticket } from './store.ts';
+import { inCheckout, nextWave } from './in-checkout.ts';
 import { land, prepare, remove, shim } from './worktree.ts';
 
 export type RunOptions = { host: Host; parallel: number; retries: number; timeoutMin: number; cli: string; log: (line: string) => void };
@@ -20,11 +21,12 @@ export async function run(profile: Profile, opts: RunOptions): Promise<boolean> 
     const all = list(root);
     const ready = all.filter((t) => t.status === 'todo' && t.after.every((a) => FINISHED.includes(all.find((x) => x.id === a)?.status ?? '')));
     if (!ready.length) return report(all, opts.log);
-    const wave = ready.slice(0, opts.parallel);
-    opts.log(`wave: ${wave.map((t) => `${t.id} ${t.role}`).join(', ')}`);
+    const wave = nextWave(ready, profile.worktrees.exclude, opts.parallel);
+    const local = inCheckout(wave[0]!, profile.worktrees.exclude);
+    opts.log(`wave${local ? ' (main checkout)' : ''}: ${wave.map((t) => `${t.id} ${t.role}`).join(', ')}`);
     const before = writeTree(root);
     await Promise.all(wave.map((t) => work(profile, t, bin, opts)));
-    if (writeTree(root) !== before) {
+    if (!local && writeTree(root) !== before) {
       opts.log('stop: the checkout changed while workers ran. Check it, then run hk run again.');
       return report(list(root), opts.log);
     }
@@ -35,7 +37,8 @@ export async function run(profile: Profile, opts: RunOptions): Promise<boolean> 
 async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOptions) {
   const root = profile.root;
   const r = getRole(ticket.role, profile);
-  const tree = prepare(root, ticket.id);
+  const local = inCheckout(ticket, profile.worktrees.exclude);
+  const tree = local ? { dir: root, base: writeTree(root) } : prepare(root, ticket.id);
   let t = save(root, { ...ticket, status: 'running', base: tree.base });
   const env = { ...process.env, PATH: `${bin}:${process.env['PATH'] ?? ''}`, HK_TICKET: t.id };
   const sys = system(r, t);
@@ -46,13 +49,17 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
     const cmd = argv(opts.host, r, sys, message(t, ctx, feedback), modelFor(opts.host, r, profile.models), effortFor(r, profile));
     const res = await launch(cmd, tree.dir, env, opts.timeoutMin * 60_000);
     t = { ...t, attempts: attempt + 1, report: res.text, costUsd: (t.costUsd ?? 0) + (res.cost ?? 0) };
-    if (res.code !== 0) return finish(root, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, true);
+    if (res.code !== 0) return finish(root, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, !local);
     const blocked = /^BLOCKED:.*$/m.exec(res.text)?.[0];
-    if (blocked) return finish(root, { ...t, status: 'blocked', note: blocked }, opts, true);
+    if (blocked) return finish(root, { ...t, status: 'blocked', note: blocked }, opts, !local);
     const verdict = r.write.length ? await writerProof(bin, tree.dir, t, env) : readerProof(tree.dir, t);
     t = { ...t, proof: verdict.proof };
     const lesson = lessonOf(res.text, attempt > 0 || gateFailed(root, t.id));
-    if (verdict.ok) return finish(root, { ...t, status: r.write.length ? 'proved' : 'done', ...(lesson ? { lesson } : {}) }, opts, !r.write.length);
+    if (verdict.ok && local && r.write.length) {
+      finish(root, { ...t, status: 'landed', ...(lesson ? { lesson } : {}) }, opts, false);
+      return learn(profile, { ...t, ...(lesson ? { lesson } : {}) }, opts);
+    }
+    if (verdict.ok) return finish(root, { ...t, status: r.write.length ? 'proved' : 'done', ...(lesson ? { lesson } : {}) }, opts, !r.write.length && !local);
     feedback = verdict.out;
   }
   return finish(root, { ...t, status: 'failed', note: feedback?.split('\n')[0] }, opts, false);

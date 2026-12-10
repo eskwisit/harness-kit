@@ -59,3 +59,11 @@ test('generated accepts the files that hk wrote, and not a change of the user te
   r.write({ 'AGENTS.md': readFileSync(join(r.root, 'AGENTS.md'), 'utf8').replace('# Team', '# Changed') });
   assert.deepEqual(generated(profile, 'HEAD', ['AGENTS.md']), []);
 });
+
+test('with worktrees.exclude **, the hk section forbids a worktree', () => {
+  const p = repo().profile();
+  assert.match(block(p), /For parallel work/);
+  const text = block({ ...p, worktrees: { exclude: ['**'] } });
+  assert.match(text, /Do not make a git worktree/);
+  assert.doesNotMatch(text, /For parallel work/);
+});
