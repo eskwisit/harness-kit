@@ -1,5 +1,5 @@
 {
-  "name": "@eskwisit/superagent",
+  "name": "@eskwisit/kingpin",
   "version": "0.9.1",
   "description": "Tickets, workers in worktrees and proofs from the gate: hk plan, hk run.",
   "keywords": [
@@ -11,7 +11,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eskwisit/harness-kit.git",
-    "directory": "packages/superagent"
+    "directory": "packages/kingpin"
   },
   "publishConfig": {
     "access": "public"

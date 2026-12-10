@@ -26,15 +26,15 @@ importers:
       '@eskwisit/gate':
         specifier: workspace:*
         version: link:packages/gate
+      '@eskwisit/kingpin':
+        specifier: workspace:*
+        version: link:packages/kingpin
       '@eskwisit/notes':
         specifier: workspace:*
         version: link:packages/notes
       '@eskwisit/ste':
         specifier: workspace:*
         version: link:packages/ste
-      '@eskwisit/superagent':
-        specifier: workspace:*
-        version: link:packages/superagent
       '@nx/js':
         specifier: 24.1.1
         version: 24.1.1(@babel/traverse@7.29.17(supports-color@7.2.0))(nx@24.1.1(typescript@6.0.3))(supports-color@7.2.0)(typescript@6.0.3)
@@ -92,6 +92,18 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
 
+  packages/kingpin:
+    devDependencies:
+      '@eskwisit/core':
+        specifier: workspace:^
+        version: link:../core
+      '@eskwisit/gate':
+        specifier: workspace:^
+        version: link:../gate
+      '@eskwisit/notes':
+        specifier: workspace:^
+        version: link:../notes
+
   packages/mumble:
     devDependencies:
       '@eskwisit/ste':
@@ -112,18 +124,6 @@ importers:
       pdfjs-dist:
         specifier: ^4.10.38
         version: 4.10.38
-
-  packages/superagent:
-    devDependencies:
-      '@eskwisit/core':
-        specifier: workspace:^
-        version: link:../core
-      '@eskwisit/gate':
-        specifier: workspace:^
-        version: link:../gate
-      '@eskwisit/notes':
-        specifier: workspace:^
-        version: link:../notes
 
   tools: {}
 

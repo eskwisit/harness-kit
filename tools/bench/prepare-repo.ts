@@ -8,7 +8,7 @@ import type { Gotcha } from './load-task.ts';
 /**
  * A benchmark arm: letters that add one thing each to the plain repo.
  * A: the repo only. R: the rules of hk and the gotchas as text in AGENTS.md, without hk. B: hk, the gotchas in the notes tree and the hooks of hk. M: the mumble plugin.
- * S: hk, and the task goes to one superagent ticket that `hk run` does.
+ * S: hk, and the task goes to one kingpin ticket that `hk run` does.
  */
 export type Arm = string;
 
@@ -25,7 +25,7 @@ export const BENCH_PROFILE = {
   checks: ['protected', 'bypass', 'comments', 'docs', 'limits', 'naming', 'ste'],
 } as const;
 
-const HARNESSES = ['core', 'gate', 'commit', 'notes', 'ste', 'superagent'];
+const HARNESSES = ['core', 'gate', 'commit', 'notes', 'ste', 'kingpin'];
 
 /**
  * Makes a new git repo from the fixture in the temporary folder of the system.

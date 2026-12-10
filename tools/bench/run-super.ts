@@ -33,7 +33,7 @@ export function sumWorkers(log: string): AgentRun {
 }
 
 /**
- * Gives the task to one superagent ticket and runs `hk run` with Claude Code. A wrapper in front of `claude` keeps the result of each worker run.
+ * Gives the task to one kingpin ticket and runs `hk run` with Claude Code. A wrapper in front of `claude` keeps the result of each worker run.
  * The workers cannot commit: `hk run` puts the proved change in the checkout without a commit.
  * @param dir - The repo folder with hk.
  * @param prompt - The task.

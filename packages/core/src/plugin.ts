@@ -24,7 +24,7 @@ export type Plugin = {
 };
 
 /** The harnesses that hk always tries to load. */
-export const DEFAULT_PLUGINS = ['@eskwisit/gate', '@eskwisit/commit', '@eskwisit/superagent', '@eskwisit/notes'];
+export const DEFAULT_PLUGINS = ['@eskwisit/gate', '@eskwisit/commit', '@eskwisit/kingpin', '@eskwisit/notes'];
 
 type Warn = (line: string) => void;
 

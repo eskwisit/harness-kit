@@ -25,7 +25,7 @@
     "@eskwisit/gate": "workspace:*",
     "@eskwisit/notes": "workspace:*",
     "@eskwisit/ste": "workspace:*",
-    "@eskwisit/superagent": "workspace:*",
+    "@eskwisit/kingpin": "workspace:*",
     "@nx/js": "24.1.1",
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",

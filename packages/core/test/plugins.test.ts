@@ -52,7 +52,7 @@ test('a dependency with hk.plugin plugs in by itself and brings its roles and ru
 test('harness.json adds plugins, removes a plugin with !', () => {
   const r = repo({ 'package.json': JSON.stringify({ name: 'lib' }), 'nx.json': '{}' });
   writeFileSync(join(r.root, 'harness.json'), JSON.stringify({ plugins: ['a11y', 'conventions', '!nx', '!@eskwisit/notes'] }));
-  assert.deepEqual(load(r.root).plugins, ['@eskwisit/gate', '@eskwisit/commit', '@eskwisit/superagent', 'a11y', 'conventions']);
+  assert.deepEqual(load(r.root).plugins, ['@eskwisit/gate', '@eskwisit/commit', '@eskwisit/kingpin', 'a11y', 'conventions']);
 });
 
 test('the profile can add a role and change a role', () => {

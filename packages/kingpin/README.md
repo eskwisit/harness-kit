@@ -1,11 +1,11 @@
-# @eskwisit/superagent
+# @eskwisit/kingpin
 
 Tickets for agents. Each worker does one ticket in its own git worktree. The gate must accept the work before it goes into the main checkout.
 
 ## Install
 
 ```sh
-pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/superagent
+pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/kingpin
 ```
 
 `hk run` uses `@eskwisit/gate` to get each proof. `@eskwisit/notes` is optional.

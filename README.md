@@ -9,7 +9,7 @@ Small, deterministic harnesses for AI agents. They work in Claude Code, pi and P
 | `@eskwisit/core` | The core: repo profile, git, rules, roles, context and the `hk` CLI. |
 | `@eskwisit/gate` | The checks and the gate: `hk gate`, `hk ste`. |
 | `@eskwisit/commit` | The commit rules: `hk commit`. |
-| `@eskwisit/superagent` | Tickets, workers and proofs: `hk plan`, `hk run`, `hk ticket`. |
+| `@eskwisit/kingpin` | Tickets, workers and proofs: `hk plan`, `hk run`, `hk ticket`. |
 | `@eskwisit/notes` | Micro-notes in `.agents/notes`: `hk notes`, `harness-notes`. |
 | `@eskwisit/ast` | Optional. The checks on the syntax tree of the code. Its `bypass` check replaces the `bypass` check of the gate. |
 | `@eskwisit/ste` | The ASD-STE100 dictionary (Issue 9) and the prose check. |
@@ -18,13 +18,13 @@ Small, deterministic harnesses for AI agents. They work in Claude Code, pi and P
 ## Structure
 
 - `core` gives the profile, git and jj, the `hk` CLI and the contracts: `Command`, `Check`, `Plugin` and `Proof`. `ste` is a library: the dictionary and the prose check.
-- Each harness (`gate`, `commit`, `notes`, `superagent`, `mumble`, `ast`) imports only `core` and `ste`. A harness does not import a different harness. The test in `tools/test/layers.test.ts` makes sure of this.
-- `core` and `ste` are peer dependencies. Each harness gives one `plugin`: its commands, its gate checks and its context lines. `hk` uses the plugins that `plugins` in `harness.json` names. By default, `hk` uses `gate`, `commit`, `superagent` and `notes`. It also uses each installed harness that has `"hk": { "plugin": true }`, for example `ast`.
-- `superagent` runs `hk gate --json` to get each proof. Thus `hk run` works only when `@eskwisit/gate` is installed.
+- Each harness (`gate`, `commit`, `notes`, `kingpin`, `mumble`, `ast`) imports only `core` and `ste`. A harness does not import a different harness. The test in `tools/test/layers.test.ts` makes sure of this.
+- `core` and `ste` are peer dependencies. Each harness gives one `plugin`: its commands, its gate checks and its context lines. `hk` uses the plugins that `plugins` in `harness.json` names. By default, `hk` uses `gate`, `commit`, `kingpin` and `notes`. It also uses each installed harness that has `"hk": { "plugin": true }`, for example `ast`.
+- `kingpin` runs `hk gate --json` to get each proof. Thus `hk run` works only when `@eskwisit/gate` is installed.
 
 ## Use in a repo
 
-1. Install: `pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/commit @eskwisit/superagent @eskwisit/notes`. For the AST checks, also add `@eskwisit/ast`.
+1. Install: `pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/commit @eskwisit/kingpin @eskwisit/notes`. For the AST checks, also add `@eskwisit/ast`.
 2. Install the `hk` agent plugin, then start a session. No other command is necessary.
 3. In the `commit-msg` hook, run: `pnpm hk commit check "$1"`.
 4. In CI, run: `pnpm hk sync --check` and `pnpm hk gate`.

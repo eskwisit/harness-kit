@@ -39,7 +39,7 @@ const runCommand: Command = async (args, ctx) => {
   return ok ? 0 : 1;
 };
 
-/** The hk subcommands of the superagent harness. */
+/** The hk subcommands of the kingpin harness. */
 export const commands: Record<string, Command> = { ticket: (args, ctx) => ticket(args, ctx), plan: planCommand, run: runCommand, bus: busCommand };
 
 function ticket(args: string[], ctx: CommandContext): number {
