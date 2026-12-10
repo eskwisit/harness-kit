@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.6.2 (2026-12-10)
+
+| Package | Version |
+| --- | --- |
+| [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.6.2) | 0.6.2 |
+| [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.6.2) | 0.6.2 |
+| [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.6.2) | 0.6.2 |
+| [@eskwisit/mumble](https://www.npmjs.com/package/@eskwisit/mumble/v/0.6.2) | 0.6.2 |
+| [@eskwisit/notes](https://www.npmjs.com/package/@eskwisit/notes/v/0.6.2) | 0.6.2 |
+| [@eskwisit/ste](https://www.npmjs.com/package/@eskwisit/ste/v/0.6.2) | 0.6.2 |
+| [@eskwisit/superagent](https://www.npmjs.com/package/@eskwisit/superagent/v/0.6.2) | 0.6.2 |
+
+### 🚀 Features
+
+- **packages:** add the /hk and /mumble slash commands ([cb1dab6](https://github.com/eskwisit/harness-kit/commit/cb1dab6))
+
+### 🩹 Fixes
+
+- **gate:** stop hook accepts file changes from before the session ([938e8de](https://github.com/eskwisit/harness-kit/commit/938e8de))
+- **gate:** find node for hk when the desktop app has no node on PATH ([0c0b01a](https://github.com/eskwisit/harness-kit/commit/0c0b01a))
+
 ## v0.6.1 (2026-12-09)
 
 | Package | Version |
