@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/ste",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "The ASD-STE100 dictionary (Issue 9) and the prose check.",
   "keywords": [
     "ai-agents",

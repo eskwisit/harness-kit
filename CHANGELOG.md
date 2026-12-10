@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.7.0 (2026-12-10)
+
+| Package | Version |
+| --- | --- |
+| [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.7.0) | 0.7.0 |
+| [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.7.0) | 0.7.0 |
+| [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.7.0) | 0.7.0 |
+| [@eskwisit/mumble](https://www.npmjs.com/package/@eskwisit/mumble/v/0.7.0) | 0.7.0 |
+| [@eskwisit/notes](https://www.npmjs.com/package/@eskwisit/notes/v/0.7.0) | 0.7.0 |
+| [@eskwisit/ste](https://www.npmjs.com/package/@eskwisit/ste/v/0.7.0) | 0.7.0 |
+| [@eskwisit/superagent](https://www.npmjs.com/package/@eskwisit/superagent/v/0.7.0) | 0.7.0 |
+
+### 🚀 Features
+
+- **core:** use jj when the repo is a colocated jj repo, else git ([e3e2271](https://github.com/eskwisit/harness-kit/commit/e3e2271))
+
 ## v0.6.2 (2026-12-10)
 
 | Package | Version |
