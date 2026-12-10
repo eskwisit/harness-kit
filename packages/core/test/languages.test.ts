@@ -19,7 +19,7 @@ test('a Node repo gets the JSDoc rule only for its script files', () => {
   assert.deepEqual(languages(p).map((l) => l.id), ['ts']);
   assert.match(context(p, ['src/a.ts']), /Write one JSDoc/);
   assert.doesNotMatch(context(p, ['src/a.html']), /JSDoc/);
-  assert.match(block(p), /doc comment on each public declaration only: JSDoc in TypeScript and JavaScript\./);
+  assert.match(block(p), /^- Write a doc comment on each exported declaration and public method: JSDoc in TypeScript and JavaScript\. Do not write a doc comment on other code\.$/m);
 });
 
 test('a Rust repo gets rustdoc and the Rust bypass markers, not JSDoc', () => {

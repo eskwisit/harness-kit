@@ -10,7 +10,8 @@ hk writes this section at the start of each session. Write your own text before 
 - Give a specific task to the subagent `hk-<role>`. Roles: `pnpm hk roles`.
 - If your agent does not run `pnpm hk hook`, run `pnpm hk agents start --role <role> --goal "<goal>"` for each subagent, then `pnpm hk agents end <id>`. To see all agents, run: `pnpm hk agents`.
 - Write prose in ASD-STE100. Check it with: `pnpm hk ste <files>`.
-- Do not write comments in code. Write a doc comment on each public declaration only: JSDoc in TypeScript and JavaScript.
+- Do not write comments in code.
+- Write a doc comment on each exported declaration and public method: JSDoc in TypeScript and JavaScript. Do not write a doc comment on other code.
 - Found a trap: make it a test or a lint rule. Else run: `pnpm hk notes add "<cause> -> <fix>" --path <file or folder>`.
 - A gotcha is incorrect or expired: `pnpm hk notes rm <file> "<words of the gotcha>"`.
 <!-- hk:end -->
