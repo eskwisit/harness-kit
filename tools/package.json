@@ -8,7 +8,14 @@
   "nx": {
     "targets": {
       "test": {
-        "inputs": ["default", "{workspaceRoot}/packages/*/src/**/*", "{workspaceRoot}/packages/*/package.json"]
+        "inputs": [
+          "default",
+          "{workspaceRoot}/packages/*/src/**/*",
+          "{workspaceRoot}/packages/*/package.json"
+        ],
+        "dependsOn": [
+          "^build"
+        ]
       }
     }
   }
