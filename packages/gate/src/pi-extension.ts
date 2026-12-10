@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { hookEnv } from './hook-env.ts';
 
 type Part = { type?: string; text?: string };
 type Event = { toolName?: string; input?: Record<string, unknown>; content?: Part[]; systemPrompt?: string };
@@ -43,19 +44,27 @@ export function hkBin(root: string): string | null {
   return existsSync(bin) ? bin : null;
 }
 
-function runHook(root: string, input: Record<string, unknown>, timeout: number): Promise<Output | null> {
+type Run = { stdout: string; stderr: string; code: number };
+
+async function runHk(root: string, args: string[], stdin: string, timeout: number): Promise<Run | null> {
   const bin = hkBin(root);
-  if (!bin) return Promise.resolve(null);
+  if (!bin) return null;
+  const env = await hookEnv();
   return new Promise((done) => {
-    const child = execFile(bin, ['hook'], { cwd: root, timeout, maxBuffer: 1 << 20 }, (_err, stdout) => {
-      try {
-        done(stdout.trim() ? (JSON.parse(stdout) as Output) : null);
-      } catch {
-        done(null);
-      }
+    const child = execFile(bin, args, { cwd: root, env, timeout, maxBuffer: 1 << 20 }, (err, stdout, stderr) => {
+      done({ stdout, stderr, code: err ? Number(err.code) || 1 : 0 });
     });
-    child.stdin?.end(JSON.stringify(input));
+    child.stdin?.end(stdin);
   });
+}
+
+async function runHook(root: string, input: Record<string, unknown>, timeout: number): Promise<Output | null> {
+  const out = (await runHk(root, ['hook'], JSON.stringify(input), timeout))?.stdout.trim();
+  try {
+    return out ? (JSON.parse(out) as Output) : null;
+  } catch {
+    return null;
+  }
 }
 
 const context = (out: Output | null) => out?.hookSpecificOutput?.additionalContext ?? '';
@@ -73,10 +82,9 @@ async function onToolResult(root: string, session: string, e: Event) {
   return text ? { content: [...(e.content ?? []), { type: 'text', text }] } : undefined;
 }
 
-async function onCommand(pi: Pi, root: string, args: string, ctx: Ctx) {
-  const bin = hkBin(root);
-  if (!bin || !pi.exec) return void ctx.ui?.notify?.('hk: this project has no node_modules/.bin/hk.', 'warning');
-  const r = await pi.exec(bin, args.trim().split(/\s+/).filter(Boolean), { cwd: root, timeout: 300_000 });
+async function onCommand(root: string, args: string, ctx: Ctx) {
+  const r = await runHk(root, args.trim().split(/\s+/).filter(Boolean), '', 300_000);
+  if (!r) return void ctx.ui?.notify?.('hk: this project has no node_modules/.bin/hk.', 'warning');
   ctx.ui?.notify?.(`${r.stdout}${r.stderr}`.trim().slice(-1500) || `hk exited with code ${r.code}`, r.code ? 'error' : 'info');
 }
 
@@ -104,5 +112,5 @@ export default function hkExtension(pi: Pi): void {
     own = true;
     pi.sendUserMessage(out.reason, { deliverAs: 'followUp' });
   });
-  pi.registerCommand?.('hk', { description: 'Run hk in this project, for example: /hk gate all', handler: (args, ctx) => onCommand(pi, root(ctx), args, ctx) });
+  pi.registerCommand?.('hk', { description: 'Run hk in this project, for example: /hk gate all', handler: (args, ctx) => onCommand(root(ctx), args, ctx) });
 }
