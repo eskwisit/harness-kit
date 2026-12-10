@@ -11,7 +11,8 @@ export function context(profile: Profile, paths: string[], roleId?: string): str
   const head = [
     `repo ${profile.name}: ${profile.workspace}, ${profile.pm}${profile.prefix ? `, selector prefix ${profile.prefix}` : ''}`,
     profile.tools?.length ? `tools: ${profile.tools.join(', ')}` : '',
-    profile.designSystem.length ? `design system: ${profile.designSystem.join(', ')}${profile.figma ? `, figma ${profile.figma}` : ''}` : '',
+    profile.uiLibraries.length ? `ui libraries: ${profile.uiLibraries.join(', ')}` : '',
+    profile.design.length ? `design: ${profile.design.join(', ')}. Read these files before UI work. Use their tokens and layout.` : '',
     r ? `role ${r.id}: ${r.does}. Gate: hk gate ${r.id} (checks${r.commands.filter((k) => profile.commands[k]).map((k) => `, ${k}`).join('')})` : '',
   ].filter(Boolean);
   const rules = select([...CORE, ...pluginRules(profile)], paths, roleId).map((x) => `- ${x.text}`);

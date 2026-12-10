@@ -9,19 +9,19 @@ import { repo } from '../src/testing/repo.ts';
 
 const pkg = (p: object) => `${JSON.stringify({ name: 'demo', ...p })}\n`;
 
-test('detectTools finds the Angular ecosystem and the design system from all the package.json files', () => {
+test('detectTools finds the Angular ecosystem and the UI libraries from all the package.json files', () => {
   const r = repo({
     'package.json': pkg({ dependencies: { '@angular/core': '^20', '@ngrx/signals': '^20', '@angular/material': '^20' }, devDependencies: { nx: '^21', vitest: '^3' } }),
     'libs/ui/package.json': pkg({ peerDependencies: { '@spartan-ng/brain': '^1' } }),
   });
   const found = detectTools(r.root);
   assert.deepEqual(found.tools, ['Nx', 'Angular', 'NgRx Signals', 'Vitest']);
-  assert.deepEqual(found.designSystem, ['@angular/material', '@spartan-ng/brain']);
+  assert.deepEqual(found.uiLibraries, ['@angular/material', '@spartan-ng/brain']);
 });
 
-test('detectTools finds Bootstrap and Foundation as design systems', () => {
+test('detectTools finds Bootstrap and Foundation as UI libraries', () => {
   const r = repo({ 'package.json': pkg({ dependencies: { bootstrap: '^5', 'foundation-sites': '^6' } }) });
-  assert.deepEqual(detectTools(r.root).designSystem, ['bootstrap', 'foundation-sites']);
+  assert.deepEqual(detectTools(r.root).uiLibraries, ['bootstrap', 'foundation-sites']);
 });
 
 test('detectTools finds the build, UI, chart, date and commit tools', () => {

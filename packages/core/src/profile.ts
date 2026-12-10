@@ -26,8 +26,8 @@ export type Profile = {
   pm: 'pnpm' | 'npm' | 'yarn' | 'bun';
   prefix: string;
   tools: string[];
-  designSystem: string[];
-  figma: string;
+  uiLibraries: string[];
+  design: string[];
   base: string;
   commands: Record<string, string>;
   commit: { types: string[]; scopes: string[]; sign: boolean; map?: Record<string, string>; order?: string[] };
@@ -76,7 +76,7 @@ const readJson = (file: string): Record<string, unknown> | null =>
   existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>) : null;
 
 /**
- * Finds the profile of a repo from its files: the workspace, the package manager, the tools, the design system, the plugins and the commands.
+ * Finds the profile of a repo from its files: the workspace, the package manager, the tools, the UI libraries, the plugins and the commands.
  * @param root - The repo root.
  * @returns The detected profile.
  */
@@ -98,8 +98,8 @@ export function detect(root: string): Profile {
     pm,
     prefix: detectPrefix(root),
     tools: [...found.tools, ...stacks.map((s) => s.name)],
-    designSystem: found.designSystem,
-    figma: '',
+    uiLibraries: found.uiLibraries,
+    design: [],
     base: existsSync(root) ? defaultBase(root) : 'origin/main',
     commands: { ...commands, ...(e2e.command ? { e2e: e2e.command } : {}) },
     commit: { types: COMMIT_TYPES, scopes: detectScopes(root), sign: true },
@@ -138,12 +138,12 @@ function detectScopes(root: string): string[] {
 
 /**
  * Reads the profile of a repo. Without harness.json, the profile is the detected default.
- * The plugins of harness.json, and of its old `packs` value, add to the found plugins.
+ * The plugins of harness.json add to the found plugins.
  * @param root - The repo root.
  * @returns The detected profile, with the values of harness.json on top.
  */
 export function load(root: string): Profile {
-  const { $schema: _schema, packs, plugins, ...file } = readJson(join(root, PROFILE_FILE)) ?? {};
+  const { $schema: _schema, plugins, ...file } = readJson(join(root, PROFILE_FILE)) ?? {};
   const base = detect(root);
   return {
     ...base,
@@ -155,7 +155,7 @@ export function load(root: string): Profile {
     roles: { ...base.roles, ...(file['roles'] as object) },
     worktrees: { ...base.worktrees, ...(file['worktrees'] as object) },
     commands: (file['commands'] as Record<string, string> | undefined) ?? base.commands,
-    plugins: mergePlugins(base.plugins, [...((packs as string[] | undefined) ?? []), ...((plugins as string[] | undefined) ?? [])]),
+    plugins: mergePlugins(base.plugins, (plugins as string[] | undefined) ?? []),
   } as Profile;
 }
 

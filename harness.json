@@ -4,7 +4,6 @@
   "workspace": "nx",
   "pm": "pnpm",
   "prefix": "hk",
-  "packs": [],
   "base": "HEAD",
   "commands": {
     "lint": "pnpm nx run-many -t typecheck",
@@ -95,9 +94,7 @@
     "comments": [
       "packages/*/test/**"
     ],
-    "limits": [
-      "packages/core/src/packs/**"
-    ],
+    "limits": [],
     "ste": [
       "**/CHANGELOG.md"
     ]

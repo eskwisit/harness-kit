@@ -1,8 +1,8 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** The tools and the design system of a repo, found from its package.json files. */
-export type Tools = { tools: string[]; designSystem: string[]; deps: Set<string> };
+/** The tools and the UI libraries of a repo, found from its package.json files. */
+export type Tools = { tools: string[]; uiLibraries: string[]; deps: Set<string> };
 
 const TOOLS: [string, string[]][] = [
   ['Nx', ['nx']],
@@ -54,7 +54,7 @@ const TOOLS: [string, string[]][] = [
   ['Stylelint', ['stylelint']],
 ];
 
-const DESIGN_SYSTEMS = [
+const UI_LIBRARIES = [
   '@angular/material', 'primeng', '@taiga-ui/core', '@spartan-ng/', 'ng-zorro-antd', '@ng-bootstrap/ng-bootstrap', 'ngx-bootstrap',
   '@ionic/angular', '@clr/angular', '@progress/kendo-angular-', '@siemens/ix-angular', '@mui/material', '@chakra-ui/react', 'antd', 'vuetify',
   'bootstrap', 'foundation-sites',
@@ -70,12 +70,12 @@ function readDeps(file: string): string[] {
 /**
  * Finds the tools of a repo from the dependencies of the root package.json and of the package.json files one level below apps, libs, packages and projects.
  * @param root - The repo root.
- * @returns The tool names, the design system packages and all the dependency names.
+ * @returns The tool names, the UI library packages and all the dependency names.
  */
 export function detectTools(root: string): Tools {
   const files = existsSync(join(root, 'package.json')) ? ['package.json', ...globSync('{apps,libs,packages,projects}/*/package.json', { cwd: root })] : [];
   const deps = new Set(files.flatMap((f) => readDeps(join(root, f))));
   const has = (patterns: string[]) => [...deps].some((d) => patterns.some((p) => matches(d, p)));
-  const designSystem = [...deps].filter((d) => DESIGN_SYSTEMS.some((p) => matches(d, p))).sort();
-  return { tools: TOOLS.filter(([, patterns]) => has(patterns)).map(([name]) => name), designSystem, deps };
+  const uiLibraries = [...deps].filter((d) => UI_LIBRARIES.some((p) => matches(d, p))).sort();
+  return { tools: TOOLS.filter(([, patterns]) => has(patterns)).map(([name]) => name), uiLibraries, deps };
 }

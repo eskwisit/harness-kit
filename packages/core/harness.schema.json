@@ -18,10 +18,9 @@
     "workspace": { "enum": ["nx", "angular-cli", "node", "python", "go", "rust", "maven", "gradle", "dotnet", "ruby", "php", "make"], "description": "The workspace tool or the stack. node: the commands come from the scripts of package.json or from the known tools. The other stacks come from their marker files." },
     "pm": { "enum": ["pnpm", "npm", "yarn", "bun"], "description": "The package manager." },
     "prefix": { "type": "string", "description": "The selector prefix of the components." },
-    "packs": { "$ref": "#/$defs/strings", "deprecated": true, "description": "Old name of plugins. hk adds these names to the plugins." },
     "tools": { "$ref": "#/$defs/strings", "description": "The tools of the repo, found from the dependencies and the marker files. The agent context shows them." },
-    "designSystem": { "$ref": "#/$defs/strings", "description": "The packages of the design system." },
-    "figma": { "type": "string", "description": "The Figma file of the design system." },
+    "uiLibraries": { "$ref": "#/$defs/strings", "description": "The npm packages of the UI libraries, for example [\"@angular/material\"]. hk finds them in the dependencies. The agent must use only their components." },
+    "design": { "$ref": "#/$defs/strings", "description": "The design references of the UI: repo paths or URLs, for example [\"design/kit.html\"]. Export a Claude artifact or a Figma frame to a repo file." },
     "base": { "type": "string", "description": "The git ref that the gate compares with. {base} in the commands." },
     "commands": {
       "type": "object",

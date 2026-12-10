@@ -49,9 +49,9 @@ test('a dependency with hk.plugin plugs in by itself and brings its roles and ru
   assert.deepEqual(pluginRules(p).map((x) => x.id), ['site.copy']);
 });
 
-test('harness.json adds plugins, removes a plugin with ! and reads the old packs value', () => {
+test('harness.json adds plugins, removes a plugin with !', () => {
   const r = repo({ 'package.json': JSON.stringify({ name: 'lib' }), 'nx.json': '{}' });
-  writeFileSync(join(r.root, 'harness.json'), JSON.stringify({ packs: ['a11y'], plugins: ['conventions', '!nx', '!@eskwisit/notes'] }));
+  writeFileSync(join(r.root, 'harness.json'), JSON.stringify({ plugins: ['a11y', 'conventions', '!nx', '!@eskwisit/notes'] }));
   assert.deepEqual(load(r.root).plugins, ['@eskwisit/gate', '@eskwisit/commit', '@eskwisit/superagent', 'a11y', 'conventions']);
 });
 

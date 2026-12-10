@@ -19,3 +19,10 @@ test('hk context with an unknown role gives the rules for all roles and the role
   assert.match(out, /role dev is not known.*Roles: explorer, reviewer, implementer/);
   assert.match(out, /Do not write comments/);
 });
+
+test('hk context lists the design references of the profile', () => {
+  const r = repo();
+  const out = context({ ...r.profile(), design: ['design/kit.html'] }, ['src/a.html'], 'designer');
+  assert.match(out, /design: design\/kit\.html\. Read these files before UI work/);
+  assert.doesNotMatch(context(r.profile(), ['src/a.html']), /^design:/m);
+});

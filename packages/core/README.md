@@ -24,7 +24,8 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 ## The profile
 
 - `hk` finds the values of the repo when it starts. You do not run a setup command. It finds Nx, Angular CLI, the package manager, the commit scopes and the default branch.
-- `hk` reads the dependencies of each `package.json` file. It finds the tools, for example NgRx, Vitest or Playwright, and the design system, for example Angular Material. `hk context` shows them.
+- `hk` reads the dependencies of each `package.json` file. It finds the tools, for example NgRx, Vitest or Playwright, and the UI libraries, for example Angular Material. `hk context` shows them.
+- `design` in `harness.json` gives the design files of the UI. Export a Claude artifact or a Figma frame to a repo file. `hk context` tells the agent to read them before UI work.
 - The commands come from Nx, Angular CLI, the scripts of `package.json` or the known tools.
 - The `format` command uses Prettier only when the repo has a Prettier config: `.prettierrc*`, `prettier.config.*` or a `prettier` key in `package.json`. Prettier reads its rules from that config.
 - The `style` command uses Stylelint on the CSS and SCSS files only when the repo has a Stylelint config: `.stylelintrc*`, `stylelint.config.*` or a `stylelint` key in `package.json`.

@@ -11,7 +11,7 @@ const keys = (o: object) => Object.keys(o).sort();
 
 test('the schema has each key of the profile, and no other key', () => {
   const written = JSON.parse(serialize(detect('/nonexistent'))) as Record<string, object>;
-  assert.deepEqual(keys(schema.properties).filter((k) => k !== 'docs' && k !== 'packs'), keys(written));
+  assert.deepEqual(keys(schema.properties).filter((k) => k !== 'docs'), keys(written));
   for (const k of ['limits', 'ste']) assert.deepEqual(keys(schema.properties[k]!.properties).filter((x) => x !== 'dictionary'), keys(written[k]!));
   assert.deepEqual(keys(schema.properties['commit']!.properties).filter((x) => x !== 'map' && x !== 'order'), keys(written['commit']!));
 });
