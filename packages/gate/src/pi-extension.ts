@@ -89,21 +89,25 @@ async function onCommand(root: string, args: string, ctx: Ctx) {
 }
 
 /**
- * The agent extension of hk for the desktop app and the pi CLI: it runs `hk hook` of the repo at each tool call, tool result, request and end of turn.
+ * The agent extension of hk for the desktop app and the pi CLI: it runs `hk hook` of the repo at the start of a session, and at each tool call, tool result, request and end of turn.
  * @param pi - The pi ExtensionAPI.
  */
 export default function hkExtension(pi: Pi): void {
   let session = `pi-${process.pid}-${Date.now()}`;
   let own = false;
+  let started: Promise<string> = Promise.resolve('');
   const root = (ctx?: Ctx) => ctx?.cwd ?? process.cwd();
-  pi.on('session_start', () => {
+  pi.on('session_start', (_e, ctx) => {
     session = `pi-${process.pid}-${Date.now()}`;
+    started = runHook(root(ctx), hookInput('SessionStart', session), STOP_TIMEOUT).then(context);
   });
   pi.on('tool_call', (e, ctx) => onToolCall(root(ctx), session, e, ctx));
   pi.on('tool_result', (e, ctx) => onToolResult(root(ctx), session, e));
   pi.on('before_agent_start', async (e, ctx) => {
     if (own) return void (own = false);
-    const text = context(await runHook(root(ctx), hookInput('UserPromptSubmit', session), TOOL_TIMEOUT));
+    const first = await started;
+    started = Promise.resolve('');
+    const text = [first, context(await runHook(root(ctx), hookInput('UserPromptSubmit', session), TOOL_TIMEOUT))].filter(Boolean).join('\n');
     return text ? { systemPrompt: `${e.systemPrompt ?? ''}\n\n${text}` } : undefined;
   });
   pi.on('agent_end', async (_e, ctx) => {

@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { runChecks, type Finding } from './checks/index.ts';
-import { snapshot, type Check, type Profile, type Proof, type Step } from '@eskwisit/core';
+import { generated, snapshot, type Check, type Profile, type Proof, type Step } from '@eskwisit/core';
 import { role as getRole } from '@eskwisit/core';
 
 export type { Proof, Step } from '@eskwisit/core';
@@ -9,7 +9,8 @@ export type GateOptions = { role: string; base: string; ref?: string; scope?: st
 export function gate(profile: Profile, opts: GateOptions): Proof {
   const r = opts.role === 'all' ? null : getRole(opts.role, profile);
   const snap = snapshot(opts.cwd ?? profile.root, opts.base);
-  const allow = [...(r?.allow ?? []), ...(opts.allow ?? [])];
+  const made = generated(profile, opts.base, snap.changes.map((c) => c.path));
+  const allow = [...(r?.allow ?? []), ...(opts.allow ?? []), ...made];
   const steps: Step[] = [checkStep(profile, snap, opts, allow.length ? allow : undefined)];
   const keys = r ? r.commands : ['lint', 'test', 'build'];
   for (const key of opts.commands === false ? [] : keys) {

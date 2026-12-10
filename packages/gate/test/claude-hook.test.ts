@@ -100,3 +100,13 @@ test('the Stop hook accepts the protected files from before the session and bloc
   await hook({ hook_event_name: 'PostToolUse', tool_name: 'Write', tool_input: { file_path: `${r.root}/AGENTS.md` } });
   assert.equal(await hook({ hook_event_name: 'Stop' }), null);
 });
+
+test('SessionStart writes the hk files, and the Stop checks accept them', async () => {
+  const r = repo();
+  const hook = (input: object) => claudeHook({ session_id: `start-${Date.now()}`, ...input }, r.root);
+  const session = { session_id: `start-${Date.now()}` };
+  const out = (await claudeHook({ ...session, hook_event_name: 'SessionStart' }, r.root)) as { hookSpecificOutput: { additionalContext: string } };
+  assert.match(out.hookSpecificOutput.additionalContext, /hk wrote AGENTS\.md, CLAUDE\.md, \.claude\/agents\/hk-explorer\.md/);
+  assert.equal(await claudeHook({ ...session, hook_event_name: 'Stop' }, r.root), null);
+  assert.equal(await hook({ hook_event_name: 'SessionStart' }), null);
+});

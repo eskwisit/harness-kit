@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, matchesGlob, relative } from 'node:path';
-import { load, loadPlugins, resolveBase, snapshot, type Profile } from '@eskwisit/core';
+import { block, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
 import { gate } from './gate.ts';
 
 /** The JSON that Claude Code sends to a command hook on stdin. */
@@ -119,6 +119,20 @@ export function remember(profile: Profile, input: HookInput, state: HookState, c
   if (rel && isProtected(profile, rel)) add([rel]);
 }
 
+/**
+ * Keeps the repo current at the start of a session: the start step of each plugin, then AGENTS.md, CLAUDE.md and the subagent files.
+ * @param profile - The repo profile.
+ * @param plugins - The plugins of the repo.
+ * @returns The context text for the agent, or null when nothing changed.
+ */
+export function start(profile: Profile, plugins: Plugin[]): string | null {
+  const lines = plugins.flatMap((p) => p.start?.(profile.root) ?? []);
+  const written = sync(profile, false);
+  if (written.some((p) => p.startsWith('.claude/'))) lines.push('The changed subagent files start in the next session.');
+  if (written.length) lines.push(`hk wrote ${written.join(', ')}. The rules of this repo:`, block(profile));
+  return lines.join('\n') || null;
+}
+
 const contextOutput = (event: string, parts: (string | null)[]) => {
   const text = parts.filter(Boolean).join('\n');
   return text ? { hookSpecificOutput: { hookEventName: event, additionalContext: text } } : null;
@@ -137,7 +151,7 @@ function writeState(session: string, state: HookState): void {
 }
 
 /**
- * Handles one Claude Code hook event for the repo: PreToolUse, PostToolUse, UserPromptSubmit or Stop.
+ * Handles one Claude Code hook event for the repo: SessionStart, PreToolUse, PostToolUse, UserPromptSubmit or Stop.
  * @param input - The hook input.
  * @param root - The repo root.
  * @returns The JSON output for Claude Code, or null for no output.
@@ -146,7 +160,7 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
   const profile = load(root);
   const event = input.hook_event_name ?? '';
   if (event === 'PreToolUse') return preTool(profile, input);
-  if (!['PostToolUse', 'UserPromptSubmit', 'Stop'].includes(event)) return null;
+  if (!['SessionStart', 'PostToolUse', 'UserPromptSubmit', 'Stop'].includes(event)) return null;
   const session = input.session_id ?? 'default';
   const state = readState(session);
   const plugins = await loadPlugins(profile.root, profile.plugins);
@@ -154,6 +168,7 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
   let out: object | null;
   remember(profile, input, state, () => protectedChanges(profile));
   if (event === 'Stop') out = stop(state, () => checkFindings(profile, Object.assign({}, ...plugins.map((p) => p.checks ?? {})), state.known ?? []), mail);
+  else if (event === 'SessionStart') out = contextOutput(event, [start(profile, plugins)]);
   else {
     if (event === 'UserPromptSubmit') state.blocks = 0;
     const lines = (paths: string[]) => plugins.flatMap((p) => p.context?.(profile.root, paths) ?? []);
