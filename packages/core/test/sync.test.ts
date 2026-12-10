@@ -62,8 +62,13 @@ test('generated accepts the files that hk wrote, and not a change of the user te
 
 test('with worktrees.exclude **, the hk section forbids a worktree', () => {
   const p = repo().profile();
-  assert.match(block(p), /For parallel work/);
+  assert.doesNotMatch(block(p), /Do not make a git worktree/);
   const text = block({ ...p, worktrees: { exclude: ['**'] } });
   assert.match(text, /Do not make a git worktree/);
-  assert.doesNotMatch(text, /For parallel work/);
+  assert.match(text, /plan "<request>"/);
+});
+
+test('the hk section sends a request of more than one role to plan and run', () => {
+  const text = block(repo().profile());
+  assert.match(text, /more than one role, run: `.+ plan "<request>"`, then `.+ run`\. Do not change these files in this session\./);
 });

@@ -26,9 +26,10 @@ export function block(profile: Profile): string {
     `- Before you change files, run: \`${hk} context <paths> --role <role>\`. Roles: \`${hk} roles\`.`,
     `- Before you stop, run: \`${hk} gate <role>\`. Correct each finding. Do not bypass a check.`,
     `- Commit only with: \`${hk} commit -m "<type>(<scope>): <summary>" -- <paths>\`.`,
+    `- For a request that changes files of more than one role, run: \`${hk} plan "<request>"\`, then \`${hk} run\`. Do not change these files in this session.`,
     ...(profile.worktrees.exclude.includes('**')
-      ? [`- Work in this checkout. Do not make a git worktree. For a large task, run: \`${hk} plan "<request>"\`, then \`${hk} run\`. It runs one ticket at a time here.`]
-      : [`- For parallel work, run: \`${hk} plan "<request>"\`, then \`${hk} run\`.`]),
+      ? [`- Work in this checkout. Do not make a git worktree. \`${hk} run\` does one ticket at a time here.`]
+      : []),
     `- Give a specific task to the subagent \`hk-<role>\`. Roles: \`${hk} roles\`.`,
     `- If your agent does not run \`${hk} hook\`, run \`${hk} agents start --role <role> --goal "<goal>"\` for each subagent, then \`${hk} agents end <id>\`. To see all agents, run: \`${hk} agents\`.`,
     `- Write prose in ASD-STE100. Check it with: \`${hk} ste <files>\`.`,
