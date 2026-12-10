@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, matchesGlob, relative } from 'node:path';
-import { block, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
+import { block, colocateJj, jjInstalled, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
 import { gate } from './gate.ts';
 import { agentNews, agentStart, withNews } from './agent-hook.ts';
 
@@ -123,13 +123,15 @@ export function remember(profile: Profile, input: HookInput, state: HookState, c
 }
 
 /**
- * Keeps the repo current at the start of a session: the start step of each plugin, then AGENTS.md, CLAUDE.md and the subagent files.
+ * Keeps the repo current at the start of a session: jj in the repo when jj runs, the start step of each plugin, then AGENTS.md, CLAUDE.md and the subagent files.
  * @param profile - The repo profile.
  * @param plugins - The plugins of the repo.
+ * @param hasJj - Tells if jj runs on this machine.
  * @returns The context text for the agent, or null when nothing changed.
  */
-export function start(profile: Profile, plugins: Plugin[]): string | null {
-  const lines = plugins.flatMap((p) => p.start?.(profile.root) ?? []);
+export function start(profile: Profile, plugins: Plugin[], hasJj: () => boolean = jjInstalled): string | null {
+  const lines = colocateJj(profile.root, hasJj) ? ['hk started jj in this repo (jj git init --colocate). hk now records history with jj.'] : [];
+  lines.push(...plugins.flatMap((p) => p.start?.(profile.root) ?? []));
   const written = sync(profile, false);
   if (written.some((p) => p.startsWith('.claude/'))) lines.push('The changed subagent files start in the next session.');
   if (written.length) lines.push(`hk wrote ${written.join(', ')}. The rules of this repo:`, block(profile));

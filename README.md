@@ -49,7 +49,7 @@ The hooks also move the notes of the old format into the gotcha tree. The gate a
 
 ## Git and jj
 
-hk uses jj when the repo is a colocated jj repo and `jj` is installed. Else it uses git. To start jj, run `jj git init --colocate` one time.
+When `jj` is installed, the hooks make the repo a colocated jj repo at the start of a session. Then hk uses jj. Else it uses git. The hooks do not start jj in a linked worktree or during a merge or a rebase.
 
 - `hk commit` runs `jj commit` with the given paths. The subject check stays the same.
 - `hk run` puts each ticket in one jj change, with the ticket id in the description. Then it starts a new empty change for your work.

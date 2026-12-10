@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { repo } from '@eskwisit/core/testing';
-import { claudeHook, MAX_BLOCKS, postTool, preTool, remember, stop, type HookState } from '../src/claude-hook.ts';
+import { claudeHook, MAX_BLOCKS, postTool, preTool, remember, start, stop, type HookState } from '../src/claude-hook.ts';
 
 const bash = (command: string) => ({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } });
 const decision = (out: object | null) => (out as { hookSpecificOutput?: { permissionDecision?: string } } | null)?.hookSpecificOutput?.permissionDecision;
@@ -109,4 +109,10 @@ test('SessionStart writes the hk files, and the Stop checks accept them', async 
   assert.match(out.hookSpecificOutput.additionalContext, /hk wrote AGENTS\.md, CLAUDE\.md, \.claude\/agents\/hk-explorer\.md/);
   assert.equal(await claudeHook({ ...session, hook_event_name: 'Stop' }, r.root), null);
   assert.equal(await hook({ hook_event_name: 'SessionStart' }), null);
+});
+
+test('start starts jj in the repo when jj runs, and tells the agent', () => {
+  const r = repo();
+  assert.doesNotMatch(start(r.profile(), [], () => false) ?? '', /jj/);
+  assert.match(start(repo().profile(), [], () => true) ?? '', /^hk started jj in this repo/);
 });

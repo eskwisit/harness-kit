@@ -48,7 +48,7 @@ claude plugin install hk@harness-kit
 
 | Hook | Result |
 | --- | --- |
-| Start of a session | Writes `AGENTS.md`, `CLAUDE.md` and the subagent files of the roles. Moves the notes of the old format. |
+| Start of a session | Makes the repo a colocated jj repo when `jj` is installed. Writes `AGENTS.md`, `CLAUDE.md` and the subagent files of the roles. Moves the notes of the old format. |
 | Before a tool | Stops a `git commit`, a `jj commit` or `--no-verify`. The agent must use `hk commit`. |
 | Before a change | Stops a change to a protected file until the user accepts it. |
 | After a tool | Gives the gotchas of the folder of a file, one time for each folder in a session, and the new messages. |
