@@ -53,7 +53,13 @@ claude plugin install hk@harness-kit
 | Before a request | Gives the new messages from other sessions. See `hk bus` in `@eskwisit/superagent`. |
 | Stop | Runs the checks on the changes. On a finding or a new message, the agent must continue, at most 2 times in a turn. |
 
-The hooks do nothing in a repo without `node_modules/.bin/hk`. `harness.json` is not necessary.
+The Stop checks accept a protected file in these conditions:
+
+- The file had changes before the session started.
+- The user accepted the change.
+- `hk sync` wrote the file.
+
+The `/hk` command runs `hk` with your words. The hooks do nothing in a repo without `node_modules/.bin/hk`. `harness.json` is not necessary.
 
 ## The desktop app and the pi CLI
 

@@ -4,12 +4,13 @@ import { snapshot, type Check, type Profile, type Proof, type Step } from '@eskw
 import { role as getRole } from '@eskwisit/core';
 
 export type { Proof, Step } from '@eskwisit/core';
-export type GateOptions = { role: string; base: string; ref?: string; scope?: string[]; commands?: boolean; cwd?: string; timeoutMin?: number; checks?: Record<string, Check> };
+export type GateOptions = { role: string; base: string; ref?: string; scope?: string[]; commands?: boolean; cwd?: string; timeoutMin?: number; checks?: Record<string, Check>; allow?: string[] };
 
 export function gate(profile: Profile, opts: GateOptions): Proof {
   const r = opts.role === 'all' ? null : getRole(opts.role, profile);
   const snap = snapshot(opts.cwd ?? profile.root, opts.base);
-  const steps: Step[] = [checkStep(profile, snap, opts, r?.allow)];
+  const allow = [...(r?.allow ?? []), ...(opts.allow ?? [])];
+  const steps: Step[] = [checkStep(profile, snap, opts, allow.length ? allow : undefined)];
   const keys = r ? r.commands : ['lint', 'test', 'build'];
   for (const key of opts.commands === false ? [] : keys) {
     if (!steps.every((s) => s.ok)) break;

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, matchesGlob, relative } from 'node:path';
-import { load, loadPlugins, resolveBase, type Profile } from '@eskwisit/core';
+import { load, loadPlugins, resolveBase, snapshot, type Profile } from '@eskwisit/core';
 import { gate } from './gate.ts';
 
 /** The JSON that Claude Code sends to a command hook on stdin. */
@@ -13,8 +13,8 @@ export type HookInput = {
   stop_hook_active?: boolean;
 };
 
-/** What the hook keeps for one session: the folders with gotchas shown and the number of blocked stops in this turn. */
-export type HookState = { folders: string[]; blocks: number };
+/** What the hook keeps for one session: the folders with gotchas shown, the number of blocked stops in this turn, and the protected files that the Stop checks accept. */
+export type HookState = { folders: string[]; blocks: number; known?: string[] };
 
 /** The maximum number of times that the Stop hook sends the agent back in one turn. */
 export const MAX_BLOCKS = 2;
@@ -38,6 +38,8 @@ function relPath(root: string, file: string): string | null {
   return rel.startsWith('..') ? null : rel;
 }
 
+const isProtected = (profile: Profile, rel: string) => profile.protected.some((g) => matchesGlob(rel, g));
+
 const pre = (decision: 'deny' | 'ask', reason: string) => ({
   hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decision, permissionDecisionReason: reason },
 });
@@ -56,7 +58,7 @@ export function preTool(profile: Profile, input: HookInput): object | null {
   }
   if (!WRITE_TOOLS.has(input.tool_name ?? '')) return null;
   const rel = relPath(profile.root, filePath(input));
-  if (!rel || !profile.protected.some((g) => matchesGlob(rel, g))) return null;
+  if (!rel || !isProtected(profile, rel)) return null;
   return pre('ask', `${rel} is a protected file. Only the user can authorize this change.`);
 }
 
@@ -100,6 +102,23 @@ export function stop(state: HookState, findings: () => string, mail: () => strin
   return { decision: 'block', reason };
 }
 
+/**
+ * Keeps the protected files that the agent did not change without the user: the changes from before the session,
+ * the files that the user approved, and the files that hk sync writes.
+ * @param profile - The repo profile.
+ * @param input - The hook input.
+ * @param state - The session state. The known files are added to it.
+ * @param changed - Gives the changed protected files of the repo.
+ */
+export function remember(profile: Profile, input: HookInput, state: HookState, changed: () => string[]): void {
+  const add = (paths: string[]) => (state.known = [...new Set([...(state.known ?? []), ...paths])]);
+  if (!state.known) add(changed());
+  if (input.hook_event_name !== 'PostToolUse') return;
+  if (input.tool_name === 'Bash' && /\bhk\s+sync\b/.test(String(input.tool_input?.['command'] ?? ''))) add(changed());
+  const rel = WRITE_TOOLS.has(input.tool_name ?? '') ? relPath(profile.root, filePath(input)) : null;
+  if (rel && isProtected(profile, rel)) add([rel]);
+}
+
 const contextOutput = (event: string, parts: (string | null)[]) => {
   const text = parts.filter(Boolean).join('\n');
   return text ? { hookSpecificOutput: { hookEventName: event, additionalContext: text } } : null;
@@ -133,7 +152,8 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
   const plugins = await loadPlugins(profile.root, profile.plugins);
   const mail = () => plugins.map((p) => p.inbox?.(profile.root) ?? '').filter(Boolean).join('\n');
   let out: object | null;
-  if (event === 'Stop') out = stop(state, () => checkFindings(profile, Object.assign({}, ...plugins.map((p) => p.checks ?? {}))), mail);
+  remember(profile, input, state, () => protectedChanges(profile));
+  if (event === 'Stop') out = stop(state, () => checkFindings(profile, Object.assign({}, ...plugins.map((p) => p.checks ?? {})), state.known ?? []), mail);
   else {
     if (event === 'UserPromptSubmit') state.blocks = 0;
     const lines = (paths: string[]) => plugins.flatMap((p) => p.context?.(profile.root, paths) ?? []);
@@ -143,7 +163,12 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
   return out;
 }
 
-function checkFindings(profile: Profile, checks: Parameters<typeof gate>[1]['checks']): string {
-  const proof = gate(profile, { role: 'all', base: resolveBase(profile.root, profile.base), commands: false, checks });
+function checkFindings(profile: Profile, checks: Parameters<typeof gate>[1]['checks'], allow: string[]): string {
+  const proof = gate(profile, { role: 'all', base: resolveBase(profile.root, profile.base), commands: false, checks, allow });
   return proof.steps.find((s) => !s.ok)?.out ?? '';
+}
+
+function protectedChanges(profile: Profile): string[] {
+  const snap = snapshot(profile.root, resolveBase(profile.root, profile.base));
+  return snap.changes.map((c) => c.path).filter((p) => isProtected(profile, p));
 }

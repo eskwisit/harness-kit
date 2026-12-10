@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { repo } from '@eskwisit/core/testing';
-import { MAX_BLOCKS, postTool, preTool, stop, type HookState } from '../src/claude-hook.ts';
+import { claudeHook, MAX_BLOCKS, postTool, preTool, remember, stop, type HookState } from '../src/claude-hook.ts';
 
 const bash = (command: string) => ({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } });
 const decision = (out: object | null) => (out as { hookSpecificOutput?: { permissionDecision?: string } } | null)?.hookSpecificOutput?.permissionDecision;
@@ -72,4 +72,31 @@ test('stop gives new messages when the checks are clean, and keeps them when the
   assert.equal(read, 0);
   assert.match((stop({ folders: [], blocks: 0 }, () => '', mail) as { reason: string }).reason, /api: the route/);
   assert.equal(stop({ folders: [], blocks: 0 }, () => '', () => ''), null);
+});
+
+test('remember keeps the changes from before the session, the approved files and the hk sync files', () => {
+  const r = repo();
+  const profile = r.profile();
+  const state: HookState = { folders: [], blocks: 0 };
+  const post = (tool_name: string, tool_input: Record<string, unknown>) => ({ hook_event_name: 'PostToolUse', tool_name, tool_input });
+  remember(profile, { hook_event_name: 'UserPromptSubmit' }, state, () => ['CLAUDE.md']);
+  remember(profile, post('Bash', { command: 'cat AGENTS.md' }), state, () => ['AGENTS.md']);
+  assert.deepEqual(state.known, ['CLAUDE.md']);
+  remember(profile, post('Edit', { file_path: `${r.root}/harness.json` }), state, () => []);
+  remember(profile, post('Edit', { file_path: `${r.root}/src/a.ts` }), state, () => []);
+  remember(profile, post('Bash', { command: 'pnpm hk sync' }), state, () => ['AGENTS.md']);
+  assert.deepEqual(state.known, ['CLAUDE.md', 'harness.json', 'AGENTS.md']);
+});
+
+test('the Stop hook accepts the protected files from before the session and blocks a new change', async () => {
+  const r = repo();
+  const session = `t-${process.pid}-${Date.now()}`;
+  const hook = (input: object) => claudeHook({ session_id: session, ...input }, r.root);
+  r.write({ 'CLAUDE.md': '# x\n' });
+  await hook({ hook_event_name: 'UserPromptSubmit' });
+  assert.equal(await hook({ hook_event_name: 'Stop' }), null);
+  r.write({ 'AGENTS.md': '# y\n' });
+  assert.match((await hook({ hook_event_name: 'Stop' }) as { reason: string }).reason, /AGENTS\.md protected/);
+  await hook({ hook_event_name: 'PostToolUse', tool_name: 'Write', tool_input: { file_path: `${r.root}/AGENTS.md` } });
+  assert.equal(await hook({ hook_event_name: 'Stop' }), null);
 });
