@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/gate",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "The checks and the gate of the agent harnesses: hk gate, hk ste.",
   "keywords": [
     "pi-package",

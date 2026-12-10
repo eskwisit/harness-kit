@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.9.0 (2026-12-10)
+
+| Package | Version |
+| --- | --- |
+| [@eskwisit/ast](https://www.npmjs.com/package/@eskwisit/ast/v/0.9.0) | 0.9.0 |
+| [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.9.0) | 0.9.0 |
+| [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.9.0) | 0.9.0 |
+| [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.9.0) | 0.9.0 |
+| [@eskwisit/mumble](https://www.npmjs.com/package/@eskwisit/mumble/v/0.9.0) | 0.9.0 |
+| [@eskwisit/notes](https://www.npmjs.com/package/@eskwisit/notes/v/0.9.0) | 0.9.0 |
+| [@eskwisit/ste](https://www.npmjs.com/package/@eskwisit/ste/v/0.9.0) | 0.9.0 |
+| [@eskwisit/superagent](https://www.npmjs.com/package/@eskwisit/superagent/v/0.9.0) | 0.9.0 |
+
+### 🚀 Features
+
+- **gate:** check the deny paths of a role and run format and style ([cf09650](https://github.com/eskwisit/harness-kit/commit/cf09650))
+- **core:** add the designer role, deny paths, the style command and the ui plugin ([2aaa9be](https://github.com/eskwisit/harness-kit/commit/2aaa9be))
+- **ast:** add the AST harness with a bypass check on the syntax tree ([06bcf23](https://github.com/eskwisit/harness-kit/commit/06bcf23))
+
 ## v0.8.2 (2026-12-10)
 
 | Package | Version |
