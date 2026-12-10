@@ -1,12 +1,15 @@
 # Agents
 
-hk sync writes this file. Do not edit it.
+<!-- hk:start -->
+hk writes this section at the start of each session. Write your own text before or after it.
 
 - Before you change files, run: `pnpm hk context <paths> --role <role>`. Roles: `pnpm hk roles`.
 - Before you stop, run: `pnpm hk gate <role>`. Correct each finding. Do not bypass a check.
 - Commit only with: `pnpm hk commit -m "<type>(<scope>): <summary>" -- <paths>`.
 - For parallel work, run: `pnpm hk plan "<request>"`, then `pnpm hk run`.
+- Give a specific task to the subagent `hk-<role>`. Roles: `pnpm hk roles`.
 - Write prose in ASD-STE100. Check it with: `pnpm hk ste <files>`.
 - Do not write comments in code. Write a JSDoc on each exported declaration and public method only.
 - Found a trap: make it a test or a lint rule. Else run: `pnpm hk notes add "<cause> -> <fix>" --path <file or folder>`.
 - A gotcha is incorrect or expired: `pnpm hk notes rm <file> "<words of the gotcha>"`.
+<!-- hk:end -->

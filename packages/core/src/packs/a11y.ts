@@ -28,5 +28,5 @@ const rules: Rule[] = [
 export const a11y: Pack = {
   id: 'a11y',
   rules,
-  roles: [{ id: 'a11y', does: 'WAI-ARIA, keyboard, focus, contrast fixes', write: VIEW, tier: 'mid', commands: ['lint', 'test'], lines: ['Follow WAI-ARIA Authoring Practices.', 'Do not change behavior or layout beyond the fix.'] }],
+  roles: [{ id: 'a11y', does: 'WAI-ARIA, keyboard and contrast repairs', write: VIEW, tier: 'mid', commands: ['lint', 'test'], lines: ['Follow WAI-ARIA Authoring Practices.', 'Change only the behavior or layout that the repair makes necessary.'] }],
 };

@@ -32,7 +32,7 @@ const STATE = ['**/*-store.ts', '**/*-store.spec.ts', '**/with-*.ts', '**/with-*
 const DATA = ['**/*-api.ts', '**/*-api.spec.ts', '**/*-model.ts', '**/data-access/**'];
 
 const roles: Role[] = [
-  { id: 'angular-ui', does: 'components, templates, pages, features', write: VIEW, tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Use only design system components from the profile.', 'Update the spec of each component you change.'] },
+  { id: 'angular-ui', does: 'components, templates, pages, features', write: VIEW, tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Use only the components of `designSystem` in the profile.', 'Update the spec of each component you change.'] },
   { id: 'state', does: 'signal stores, store features, rxjs flows', write: STATE, tier: 'mid', commands: ['lint', 'test'], lines: ['Update or add the store spec.'] },
   { id: 'data-access', does: 'API classes, DTOs, mappers', write: DATA, tier: 'mid', commands: ['lint', 'test'], lines: ['Assert the exact request in the spec.'] },
   { id: 'charts', does: 'chart components and chart data', write: ['**/charts/**', '**/*chart*'], tier: 'mid', commands: ['lint', 'test'], lines: ['Give each chart a text alternative.'] },

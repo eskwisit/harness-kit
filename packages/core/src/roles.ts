@@ -15,13 +15,13 @@ export type Role = {
 
 export const ROLES: Role[] = [
   { id: 'explorer', does: 'find code and answer where and how', write: [], tier: 'small', commands: [], lines: ['Answer with file:line facts only.'] },
-  { id: 'reviewer', does: 'review a diff for defects', write: [], tier: 'large', commands: [], lines: ['Report only defects that a check cannot find. Tie each to file:line.', 'Write NONE when there is no defect.'] },
-  { id: 'implementer', does: 'production code: features and fixes', write: ['**'], tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Change only what the goal needs. Add or update the test of each change.'] },
+  { id: 'reviewer', does: 'examine a diff for defects', write: [], tier: 'large', commands: [], lines: ['Report only defects that a check cannot find. Attach a file:line to each.', 'Write NONE when there is no defect.'] },
+  { id: 'implementer', does: 'production code: features and repairs', write: ['**'], tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Change only what is necessary for the goal. Add or update the test of each change.'] },
   { id: 'unit-tester', does: 'unit tests and test helpers', write: ['**/*.spec.*', '**/*.test.*', '**/test/**', '**/tests/**', '**/__tests__/**', '**/testing/**'], tier: 'mid', commands: ['test'], lines: ['Do not change production code. Report a bug you find as BLOCKED.'] },
-  { id: 'e2e-tester', does: 'end-to-end specs', write: ['e2e/**', '**/e2e/**', '**/*-e2e/**', '**/*.e2e.ts', '**/*.e2e-spec.ts'], tier: 'mid', commands: ['e2e'], lines: ['Select elements by role and accessible name.'] },
-  { id: 'migrator', does: 'framework and dependency upgrades', write: ['**'], tier: 'large', commands: ['lint', 'test', 'build'], allow: ['package.json', '**/package.json', 'pnpm-lock.yaml', 'package-lock.json', 'pnpm-workspace.yaml', 'tsconfig*.json', '**/tsconfig*.json', 'migrations.json'], lines: ['Use the migration tool of the framework first. Fix the rest by hand.'] },
+  { id: 'e2e-tester', does: 'end-to-end specs', write: ['e2e/**', '**/e2e/**', '**/*-e2e/**', '**/*.e2e.ts', '**/*.e2e-spec.ts'], tier: 'mid', commands: ['e2e'], lines: ['Select elements by role and by the name that a screen reader gives.'] },
+  { id: 'migrator', does: 'framework and dependency upgrades', write: ['**'], tier: 'large', commands: ['lint', 'test', 'build'], allow: ['package.json', '**/package.json', 'pnpm-lock.yaml', 'package-lock.json', 'pnpm-workspace.yaml', 'tsconfig*.json', '**/tsconfig*.json', 'migrations.json'], lines: ['Use the migration tool of the framework first. Then repair the remaining items by hand.'] },
   { id: 'docs', does: 'README and docs prose in STE', write: ['**/*.md'], tier: 'small', commands: [], lines: ['Write ASD-STE100 Simplified Technical English.', 'Keep each document short.'] },
-  { id: 'merger', does: 'resolve merge conflicts between tickets', write: ['**'], tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Keep the intent of both sides. Do not drop a change.'] },
+  { id: 'merger', does: 'repair merge problems between tickets', write: ['**'], tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Keep the intent of both sides. Do not drop a change.'] },
 ];
 
 /** The values of a role that the profile can change. A role that is not known needs `does` and `write`. */

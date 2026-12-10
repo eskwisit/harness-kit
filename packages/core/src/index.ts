@@ -11,4 +11,5 @@ export { EFFORTS, effortFor, type Effort, type Thinking } from './thinking.ts';
 export { dependsOn, detectPacks, PACKS, packRoles, packRules, type Pack } from './packs.ts';
 export { detectE2e, type E2e } from './detect-e2e.ts';
 export { CORE, select, type Rule } from './rules.ts';
-export { files as syncFiles, sync } from './sync.ts';
+export { block, BLOCK_END, BLOCK_START, files as syncFiles, generated, mergeAgents, mergeClaude, sync } from './sync.ts';
+export { AGENT_PREFIX, AGENTS_DIR, hkCommand, subagent, subagents } from './subagents.ts';
