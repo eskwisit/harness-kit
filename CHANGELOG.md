@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.8.1 (2026-12-10)
+
+| Package | Version |
+| --- | --- |
+| [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.8.1) | 0.8.1 |
+| [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.8.1) | 0.8.1 |
+| [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.8.1) | 0.8.1 |
+| [@eskwisit/mumble](https://www.npmjs.com/package/@eskwisit/mumble/v/0.8.1) | 0.8.1 |
+| [@eskwisit/notes](https://www.npmjs.com/package/@eskwisit/notes/v/0.8.1) | 0.8.1 |
+| [@eskwisit/ste](https://www.npmjs.com/package/@eskwisit/ste/v/0.8.1) | 0.8.1 |
+| [@eskwisit/superagent](https://www.npmjs.com/package/@eskwisit/superagent/v/0.8.1) | 0.8.1 |
+
+### 🚀 Features
+
+- **gate:** run the checks of the plugins by default ([38a8ef1](https://github.com/eskwisit/harness-kit/commit/38a8ef1))
+- **core:** make the rule sets plugins that a dependency adds ([7e94f30](https://github.com/eskwisit/harness-kit/commit/7e94f30))
+
+### 🩹 Fixes
+
+- **commit:** commit the known files in an ignored folder ([377d8b2](https://github.com/eskwisit/harness-kit/commit/377d8b2))
+
 ## v0.8.0 (2026-12-10)
 
 | Package | Version |
