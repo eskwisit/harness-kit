@@ -14,10 +14,10 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 
 | Command | Result |
 | --- | --- |
-| `hk init` | Writes `harness.json` with the values that `hk` finds in the repo. |
+| `hk init` | Optional. Writes `harness.json` with the values that `hk` finds in the repo. |
 | `hk roles` | Shows the agent roles. A role has a task, the paths that it can change and its gate commands. |
 | `hk context <paths> --role <role>` | Shows the rules for these paths and this role, then the context lines of each harness. |
-| `hk sync` | Writes `AGENTS.md` and `CLAUDE.md`. With `--check`, it only tells if the files are not current. |
+| `hk sync` | Writes the hk section of `AGENTS.md`, `CLAUDE.md` and the subagent files in `.claude/agents`. The hooks do this at the start of each session. With `--check`, it only tells if the files are not current. |
 | `hk help` | Shows the commands of the core and of each installed harness. |
 
 ## The profile

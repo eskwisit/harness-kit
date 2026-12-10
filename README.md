@@ -25,10 +25,16 @@ Small, deterministic harnesses for AI agents. They work in Claude Code, pi and P
 ## Use in a repo
 
 1. Install: `pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/commit @eskwisit/superagent @eskwisit/notes`.
-2. Optional: write the profile with `pnpm hk init`, then edit `harness.json`. Without the file, `hk` uses the values that it finds in the repo.
-3. Write the agent pointers: `pnpm hk sync`. Make the notes folders: `pnpm hk notes init`.
-4. In the `commit-msg` hook, run: `pnpm hk commit check "$1"`.
-5. In CI, run: `pnpm hk sync --check` and `pnpm hk gate`.
+2. Install the `hk` agent plugin, then start a session. No other command is necessary.
+3. In the `commit-msg` hook, run: `pnpm hk commit check "$1"`.
+4. In CI, run: `pnpm hk sync --check` and `pnpm hk gate`.
+
+At the start of each session, the hooks find the stack, the packs and the roles of the repo. Then they write these files:
+
+- `AGENTS.md` gets the hk section, and `CLAUDE.md` gets the line `@AGENTS.md`. Your own text stays.
+- `.claude/agents/hk-<role>.md`: one subagent for each role.
+
+The hooks also move the notes of the old format into the gotcha tree. The gate accepts these changes. An agent without the hooks: run `pnpm hk sync` one time. To freeze the values that `hk` finds, run `pnpm hk init`.
 
 ## Commands
 
@@ -54,15 +60,12 @@ hk uses jj when the repo is a colocated jj repo and `jj` is installed. Else it u
 ## Build and release
 
 - Nx runs the targets `build`, `typecheck` and `test` of each package, in the sequence of the dependencies, with a cache.
-- `build` writes the declarations with `tsc`, then esbuild bundles each entry of `exports` and `bin` to JavaScript in `dist`.
-- Run all: `pnpm nx run-many -t typecheck test build`. Run only the changed packages: `pnpm nx affected -t typecheck test build`.
 - `.github/workflows/pipeline.yml` runs four steps, one after the other:
   1. `verify`: typecheck, test and build of the changed packages, then `hk gate all`. It runs on each push to `main` and on each pull request.
   2. `versions`: on `main` only, it finds the versions that npm does not have.
   3. `publish`: it publishes these versions to npm through OIDC (trusted publishing), without an npm token. Then it publishes them to GitHub Packages, at `npm.pkg.github.com`, without provenance.
   4. `release`: it makes one GitHub release. The release has the newest entry of `CHANGELOG.md` and the npm package file of each published package. It also has a PI-Desktop plugin file for each package with a desktop bundle.
 - To release, run `pnpm release`, then `git push origin main --tags`. The release sets the versions from the commit types. All packages get one version. Use `pnpm release --bump patch` to give a patch version, or `--bump <x.y.z>` to give an exact version.
-- The repo has one changelog only: the root `CHANGELOG.md`. Each release writes the full file again from the package tags and the git history. The new file replaces the old file fully. Use `node tools/release.ts --changelog` to write it again without a release.
 
 ## Agent plugins
 
@@ -71,8 +74,6 @@ The plugins are `hk` (from `@eskwisit/gate`) and `mumble`. The `hk` plugin does 
 - Claude Code: run `claude plugin marketplace add eskwisit/harness-kit`. Then run `claude plugin install hk@harness-kit` and `claude plugin install mumble@harness-kit`. The marketplace gets the plugins from npm.
 - pi: `pi install npm:@eskwisit/gate` and `pi install npm:@eskwisit/mumble`.
 - PI-Desktop: download `eskwisit.hk-<version>.piplug` and `eskwisit.mumble-<version>.piplug` from the latest GitHub release. Open the plugins page and install each file. Then give the `agent.extension` permission to each plugin.
-- After the install, start a new session.
-- Test a local build in Claude Code: `pnpm nx build @eskwisit/mumble`, then `claude --plugin-dir packages/mumble`.
 
 ## License
 
