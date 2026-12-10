@@ -3,6 +3,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { agentsCommand } from './agents-command.ts';
 import { commandContext, type Command, type CommandContext } from './command-context.ts';
 import { context } from './context.ts';
 import { loadPlugins, type Plugin } from './plugin.ts';
@@ -38,6 +39,7 @@ const builtins: Record<string, Command> = {
     ctx.out(stale.length ? `wrote ${stale.join(', ')}` : 'up to date');
     return 0;
   },
+  agents: agentsCommand,
 };
 
 const plugins = (ctx: CommandContext): Promise<Plugin[]> => loadPlugins(ctx.root(), load(ctx.root()).plugins);

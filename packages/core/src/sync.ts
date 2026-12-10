@@ -30,6 +30,7 @@ export function block(profile: Profile): string {
       ? [`- Work in this checkout. Do not make a git worktree. For a large task, run: \`${hk} plan "<request>"\`, then \`${hk} run\`. It runs one ticket at a time here.`]
       : [`- For parallel work, run: \`${hk} plan "<request>"\`, then \`${hk} run\`.`]),
     `- Give a specific task to the subagent \`hk-<role>\`. Roles: \`${hk} roles\`.`,
+    `- If your agent does not run \`${hk} hook\`, run \`${hk} agents start --role <role> --goal "<goal>"\` for each subagent, then \`${hk} agents end <id>\`. To see all agents, run: \`${hk} agents\`.`,
     `- Write prose in ASD-STE100. Check it with: \`${hk} ste <files>\`.`,
     '- Do not write comments in code. Write a JSDoc on each exported declaration and public method only.',
     `- Found a trap: make it a test or a lint rule. Else run: \`${hk} notes add "<cause> -> <fix>" --path <file or folder>\`.`,

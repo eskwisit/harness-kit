@@ -16,3 +16,5 @@ export { detectE2e, type E2e } from './detect-e2e.ts';
 export { CORE, select, type Rule } from './rules.ts';
 export { block, BLOCK_END, BLOCK_START, files as syncFiles, generated, mergeAgents, mergeClaude, sync } from './sync.ts';
 export { AGENT_PREFIX, AGENTS_DIR, hkCommand, subagent, subagents } from './subagents.ts';
+export { agentEvents, agentsFile, agentsOf, logAgent, newAgentEvents, type Agent, type AgentEvent, type AgentInput, type AgentKind } from './agent-log.ts';
+export { agentFeed, agentLine, agentsTable, elapsed, shortId, STALE_MS, statusSign } from './agent-view.ts';

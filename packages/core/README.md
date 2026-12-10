@@ -18,6 +18,7 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 | `hk roles` | Shows the agent roles. A role has a task, the paths that it can change and its gate commands. |
 | `hk context <paths> --role <role>` | Shows the rules for these paths and this role, then the context lines of each harness. |
 | `hk sync` | Writes the hk section of `AGENTS.md`, `CLAUDE.md` and the subagent files in `.claude/agents`. The hooks do this at the start of each session. With `--check`, it only tells if the files are not current. |
+| `hk agents` | Shows the subagents of all sessions and of `hk run`: the role, the model, the status, the time and the task. With `--watch`, it shows them again each second. `hk agents start --role <role> --goal "<goal>"` and `hk agents end <id>` add a subagent to the list for an agent that does not run `hk hook`. |
 | `hk help` | Shows the commands of the core and of each installed harness. |
 
 ## The profile
