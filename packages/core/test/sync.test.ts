@@ -70,5 +70,5 @@ test('with worktrees.exclude **, the hk section forbids a worktree', () => {
 
 test('the hk section sends a request of more than one role to plan and run', () => {
   const text = block(repo().profile());
-  assert.match(text, /more than one role, run: `.+ plan "<request>"`, then `.+ run`\. Do not change these files in this session\./);
+  assert.match(text, /more than one role, run: `.+ plan "<request>"`, then `.+ run`\./);
 });

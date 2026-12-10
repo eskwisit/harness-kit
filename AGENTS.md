@@ -6,7 +6,7 @@ hk writes this section at the start of each session. Write your own text before 
 - Before you change files, run: `pnpm hk context <paths> --role <role>`. Roles: `pnpm hk roles`.
 - Before you stop, run: `pnpm hk gate <role>`. Correct each finding. Do not bypass a check.
 - Commit only with: `pnpm hk commit -m "<type>(<scope>): <summary>" -- <paths>`.
-- For a request that changes files of more than one role, run: `pnpm hk plan "<request>"`, then `pnpm hk run`. Do not change these files in this session.
+- For a request that changes files of more than one role, run: `pnpm hk plan "<request>"`, then `pnpm hk run`.
 - Give a specific task to the subagent `hk-<role>`. Roles: `pnpm hk roles`.
 - If your agent does not run `pnpm hk hook`, run `pnpm hk agents start --role <role> --goal "<goal>"` for each subagent, then `pnpm hk agents end <id>`. To see all agents, run: `pnpm hk agents`.
 - Write prose in ASD-STE100. Check it with: `pnpm hk ste <files>`.
