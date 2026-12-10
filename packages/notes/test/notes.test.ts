@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { repo } from '@eskwisit/core/testing';
 import { checkNotes } from '../src/check.ts';
 import { migrateOld } from '../src/migrate.ts';
+import { plugin } from '../src/plugin.ts';
 import { add, commonScope, learn, list, MAX_GOTCHAS, remove, select, typeOf } from '../src/notes.ts';
 
 test('the type of a file: spec, extension or any', () => {
@@ -63,6 +64,15 @@ test('migrate moves the old notes into the tree and drops the retired ones', () 
   writeFileSync(join(dir, 'b.md'), '---\ntitle: Old\npaths: ["**"]\nstatus: retired\ncreated: 2026-01-01\n---\nGone.\n');
   assert.deepEqual(migrateOld(r.root).map((g) => `${g.scope} ${g.type} ${g.text}`), ['libs/ui ts Use signals -> No RxJS state.']);
   assert.ok(!existsSync(dir));
+});
+
+test('the start step of the plugin moves the old notes, and then has nothing to do', () => {
+  const r = repo();
+  const dir = join(r.root, '.agents/notes/gotchas');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'a.md'), '---\ntitle: Use signals\npaths: ["libs/ui/**/*.ts"]\nstatus: active\n---\nNo RxJS state.\n');
+  assert.deepEqual(plugin.start?.(r.root), ['hk moved 1 gotchas from the old notes format into the gotcha tree.']);
+  assert.deepEqual(plugin.start?.(r.root), []);
 });
 
 test('check: file name, gotcha form and maximum', () => {
