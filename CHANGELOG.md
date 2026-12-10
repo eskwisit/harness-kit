@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.8.0 (2026-12-10)
+
+| Package | Version |
+| --- | --- |
+| [@eskwisit/commit](https://www.npmjs.com/package/@eskwisit/commit/v/0.8.0) | 0.8.0 |
+| [@eskwisit/core](https://www.npmjs.com/package/@eskwisit/core/v/0.8.0) | 0.8.0 |
+| [@eskwisit/gate](https://www.npmjs.com/package/@eskwisit/gate/v/0.8.0) | 0.8.0 |
+| [@eskwisit/mumble](https://www.npmjs.com/package/@eskwisit/mumble/v/0.8.0) | 0.8.0 |
+| [@eskwisit/notes](https://www.npmjs.com/package/@eskwisit/notes/v/0.8.0) | 0.8.0 |
+| [@eskwisit/ste](https://www.npmjs.com/package/@eskwisit/ste/v/0.8.0) | 0.8.0 |
+| [@eskwisit/superagent](https://www.npmjs.com/package/@eskwisit/superagent/v/0.8.0) | 0.8.0 |
+
+### 🚀 Features
+
+- **gate:** write the hk files at the start of each session ([2eabba8](https://github.com/eskwisit/harness-kit/commit/2eabba8))
+- **notes:** move the old format to the gotcha tree at session start ([72cdd78](https://github.com/eskwisit/harness-kit/commit/72cdd78))
+- **core:** write the hk section and the subagent files of the roles ([a7d666d](https://github.com/eskwisit/harness-kit/commit/a7d666d))
+
 ## v0.7.0 (2026-12-10)
 
 | Package | Version |
