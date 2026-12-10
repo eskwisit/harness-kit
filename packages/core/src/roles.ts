@@ -1,4 +1,4 @@
-import { packRoles } from './packs.ts';
+import { pluginRoles } from './plugin.ts';
 import type { Profile } from './profile.ts';
 
 export type Tier = 'small' | 'mid' | 'large';
@@ -27,15 +27,15 @@ export const ROLES: Role[] = [
 /** The values of a role that the profile can change. A role that is not known needs `does` and `write`. */
 export type RoleOverride = Partial<Pick<Role, 'does' | 'write' | 'tier' | 'commands' | 'allow' | 'lines'>>;
 
-type RoleSource = Partial<Pick<Profile, 'roles' | 'packs'>>;
+type RoleSource = Partial<Pick<Profile, 'roles' | 'plugins' | 'root'>>;
 
 /**
- * Gives all roles of a repo: the core roles, the roles of its packs and the roles of the profile.
+ * Gives all roles of a repo: the core roles, the roles of its plugins and the roles of the profile.
  * @param profile - The repo profile. Without it, only the core roles.
  * @returns The roles, with the values of the profile on top.
  */
 export function roles(profile?: RoleSource): Role[] {
-  const base = [...ROLES, ...packRoles(profile?.packs ?? [])];
+  const base = [...ROLES, ...pluginRoles(profile ?? {})];
   const known = base.map((r) => ({ ...r, ...profile?.roles?.[r.id] }));
   const added = Object.entries(profile?.roles ?? {})
     .filter(([id, o]) => !base.some((r) => r.id === id) && o.does && o.write)
@@ -46,7 +46,7 @@ export function roles(profile?: RoleSource): Role[] {
 /**
  * Gives one role of a repo.
  * @param id - The role id.
- * @param profile - The repo profile: its packs and its `roles` value.
+ * @param profile - The repo profile: its root, its plugins and its `roles` value.
  * @returns The role.
  */
 export function role(id: string, profile?: RoleSource): Role {

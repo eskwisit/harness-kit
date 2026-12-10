@@ -5,7 +5,7 @@ import { detectStack } from './detect-stack.ts';
 import { detectTools } from './detect-tools.ts';
 import { defaultBase } from './git.ts';
 import { nodeCommands } from './node-commands.ts';
-import { detectPacks } from './packs.ts';
+import { findPlugins, mergePlugins } from './find-plugins.ts';
 import { DEFAULT_PLUGINS } from './plugin.ts';
 import type { RoleOverride } from './roles.ts';
 import type { Thinking } from './thinking.ts';
@@ -25,7 +25,6 @@ export type Profile = {
   workspace: 'nx' | 'angular-cli' | 'node' | 'python' | 'go' | 'rust' | 'maven' | 'gradle' | 'dotnet' | 'ruby' | 'php' | 'make';
   pm: 'pnpm' | 'npm' | 'yarn' | 'bun';
   prefix: string;
-  packs: string[];
   tools: string[];
   designSystem: string[];
   figma: string;
@@ -76,7 +75,7 @@ const readJson = (file: string): Record<string, unknown> | null =>
   existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>) : null;
 
 /**
- * Finds the profile of a repo from its files: the workspace, the package manager, the tools, the design system, the packs and the commands.
+ * Finds the profile of a repo from its files: the workspace, the package manager, the tools, the design system, the plugins and the commands.
  * @param root - The repo root.
  * @returns The detected profile.
  */
@@ -97,7 +96,6 @@ export function detect(root: string): Profile {
     workspace,
     pm,
     prefix: detectPrefix(root),
-    packs: existsSync(root) ? detectPacks(root) : [],
     tools: [...found.tools, ...stacks.map((s) => s.name)],
     designSystem: found.designSystem,
     figma: '',
@@ -114,7 +112,7 @@ export function detect(root: string): Profile {
     models: {},
     thinking: {},
     roles: { 'e2e-tester': { write: e2e.write } },
-    plugins: DEFAULT_PLUGINS,
+    plugins: existsSync(root) ? findPlugins(root) : DEFAULT_PLUGINS,
   };
 }
 
@@ -138,11 +136,12 @@ function detectScopes(root: string): string[] {
 
 /**
  * Reads the profile of a repo. Without harness.json, the profile is the detected default.
+ * The plugins of harness.json, and of its old `packs` value, add to the found plugins.
  * @param root - The repo root.
  * @returns The detected profile, with the values of harness.json on top.
  */
 export function load(root: string): Profile {
-  const { $schema: _schema, ...file } = readJson(join(root, PROFILE_FILE)) ?? {};
+  const { $schema: _schema, packs, plugins, ...file } = readJson(join(root, PROFILE_FILE)) ?? {};
   const base = detect(root);
   return {
     ...base,
@@ -153,6 +152,7 @@ export function load(root: string): Profile {
     ste: { ...base.ste, ...(file['ste'] as object) },
     roles: { ...base.roles, ...(file['roles'] as object) },
     commands: (file['commands'] as Record<string, string> | undefined) ?? base.commands,
+    plugins: mergePlugins(base.plugins, [...((packs as string[] | undefined) ?? []), ...((plugins as string[] | undefined) ?? [])]),
   } as Profile;
 }
 

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Pack } from '../packs.ts';
+import type { Plugin } from '../plugin.ts';
 import type { Rule } from '../rules.ts';
 
 const rules: Rule[] = [
@@ -9,5 +9,5 @@ const rules: Rule[] = [
   { id: 'nx.generators', text: 'Create projects and entry points with nx generators. Do not copy them by hand.', roles: ['angular-ui', 'migrator'] },
 ];
 
-/** The Nx pack. It plugs in when the repo has nx.json. */
-export const nx: Pack = { id: 'nx', detect: (root) => existsSync(join(root, 'nx.json')), rules };
+/** The Nx plugin. It plugs in when the repo has nx.json. */
+export const nx: Plugin = { id: 'nx', detect: (root) => existsSync(join(root, 'nx.json')), rules };

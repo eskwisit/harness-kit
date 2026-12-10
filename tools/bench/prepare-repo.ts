@@ -19,7 +19,6 @@ export const BASE = 'bench-base';
 export const BENCH_PROFILE = {
   name: 'ts-lib',
   pm: 'pnpm',
-  packs: [],
   base: BASE,
   commands: { lint: 'node node_modules/typescript/bin/tsc --noEmit -p .', test: 'node --test "test/**/*.test.ts"' },
   commit: { scopes: [], sign: false },
@@ -84,7 +83,7 @@ const COMMIT_RULES = [
  * @returns Nothing.
  */
 export function addRules(dir: string, gotchas: Gotcha[] = []): void {
-  const profile = { ...detect(dir), ...BENCH_PROFILE, root: dir, packs: [] } as unknown as Profile;
+  const profile = { ...detect(dir), ...BENCH_PROFILE, root: dir } as unknown as Profile;
   const rules = context(profile, ['src/index.ts', 'test/index.test.ts']).split('\n').filter((l) => l.startsWith('- '));
   writeFileSync(join(dir, 'AGENTS.md'), ['# Agents', '', 'Follow these rules.', '', ...rules, ...COMMIT_RULES, ''].join('\n'));
   if (gotchas.length) appendFileSync(join(dir, 'AGENTS.md'), ['', '## Gotchas', '', ...gotchas.map((g) => `- ${g.path}: ${g.text}`), ''].join('\n'));

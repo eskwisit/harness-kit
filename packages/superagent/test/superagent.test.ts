@@ -112,7 +112,7 @@ test('the gate proof comes from hk gate --json, and fails clearly without the ga
   const proof = await proveWithGate(bin, r.root, ['all', '--no-commands']);
   assert.equal(proof.ok, true);
   assert.equal(proof.steps[0]?.name, 'checks');
-  r.write({ 'harness.json': '{"plugins":[]}\n' });
+  r.write({ 'harness.json': '{"plugins":["!@eskwisit/gate"]}\n' });
   await assert.rejects(proveWithGate(bin, r.root, ['all', '--no-commands']), /Install @eskwisit\/gate/);
 });
 

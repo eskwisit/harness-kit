@@ -1,4 +1,4 @@
-import type { Pack } from '../packs.ts';
+import type { Plugin } from '../plugin.ts';
 import type { Rule } from '../rules.ts';
 
 const TS = ['**/*.ts'];
@@ -39,5 +39,5 @@ const rules: Rule[] = [
   { id: 'cv.defer', text: 'A component with @defer: await compileComponents(). Stub the deferred child through providers.', globs: SPEC },
 ];
 
-/** The workspace conventions pack. It has no detection: add it to the packs of a repo that follows it. */
-export const conventions: Pack = { id: 'conventions', rules };
+/** The workspace conventions plugin. It has no detection: add it to the plugins of a repo that follows it. */
+export const conventions: Plugin = { id: 'conventions', rules };

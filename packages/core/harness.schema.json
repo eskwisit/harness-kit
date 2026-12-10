@@ -18,12 +18,7 @@
     "workspace": { "enum": ["nx", "angular-cli", "node", "python", "go", "rust", "maven", "gradle", "dotnet", "ruby", "php", "make"], "description": "The workspace tool or the stack. node: the commands come from the scripts of package.json or from the known tools. The other stacks come from their marker files." },
     "pm": { "enum": ["pnpm", "npm", "yarn", "bun"], "description": "The package manager." },
     "prefix": { "type": "string", "description": "The selector prefix of the components." },
-    "packs": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": { "anyOf": [{ "enum": ["angular", "nx", "a11y", "conventions"] }, { "type": "string" }] },
-      "description": "The rule packs for the agents. By default, the packs that detect their stack in the repo: angular, nx."
-    },
+    "packs": { "$ref": "#/$defs/strings", "deprecated": true, "description": "Old name of plugins. hk adds these names to the plugins." },
     "tools": { "$ref": "#/$defs/strings", "description": "The tools of the repo, found from the dependencies and the marker files. The agent context shows them." },
     "designSystem": { "$ref": "#/$defs/strings", "description": "The packages of the design system." },
     "figma": { "type": "string", "description": "The Figma file of the design system." },
@@ -113,6 +108,11 @@
         }
       }
     },
-    "plugins": { "$ref": "#/$defs/strings", "description": "The harness packages that hk loads." }
+    "plugins": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "anyOf": [{ "enum": ["angular", "nx", "a11y", "conventions"] }, { "type": "string" }] },
+      "description": "The plugins to add: built-in plugin ids or package names. Start a name with ! to remove that plugin. hk always finds the default harnesses, the built-in plugins that detect their stack (angular, nx) and each dependency whose package.json has \"hk\": { \"plugin\": true }."
+    }
   }
 }

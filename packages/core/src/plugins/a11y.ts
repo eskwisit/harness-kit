@@ -1,4 +1,4 @@
-import type { Pack } from '../packs.ts';
+import type { Plugin } from '../plugin.ts';
 import type { Rule } from '../rules.ts';
 
 const VIEW = ['**/*.html', '**/*.ts', '**/*.scss'];
@@ -24,8 +24,8 @@ const rules: Rule[] = [
   rule('motion', 'Respect prefers-reduced-motion for each animation.'),
 ];
 
-/** The accessibility pack. Add it to the packs of a repo with a user interface. */
-export const a11y: Pack = {
+/** The accessibility plugin. Add it to the plugins of a repo with a user interface. */
+export const a11y: Plugin = {
   id: 'a11y',
   rules,
   roles: [{ id: 'a11y', does: 'WAI-ARIA, keyboard and contrast repairs', write: VIEW, tier: 'mid', commands: ['lint', 'test'], lines: ['Follow WAI-ARIA Authoring Practices.', 'Change only the behavior or layout that the repair makes necessary.'] }],

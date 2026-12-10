@@ -29,7 +29,7 @@ Small, deterministic harnesses for AI agents. They work in Claude Code, pi and P
 3. In the `commit-msg` hook, run: `pnpm hk commit check "$1"`.
 4. In CI, run: `pnpm hk sync --check` and `pnpm hk gate`.
 
-At the start of each session, the hooks find the stack, the packs and the roles of the repo. Then they write these files:
+At the start of each session, the hooks find the stack, the plugins and the roles of the repo. Then they write these files:
 
 - `AGENTS.md` gets the hk section, and `CLAUDE.md` gets the line `@AGENTS.md`. Your own text stays.
 - `.claude/agents/hk-<role>.md`: one subagent for each role.
