@@ -15,7 +15,9 @@ pnpm add -D @eskwisit/ste
 - Words that are not approved. The check gives the approved words to use.
 - Sentences of more than 20 words.
 - Contractions.
-- It does not check code. It lets you use technical names and the terms of the profile.
+- It does not check code. It lets you use technical names, software terms and the terms of the profile.
+
+`STE_HINTS` gives better alternatives for the rejected words that agents write most, for example `already -> before`. The hints come from 19,000 agent replies. `lexicon()` uses them as an alternative to the words of the dictionary.
 
 ## API
 
@@ -25,6 +27,7 @@ pnpm add -D @eskwisit/ste
 | `checkSentence(sentence, options)` | Gives the problems in one sentence. |
 | `defaultLexicon()` | Gives the dictionary of the package, or your imported dictionary. |
 | `extract(pdf)` | Reads the dictionary from the ASD-STE100 PDF. |
+| `hintLine(count)` | Gives the first hints in one line, for the context of an agent. |
 
 `hk ste` in `@eskwisit/gate` uses this package.
 

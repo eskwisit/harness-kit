@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkProse, lexicon, parse, sentences } from '../src/index.ts';
+import { checkProse, hintLine, lexicon, loadDictionary, parse, rejection, sentences, STE_HINTS } from '../src/index.ts';
 
 const lex = lexicon({
   source: 't',
@@ -53,4 +53,19 @@ test('the ASD-STE100 dictionary ships with the package', async () => {
   const d = loadDictionary();
   assert.ok(d.approved.length > 1000);
   assert.deepEqual(d.rejected['utilize']?.alt, ['use']);
+});
+
+test('hints: each key is rejected and each hint word is approved', () => {
+  const dict = loadDictionary('/no/such/file.json');
+  const ok = new Set(dict.approved);
+  for (const [word, alt] of Object.entries(STE_HINTS)) {
+    assert.ok(dict.rejected[word], `${word} is not in the rejected list`);
+    for (const w of alt.flatMap((a) => a.split(' '))) assert.ok(ok.has(w), `${word} -> ${w} is not approved`);
+  }
+});
+
+test('hints replace the alternatives of the dictionary', () => {
+  const lex = lexicon({ source: 't', approved: [], rejected: { already: { pos: ['adv'], alt: ['in progress'] } } });
+  assert.deepEqual(rejection(lex, 'already'), ['before']);
+  assert.match(hintLine(2), /^now -> at this time, still -> continue to$/);
 });

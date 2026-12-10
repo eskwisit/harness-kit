@@ -3,3 +3,4 @@ export { DEFAULT_PATH, defaultLexicon, dictionaryPath, lexicon, loadDictionary, 
 export { sentences, words, type Sentence } from './prose.ts';
 export { extract, parse } from './extract.ts';
 export { SOFTWARE_TERMS } from './software-terms.ts';
+export { hintLine, STE_HINTS } from './hints.ts';

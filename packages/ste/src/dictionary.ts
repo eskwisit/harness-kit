@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import bundled from './ste-dictionary.json' with { type: 'json' };
+import { STE_HINTS } from './hints.ts';
 
 export type Rejected = { pos: string[]; alt: string[] };
 
@@ -27,8 +28,14 @@ export function loadDictionary(configured?: string): Dictionary {
 
 export type Lexicon = { approved: Set<string>; rejected: Map<string, Rejected> };
 
+/**
+ * Makes the lookup sets of a dictionary. The hints replace the alternatives of the rejected words that agents write most.
+ * @param dict - The dictionary.
+ * @returns The approved and rejected words.
+ */
 export function lexicon(dict: Dictionary): Lexicon {
-  return { approved: new Set(dict.approved), rejected: new Map(Object.entries(dict.rejected)) };
+  const rejected = Object.entries(dict.rejected).map(([w, r]): [string, Rejected] => [w, STE_HINTS[w] ? { ...r, alt: STE_HINTS[w] } : r]);
+  return { approved: new Set(dict.approved), rejected: new Map(rejected) };
 }
 
 let cached: { path: string | undefined; lex: Lexicon } | null = null;
