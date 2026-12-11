@@ -56,7 +56,7 @@ export const cursor: Adapter = {
         queue(id, p.context);
         return { continue: true };
       case 'Stop':
-        return p.block && raw['status'] === 'completed' ? { followup_message: p.block } : null;
+        return p.block && raw['status'] === 'completed' ? { followup_message: `[hk gate, not the user] ${p.block}` } : null;
       default:
         return null;
     }

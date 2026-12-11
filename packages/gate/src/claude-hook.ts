@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join } from 'node:path';
 import { hkRules, jjInstalled, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
 import { approve } from './approvals.ts';
 import { editPrompt } from './approval-prompt.ts';
-import { jjStart } from './jj-start.ts';
+import { jjAfterShell, jjStart } from './jj-start.ts';
 import { shellDecision } from './shell-rules.ts';
 import { gate } from './gate.ts';
 import { filePaths as paths, isProtected, relPath } from './paths.ts';
@@ -174,17 +174,17 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
     if (event === 'UserPromptSubmit') state.blocks = 0;
     const lines = (paths: string[]) => plugins.flatMap((p) => p.context?.(profile.root, paths) ?? []);
     const news = agentNews(profile.root, input);
-    out = withNews(contextOutput(event, [event === 'PostToolUse' ? postTool(profile, input, state, lines) : null, mail(), news]), news);
+    const jj = event === 'PostToolUse' && input.tool_name === 'Bash' ? jjAfterShell(profile.root, String(input.tool_input?.['command'] ?? ''), jjInstalled) : null;
+    out = withNews(contextOutput(event, [jj, event === 'PostToolUse' ? postTool(profile, input, state, lines) : null, mail(), news]), news);
   }
   writeState(session, state);
   return out;
 }
 
 function baseline(profile: Profile, input: HookInput): void {
-  if (!CHANGE_TOOLS.has(input.tool_name ?? '')) return;
   const session = input.session_id ?? 'default';
+  if (!CHANGE_TOOLS.has(input.tool_name ?? '') || readState(session).known) return;
   const state = readState(session);
-  if (state.known) return;
   remember(profile, input, state, () => protectedChanges(profile));
   writeState(session, state);
 }

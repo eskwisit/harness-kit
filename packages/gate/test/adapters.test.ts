@@ -51,7 +51,7 @@ test('cursor maps its events, tools and output fields', () => {
   const done = { ...raw, hook_event_name: 'stop', status: 'completed', loop_count: 1 };
   const s = cursor.input(done).input;
   assert.equal(s.stop_hook_active, true);
-  assert.deepEqual(cursor.output(stop, s, done), { followup_message: 'Run the gate.' });
+  assert.deepEqual(cursor.output(stop, s, done), { followup_message: '[hk gate, not the user] Run the gate.' });
   assert.equal(cursor.output(stop, s, { ...done, status: 'aborted' }), null);
 });
 
