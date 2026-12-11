@@ -1,4 +1,4 @@
-import { load } from '@eskwisit/core';
+import { AGENTS, load } from '@eskwisit/core';
 import { takeGrants } from '../approvals.ts';
 import { claudeHook, type HookInput } from '../claude-hook.ts';
 import { filePaths, isProtected, relPath } from '../paths.ts';
@@ -19,11 +19,13 @@ function granted(out: object | null, input: HookInput, root: string): boolean {
 export { patchPaths } from './codex.ts';
 export type { Adapter, RawInput } from './types.ts';
 
-/** The hook adapters of the coding agents that do not send Claude Code hook data. */
-export const ADAPTERS: Record<string, Adapter> = { codex, cursor, antigravity };
+const ADAPTER_BY_ID: Record<string, Adapter> = { codex, cursor, antigravity };
 
-/** The coding agents that `hk hook --agent` knows. */
-export const HOOK_AGENTS = ['claude', ...Object.keys(ADAPTERS)];
+/** The coding agents that `hk hook --agent` knows: the hook adapter ids of the core agent registry. */
+export const HOOK_AGENTS: string[] = AGENTS.flatMap((a) => (a.hookAdapter ? [a.hookAdapter] : []));
+
+/** The hook adapters of the coding agents in {@link HOOK_AGENTS} that do not send Claude Code hook data. */
+export const ADAPTERS: Record<string, Adapter> = Object.fromEntries(HOOK_AGENTS.flatMap((id) => (ADAPTER_BY_ID[id] ? [[id, ADAPTER_BY_ID[id]]] : [])));
 
 /**
  * Handles one hook event of a coding agent: changes its input to the Claude Code format, runs the hk hook and changes the output back.
