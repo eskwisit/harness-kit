@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/kingpin",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "description": "Tickets, workers in worktrees and proofs from the gate: hk plan, hk run.",
   "keywords": [
     "ai-agents",

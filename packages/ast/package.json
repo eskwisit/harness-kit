@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/ast",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "description": "AST checks of the agent harnesses: the bypass check on the syntax tree of the code.",
   "keywords": [
     "ai-agents",

@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/core",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "description": "The core of the agent harnesses: repo profile, git and jj, rules, roles, context and the hk CLI.",
   "keywords": [
     "ai-agents",
