@@ -16,11 +16,26 @@ export function readConfig(file = CONFIG_FILE): Config {
   };
 }
 
-function parse(file: string): Partial<Config> {
+function parse<T = Config>(file: string): Partial<T> {
   try {
-    return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Partial<Config>) : {};
+    return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Partial<T>) : {};
   } catch {
     return {};
+  }
+}
+
+const FROM_HARNESS: Record<string, Voice> = { ste: 'ste', mumble: 'mumble', ultra: 'ultra', terse: 'mumble', normal: 'off' };
+
+/**
+ * Finds the voice that the harness.json of the repo sets in `agents.voice`. The search goes up from the folder to the repo root.
+ * @param cwd - The start folder.
+ * @returns The mumble voice, or null when no harness.json sets a voice.
+ */
+export function repoVoice(cwd = process.cwd()): Voice | null {
+  for (let dir = cwd; ; dir = dirname(dir)) {
+    const file = join(dir, 'harness.json');
+    if (existsSync(file)) return FROM_HARNESS[parse<{ agents: { voice?: string } }>(file).agents?.voice ?? ''] ?? null;
+    if (existsSync(join(dir, '.git')) || dirname(dir) === dir) return null;
   }
 }
 

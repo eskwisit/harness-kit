@@ -1,25 +1,32 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readConfig, steLexicon, writeConfig, EXEMPT } from './config.ts';
+import { readConfig, repoVoice, steLexicon, writeConfig, EXEMPT } from './config.ts';
 import { feedback, measure } from './discipline.ts';
 import { shrinkDeep } from './shrink.ts';
-import { parseSwitch, reminder, section, SHRINK_NOTE } from './voice.ts';
+import { parseSwitch, reminder, section, SHRINK_NOTE, VOICES, type Voice } from './voice.ts';
 
 type Input = {
   hook_event_name?: string;
   session_id?: string;
+  cwd?: string;
   prompt?: string;
   transcript_path?: string;
   tool_name?: string;
   tool_response?: unknown;
 };
 
-const stateFile = (session: string) => {
+const stateFile = (session: string, name = 'feedback.txt') => {
   const dir = join(tmpdir(), 'mumble', session.replace(/[^\w-]/g, '_'));
   mkdirSync(dir, { recursive: true, mode: 0o700 });
-  return join(dir, 'feedback.txt');
+  return join(dir, name);
 };
+
+function sessionVoice(input: Input, session: string): Voice {
+  const file = stateFile(session, 'voice.txt');
+  const set = existsSync(file) ? (readFileSync(file, 'utf8').trim() as Voice) : null;
+  return set && VOICES.includes(set) ? set : (repoVoice(input.cwd) ?? readConfig().voice);
+}
 
 const reply = (event: string, extra: Record<string, unknown>) =>
   JSON.stringify({ hookSpecificOutput: { hookEventName: event, ...extra } });
@@ -27,11 +34,14 @@ const reply = (event: string, extra: Record<string, unknown>) =>
 export function handle(input: Input): string {
   const session = input.session_id ?? 'default';
   const event = input.hook_event_name ?? '';
-  const cfg = readConfig();
+  const cfg = { ...readConfig(), voice: sessionVoice(input, session) };
   if (event === 'SessionStart') return reply(event, { additionalContext: section(cfg.voice, SHRINK_NOTE) });
   if (event === 'UserPromptSubmit') {
     const next = parseSwitch(input.prompt ?? '');
-    if (next) writeConfig({ voice: next });
+    if (next) {
+      writeConfig({ voice: next });
+      writeFileSync(stateFile(session, 'voice.txt'), next);
+    }
     const voice = next ?? cfg.voice;
     const file = stateFile(session);
     const fb = existsSync(file) ? readFileSync(file, 'utf8') : '';

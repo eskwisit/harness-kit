@@ -1,4 +1,4 @@
-import { readConfig, steLexicon, writeConfig, EXEMPT } from './config.ts';
+import { readConfig, repoVoice, steLexicon, writeConfig, EXEMPT } from './config.ts';
 import { feedback, measure } from './discipline.ts';
 import { addToSystem, remind } from './payload.ts';
 import { shrinkWithOriginal } from './shrink.ts';
@@ -20,7 +20,7 @@ export function finalText(message: Event['message']): string {
 
 type State = { session: string; voice: Voice; memory: Map<string, string>; pending: string };
 
-const fresh = (): State => ({ session: `pi-${process.pid}-${Date.now()}`, voice: readConfig().voice, memory: new Map(), pending: '' });
+const fresh = (): State => ({ session: `pi-${process.pid}-${Date.now()}`, voice: repoVoice() ?? readConfig().voice, memory: new Map(), pending: '' });
 
 function onPrompt(state: State, e: Event) {
   const next = parseSwitch(e.prompt ?? '');

@@ -17,7 +17,7 @@ A plugin for agents. It sets a short voice for the replies, checks each reply an
 | `ultra` | Parts of sentences, no filler, arrows for cause and result. |
 | `off` | No voice rules. |
 
-To change the voice, send `/mumble <voice>`. The voice is kept in `~/.config/mumble/config.json`.
+To change the voice, send `/mumble <voice>`. The voice is kept in `~/.config/mumble/config.json`. The `agents.voice` value in the `harness.json` of the repo comes before that file: `terse` gives `mumble`, `normal` gives `off`. A switch in the session comes before the two.
 
 ## What it does
 
