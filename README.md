@@ -34,7 +34,7 @@ At the start of each session, the hooks find the stack, the plugins and the role
 - `.claude/agents/hk-<role>.md`, `.codex/agents/hk-<role>.toml` and `.agents/agents/hk-<role>.md`: one subagent for each role, for Claude Code and Cursor, for Codex and for Antigravity.
 - `.codex/hooks.json`, `.cursor/hooks.json` and `.agents/hooks.json`: the hooks of Codex, Cursor and Antigravity. Each hook runs `hk hook --agent <agent>`. Your own hooks stay.
 
-The hooks also move the notes of the old format into the gotcha tree. The gate accepts these changes. An agent without the hooks: run `pnpm hk sync` one time. To freeze the values that `hk` finds, run `pnpm hk init`.
+The hooks also move the notes of the old format into the gotcha tree. The gate accepts these changes. An agent without the hooks: run `pnpm hk sync` one time. To freeze the values that `hk` finds, run `pnpm hk init`. The `agents` block of `harness.json` sets the rules of the coding agents: see [Agent rules](docs/agent-rules.md).
 
 ## Commands
 

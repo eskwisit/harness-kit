@@ -10,6 +10,7 @@ export { DEFAULT_PLUGINS, loadPlugins, pluginModels, pluginRoles, pluginRules, r
 export { COMMIT_TYPES, DEFAULT_CHECKS, DEFAULT_LIMITS, DEFAULT_PROTECTED, DEFAULT_RUN, detect, load, PROFILE_FILE, PROFILE_SCHEMA, serialize, type Limits, type Profile, type RunDefaults } from './profile.ts';
 export { ROLES, role, roles, type Role, type RoleOverride, type Tier } from './roles.ts';
 export { EFFORTS, effortFor, type Effort, type Thinking } from './thinking.ts';
+export { agentRules, DEFAULT_AGENTS, DESTRUCTIVE, matchesCommand, mergeAgentSettings, PUSH, shellParts, type AgentSettings, type AskLevel, type Voice } from './agent-settings.ts';
 export { BUILTIN_PLUGINS } from './builtin-plugins.ts';
 export { dependencies, dependsOn } from './depends-on.ts';
 export { findPlugins, mergePlugins } from './find-plugins.ts';

@@ -20,6 +20,8 @@ export type Ticket = {
   note?: string;
   lesson?: string;
   costUsd?: number;
+  reviewOf?: string;
+  fixOf?: string;
 };
 
 export const hkDir = (root: string) => join(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'hk');
@@ -87,10 +89,11 @@ export function overlaps(a: string[], b: string[]): boolean {
 
 const OPEN: Status[] = ['todo', 'running', 'proved', 'conflict'];
 
-export function add(root: string, input: Pick<Ticket, 'role' | 'goal' | 'paths'> & { after?: string[] }, writes: boolean, profile?: Profile): Ticket {
+export function add(root: string, input: Pick<Ticket, 'role' | 'goal' | 'paths' | 'reviewOf' | 'fixOf'> & { after?: string[] }, writes: boolean, profile?: Profile): Ticket {
   const all = list(root).filter((t) => role(t.role, profile).write.length > 0);
   const id = `T${list(root).reduce((n, t) => Math.max(n, Number(t.id.slice(1))), 0) + 1}`;
   const clash = writes ? all.filter((t) => OPEN.includes(t.status) && overlaps(t.paths, input.paths)).map((t) => t.id) : [];
   const after = [...new Set([...(input.after ?? []), ...clash])];
-  return save(root, { id, role: input.role, goal: input.goal, paths: input.paths, after, status: 'todo', attempts: 0 });
+  const link = { ...(input.reviewOf ? { reviewOf: input.reviewOf } : {}), ...(input.fixOf ? { fixOf: input.fixOf } : {}) };
+  return save(root, { id, role: input.role, goal: input.goal, paths: input.paths, after, status: 'todo', attempts: 0, ...link });
 }

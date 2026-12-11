@@ -31,7 +31,10 @@ test('codex changes apply_patch and spawn_agent, and changes ask to deny', () =>
   assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
   assert.match(out.hookSpecificOutput.permissionDecisionReason, /^Protected\. Codex cannot ask in a hook\. First run: hk approve/);
   assert.equal(codex.output(context, { hook_event_name: 'PostToolUse' }, {}), context);
-  assert.equal(codex.output(ask, { hook_event_name: 'PreToolUse', tool_name: 'Bash' }, {}), null);
+  assert.equal(codex.output(ask, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'hk approve a.ts' } }, {}), null);
+  const sh = codex.output(ask, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'rm -rf x' } }, {}) as { hookSpecificOutput: { permissionDecision: string; permissionDecisionReason: string } };
+  assert.equal(sh.hookSpecificOutput.permissionDecision, 'deny');
+  assert.match(sh.hookSpecificOutput.permissionDecisionReason, /hk approve --command/);
 });
 
 test('cursor maps its events, tools and output fields', () => {

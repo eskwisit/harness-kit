@@ -2,7 +2,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { block, colocateJj, jjInstalled, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
-import { approve, APPROVE_COMMAND } from './approvals.ts';
+import { approve } from './approvals.ts';
+import { editPrompt } from './approval-prompt.ts';
+import { shellDecision } from './shell-rules.ts';
 import { gate } from './gate.ts';
 import { filePaths as paths, isProtected, relPath } from './paths.ts';
 import { agentNews, agentStart, withNews } from './agent-hook.ts';
@@ -24,11 +26,9 @@ export type HookState = { folders: string[]; blocks: number; known?: string[] };
 /** The maximum number of times that the Stop hook sends the agent back in one turn. */
 export const MAX_BLOCKS = 2;
 
-const RAW_COMMIT = [/\bgit\b[^|;&]*\bcommit\b/, /\bjj\b[^|;&]*\b(commit|describe|ci)\b/, /--no-verify\b/];
 const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set(['Read', ...WRITE_TOOLS]);
 
-const runner = (pm: string) => (pm === 'npm' ? 'npx' : pm);
 const filePaths = (input: HookInput) => paths(input.tool_input);
 
 const pre = (decision: 'deny' | 'ask', reason: string) => ({
@@ -36,22 +36,20 @@ const pre = (decision: 'deny' | 'ask', reason: string) => ({
 });
 
 /**
- * Decides on one tool call before it runs: no commit outside hk commit, and no change to a protected file without the user.
+ * Decides on one tool call before it runs: the shell rules of harness.json, no commit outside hk commit, and no change to a protected file without the user.
  * @param profile - The repo profile.
  * @param input - The hook input.
  * @returns The hook output, or null when the call can run.
  */
 export function preTool(profile: Profile, input: HookInput): object | null {
   if (input.tool_name === 'Bash') {
-    const cmd = String(input.tool_input?.['command'] ?? '');
-    if (APPROVE_COMMAND.test(cmd)) return pre('ask', `The agent wants your approval of the changes to protected files: ${cmd}`);
-    if (/\bhk\s+commit\b/.test(cmd) || !RAW_COMMIT.some((r) => r.test(cmd))) return null;
-    return pre('deny', `Do not commit with git or jj, and do not skip the hooks. Commit with: ${runner(profile.pm)} hk commit -m "<type>(<scope>): <summary>" -- <paths>`);
+    const d = shellDecision(profile, String(input.tool_input?.['command'] ?? ''));
+    return d.decision === 'allow' ? null : pre(d.decision, d.reason);
   }
   if (!WRITE_TOOLS.has(input.tool_name ?? '')) return null;
-  const rel = filePaths(input).map((f) => relPath(profile.root, f)).find((r) => r && isProtected(profile, r));
-  if (!rel) return null;
-  return pre('ask', `${rel} is a protected file. Only the user can authorize this change.`);
+  const rels = filePaths(input).map((f) => relPath(profile.root, f)).filter((r): r is string => !!r && isProtected(profile, r));
+  if (!rels.length) return null;
+  return pre('ask', editPrompt(rels));
 }
 
 function toolPaths(root: string, input: HookInput): string[] {

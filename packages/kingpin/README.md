@@ -19,7 +19,7 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/kingpin
 | `hk ticket ls`, `hk ticket show <id>`, `hk ticket reset <id>` | Shows, or starts again, the tickets. |
 | `hk run` | Runs the tickets that do not wait for other tickets. |
 
-`hk run` flags: `--host claude` or `pi`, `--parallel <n>` (default 4), `--retries <n>` (default 1), `--timeout <minutes>` (default 30).
+`hk run` flags: `--host claude` or `pi`, `--parallel <n>` (default 4), `--retries <n>` (default 1), `--timeout <minutes>` (default 30). `run` in `harness.json` changes these defaults.
 
 ## How `hk run` works
 
@@ -29,6 +29,7 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/kingpin
 4. A reader must not change files. Each fact in its report must give a file and a line.
 5. The work of each accepted ticket goes into the main checkout. Then the gate runs on all the changes.
 6. `hk run` shows one line when each worker starts, tries again or stops. `hk agents` shows all the workers.
+7. With `agents.review` in `harness.json`, a landed ticket of a role in the list gets a `reviewer` ticket. The reviewer writes one `DEFECT:` line for each defect. Each defect goes into one fix ticket for the first role. A fix ticket gets no review.
 
 ## Isolated workers
 
@@ -47,7 +48,7 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/kingpin
 - A role gets at most 4 models of its tier. The newest model is first. The default provider of pi comes first, then the providers change one after the other. Thus a fallback model is on a different provider when possible.
 - With `--host claude`, a worker gets only the models of the `anthropic` provider. Without a model, the agent CLI uses its default model.
 - When a model hits a rate limit or gives a model error, the worker starts again with the next model. `hk agents` shows the change. The next tickets of the run start with the model that worked.
-- The tier also gives the thinking level: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. Set a maximum with `"thinking": { "max": "medium" }` in `harness.json`. Claude gets `--effort`, pi gets `--thinking`.
+- The tier also gives the thinking level: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. Set a maximum with `"thinking": { "max": "medium" }` in `harness.json`. With `"thinking": { "retry": true }`, each new try uses one level more. Claude gets `--effort`, pi gets `--thinking`.
 - To set the models, use `"models"` in `harness.json`. The key is a role id or a tier. The value is one model or a list of models, best first. A model is an exact `provider/id`, an exact id, or a part of an id between dashes. These models come before the models that kingpin finds.
 - `hk sync` writes one PI-Desktop subagent file for each role in `~/.agents/subagents`. The file has the first model in `model` and the next models in `fallbackModels`. The `.claude/agents` files of the repo get a model only from the `models` entry of the role.
 

@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 import { git, load, loadPlugins, PROFILE_FILE, resolveBase, type Command } from '@eskwisit/core';
 import { checkProse, defaultLexicon, dictionaryPath, extract, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { agentHook, type RawInput } from './adapters/index.ts';
-import { approve, grant } from './approvals.ts';
+import { approve, commandKey, grant } from './approvals.ts';
 import { gate } from './gate.ts';
 
 const gateCommand: Command = async (args, ctx) => {
@@ -72,9 +72,15 @@ const hookCommand: Command = async (args, ctx) => {
 };
 
 const approveCommand: Command = async (args, ctx) => {
-  if (!args.length) return ctx.fail('give the protected files that you accept');
+  const { values, positionals } = parseArgs({ args, options: { command: { type: 'string' } }, allowPositionals: true });
   const root = ctx.root();
-  const rels = args.map((a) => relative(root, resolve(a)));
+  if (values.command) {
+    grant(root, [commandKey(values.command)]);
+    ctx.out(`accepted one run of: ${values.command}`);
+    return 0;
+  }
+  if (!positionals.length) return ctx.fail('give the protected files that you accept, or --command "<command>"');
+  const rels = positionals.map((a) => relative(root, resolve(a)));
   approve(root, rels);
   grant(root, rels);
   ctx.out(`accepted ${rels.join(', ')}`);

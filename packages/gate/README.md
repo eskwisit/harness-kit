@@ -50,7 +50,7 @@ claude plugin install hk@harness-kit
 | --- | --- |
 | Start of a session | Makes the repo a colocated jj repo when `jj` is installed. Writes `AGENTS.md`, `CLAUDE.md` and the subagent files of the roles. Moves the notes of the old format. |
 | Before a tool | Stops a `git commit`, a `jj commit` or `--no-verify`. The agent must use `hk commit`. |
-| Before a change | Stops a change to a protected file until the user accepts it. Also stops `hk approve` until the user accepts it. |
+| Before a change | Stops a change to a protected file until the user accepts it. Also stops `hk approve` until the user accepts it. Applies the `agents` rules of `harness.json` to each shell command: `deny`, `allow`, `commit`, `push` and `ask`. |
 | After a tool | Gives the gotchas of the folder of a file, one time for each folder in a session, and the new messages. |
 | Before a request | Gives the new messages from other sessions. See `hk bus` in `@eskwisit/kingpin`. |
 | Before a subagent | Records the subagent in `.git/hk/agents.jsonl` and shows one line: the role, the model and the task. |
@@ -73,7 +73,7 @@ The extension does the same work as the hooks. At the end of a turn, it sends th
 
 ## Codex, Cursor and Antigravity
 
-These agents use no plugin. `hk sync` writes `.codex/hooks.json`, `.cursor/hooks.json` and `.agents/hooks.json`. Each hook runs `hk hook --agent <agent>`, and an adapter changes the data of the agent to the Claude Code format and back. A Codex or Cursor hook cannot stop for the approval of the user before a change. Thus hk stops a change to a protected file, and the agent runs `hk approve <file>` first. Cursor shows the approval prompt for this command. Codex shows its prompt because the sandbox does not let the command write to `.git`. After the approval, the agent can make one change to the file. In Cursor, a rule that a prompt hook gives goes to the agent after the next tool. In Antigravity, a rule that a tool hook gives goes to the agent before the next model call.
+These agents use no plugin. `hk sync` writes `.codex/hooks.json`, `.cursor/hooks.json` and `.agents/hooks.json`. Each hook runs `hk hook --agent <agent>`, and an adapter changes the data of the agent to the Claude Code format and back. A Codex or Cursor hook cannot stop for the approval of the user before a change. Thus hk stops a change to a protected file, and the agent runs `hk approve <file>` first. Cursor shows the approval prompt for this command. Codex shows its prompt because the sandbox does not let the command write to `.git`. After the approval, the agent can make one change to the file. For a shell command that needs the approval of the user, the Codex agent runs `hk approve --command "<command>"` first. After the approval, the agent can run that command one time. The Cursor shell hook gets the approval of the user before the command. In Cursor, a rule that a prompt hook gives goes to the agent after the next tool. In Antigravity, a rule that a tool hook gives goes to the agent before the next model call.
 
 ## License
 

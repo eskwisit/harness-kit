@@ -9,6 +9,7 @@ import { findPlugins, mergePlugins } from './find-plugins.ts';
 import { DEFAULT_PLUGINS } from './plugin.ts';
 import type { RoleOverride } from './roles.ts';
 import type { Thinking } from './thinking.ts';
+import { DEFAULT_AGENTS, mergeAgentSettings, type AgentSettings } from './agent-settings.ts';
 
 export type Limits = {
   ts: number;
@@ -44,6 +45,7 @@ export type Profile = {
   plugins: string[];
   worktrees: { exclude: string[] };
   run: RunDefaults;
+  agents: AgentSettings;
 };
 
 /** The defaults of hk run: the tickets in one wave, the retries after a failed gate, and the time limit of a worker in minutes. */
@@ -127,6 +129,7 @@ export function detect(root: string): Profile {
     plugins: existsSync(root) ? findPlugins(root) : DEFAULT_PLUGINS,
     worktrees: { exclude: [] },
     run: DEFAULT_RUN,
+    agents: DEFAULT_AGENTS,
   };
 }
 
@@ -167,6 +170,7 @@ export function load(root: string): Profile {
     roles: { ...base.roles, ...(file['roles'] as object) },
     worktrees: { ...base.worktrees, ...(file['worktrees'] as object) },
     run: { ...base.run, ...(file['run'] as object) },
+    agents: mergeAgentSettings(file['agents'] as Partial<AgentSettings> | undefined),
     commands: (file['commands'] as Record<string, string> | undefined) ?? base.commands,
     plugins: mergePlugins(base.plugins, (plugins as string[] | undefined) ?? []),
   } as Profile;

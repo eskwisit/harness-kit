@@ -15,7 +15,10 @@ test('preTool denies a raw commit and a skipped hook, and lets hk commit run', (
   const profile = repo().profile();
   assert.equal(decision(preTool(profile, bash('git add a && git commit -m "x"'))), 'deny');
   assert.equal(decision(preTool(profile, bash('git -c user.name=a commit -m x'))), 'deny');
-  assert.equal(decision(preTool(profile, bash('jj describe -m x'))), 'deny');
+  const describe = preTool(profile, bash('jj describe -m x')) as { hookSpecificOutput?: { permissionDecisionReason?: string } };
+  assert.equal(decision(describe), 'deny');
+  assert.match(describe.hookSpecificOutput?.permissionDecisionReason ?? '', /hk commit describe <rev> -m/);
+  assert.equal(preTool(profile, bash('pnpm hk commit describe @- -m "feat(a): b"')), null);
   assert.equal(decision(preTool(profile, bash('git push --no-verify'))), 'deny');
   assert.equal(preTool(profile, bash('pnpm hk commit -m "feat(a): b" -- a.ts')), null);
   assert.equal(preTool(profile, bash('git status && git log -3')), null);

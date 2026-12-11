@@ -10,6 +10,7 @@ import { failedFiles, gateFailed, list, save, type Ticket } from './store.ts';
 import { inCheckout, nextWave } from './in-checkout.ts';
 import { land, prepare, remove, shim } from './worktree.ts';
 import { logWorker } from './log-worker.ts';
+import { followUp } from './follow-up.ts';
 import { relative } from 'node:path';
 
 export type RunOptions = { host: Host; parallel: number; retries: number; timeoutMin: number; cli: string; log: (line: string) => void };
@@ -62,11 +63,7 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
     const verdict = r.write.length ? await writerProof(bin, tree.dir, t, env) : readerProof(tree.dir, t);
     t = { ...t, proof: verdict.proof };
     const lesson = lessonOf(res.text, attempt > 0 || gateFailed(root, t.id));
-    if (verdict.ok && local && r.write.length) {
-      finish(root, { ...t, status: 'landed', ...(lesson ? { lesson } : {}) }, opts, false);
-      return learn(profile, { ...t, ...(lesson ? { lesson } : {}) }, opts);
-    }
-    if (verdict.ok) return finish(root, { ...t, status: r.write.length ? 'proved' : 'done', ...(lesson ? { lesson } : {}) }, opts, !r.write.length && !local);
+    if (verdict.ok) return accept(profile, { ...t, ...(lesson ? { lesson } : {}) }, r.write.length > 0, local, opts);
     feedback = verdict.out;
     if (attempt < opts.retries) opts.log(logWorker(root, 'update', t, { attempt: attempt + 2, note: feedback.split('\n')[0] }));
   }
@@ -83,6 +80,23 @@ async function writerProof(bin: string, dir: string, t: Ticket, env: NodeJS.Proc
 function readerProof(dir: string, t: Ticket): { ok: boolean; out: string; proof?: Proof } {
   if (writeTree(dir) !== t.base) return { ok: false, out: 'you changed files: a reader must not change files' };
   return citations(t.report ?? '', dir);
+}
+
+async function accept(profile: Profile, t: Ticket, writes: boolean, local: boolean, opts: RunOptions) {
+  if (writes && local) {
+    const landed: Ticket = { ...t, status: 'landed' };
+    finish(profile.root, landed, opts, false);
+    next(profile, landed, opts);
+    return learn(profile, landed, opts);
+  }
+  const ok: Ticket = { ...t, status: writes ? 'proved' : 'done' };
+  finish(profile.root, ok, opts, !writes && !local);
+  return next(profile, ok, opts);
+}
+
+function next(profile: Profile, t: Ticket, opts: RunOptions) {
+  const n = followUp(profile, t);
+  if (n) opts.log(`${n.id} ${n.role} added: ${n.goal.split('\n')[0]}`);
 }
 
 function finish(root: string, t: Ticket, opts: RunOptions, cleanup: boolean) {
@@ -111,6 +125,7 @@ async function landWave(profile: Profile, ids: string[], bin: string, opts: RunO
     const res = land(root, t.base!, t.proof!.tree, viaJj ? describe(t) : undefined, profile.commit.sign);
     const done = save(root, { ...t, status: res.ok ? 'landed' : 'conflict', note: res.ok ? undefined : res.out.split('\n')[0] });
     logWorker(root, 'end', done, { note: done.note });
+    if (res.ok) next(profile, done, opts);
     if (res.ok) await learn(profile, t, opts);
     if (res.ok) remove(root, t.id);
     opts.log(`${t.id} ${res.ok ? 'landed' : `conflict: ${res.out.split('\n')[0]}`}`);

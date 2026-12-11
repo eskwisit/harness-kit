@@ -78,7 +78,7 @@ async function onToolCall(root: string, session: string, e: Event, ctx: Ctx) {
   const out = res?.hookSpecificOutput;
   if (!out?.permissionDecision) return undefined;
   const reason = out.permissionDecisionReason ?? 'hk stopped this tool call.';
-  if (out.permissionDecision === 'ask' && (await ctx.ui?.confirm?.('hk: protected file', reason))) return undefined;
+  if (out.permissionDecision === 'ask' && (await ctx.ui?.confirm?.('hk: approval', reason))) return undefined;
   return { block: true, reason };
 }
 

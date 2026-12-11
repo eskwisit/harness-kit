@@ -8,6 +8,13 @@ export const APPROVE_COMMAND = /\bhk\s+approve\b/;
 
 const DELETED = 'deleted';
 
+/**
+ * Gives the grant key of one shell command.
+ * @param cmd - The shell command.
+ * @returns The key in the grant file.
+ */
+export const commandKey = (cmd: string): string => `$ ${cmd.trim()}`;
+
 const hkFile = (root: string, name: string) => join(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'hk', name);
 
 const hash = (root: string, rel: string) => {

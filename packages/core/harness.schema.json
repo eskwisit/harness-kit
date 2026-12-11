@@ -111,6 +111,27 @@
         "timeout": { "type": "integer", "minimum": 1, "description": "The time limit of one worker, in minutes. Default: 30." }
       }
     },
+    "agents": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The settings of the coding agents. hk applies them in the hook of each agent and writes them into AGENTS.md, the subagent files and the hk context.",
+      "properties": {
+        "shell": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The shell commands of the agents. In a pattern, * matches any text, for example \"pnpm add *\". hk checks each part of a command that has &&, ||, ; or |.",
+          "properties": {
+            "allow": { "$ref": "#/$defs/strings", "description": "The commands that run without a question. When the list is not empty, hk asks the user before each other command." },
+            "deny": { "$ref": "#/$defs/strings", "description": "The commands that hk stops." }
+          }
+        },
+        "commit": { "type": "boolean", "description": "The agents commit with hk commit without a question. false: hk asks the user before each commit. Default: true." },
+        "push": { "type": "boolean", "description": "The agents can push. false: hk stops git push and jj git push. Default: true." },
+        "voice": { "enum": ["terse", "normal"], "description": "The reply style of the agents. terse: short replies without filler words. Default: normal." },
+        "ask": { "enum": ["protected", "destructive"], "description": "When hk asks the user. protected: before a change to a protected file. destructive: also before a command that removes data, for example rm -r, git reset --hard, git clean or a force push. Default: protected." },
+        "review": { "$ref": "#/$defs/strings", "description": "The role ids that get a review. After a ticket of one of these roles lands, hk run adds a reviewer ticket. When the reviewer finds a defect, hk run adds one fix ticket. Default: []." }
+      }
+    },
     "roles": {
       "type": "object",
       "description": "Changes to a role, by role id, or a new role with does and write. hk init finds the paths of the e2e specs.",

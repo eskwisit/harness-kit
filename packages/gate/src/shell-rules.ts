@@ -1,0 +1,40 @@
+import { DESTRUCTIVE, matchesCommand, PUSH, shellParts, type Profile } from '@eskwisit/core';
+import { APPROVE_COMMAND } from './approvals.ts';
+import { approvalPrompt } from './approval-prompt.ts';
+
+/** The decision of hk on one shell command: run it, ask the user first, or block it. */
+export type ShellDecision = { decision: 'allow' } | { decision: 'ask' | 'deny'; reason: string };
+
+/** The commands that make a commit outside hk commit or skip the hooks. */
+export const RAW_COMMIT = [/\bgit\b[^|;&]*\bcommit\b/, /\bjj\b[^|;&]*\b(commit|describe|ci)\b/, /--no-verify\b/];
+
+const HK_COMMIT = /\bhk\s+commit\b/;
+const HK_PART = /^(pnpm |npx |yarn |bunx )?hk\b/;
+const runner = (pm: string) => (pm === 'npm' ? 'npx' : pm);
+const ask = (reason: string): ShellDecision => ({ decision: 'ask', reason });
+const deny = (reason: string): ShellDecision => ({ decision: 'deny', reason });
+
+/**
+ * Decides on one shell command with the agent settings of the profile.
+ * A deny pattern blocks the command. A command outside a non-empty allow list goes to the user.
+ * @param profile - The repo profile.
+ * @param cmd - The shell command.
+ * @returns The decision, with the reason for the agent or the user.
+ */
+export function shellDecision(profile: Profile, cmd: string): ShellDecision {
+  const a = profile.agents;
+  const parts = shellParts(cmd);
+  if (APPROVE_COMMAND.test(cmd)) return ask(approvalPrompt(cmd));
+  const denied = parts.find((p) => a.shell.deny.some((d) => matchesCommand(d, p)));
+  if (denied) return deny(`harness.json denies this command: ${denied}. Do not run it.`);
+  if (!a.push && PUSH.test(cmd)) return deny('harness.json does not let the agents push. The user pushes.');
+  const hkCommit = HK_COMMIT.test(cmd);
+  if (!hkCommit && RAW_COMMIT.some((r) => r.test(cmd))) {
+    return deny(`Do not commit with git or jj, and do not skip the hooks. Commit with: ${runner(profile.pm)} hk commit -m "<type>(<scope>): <summary>" -- <paths>. Change the message of a jj commit with: ${runner(profile.pm)} hk commit describe <rev> -m "<type>(<scope>): <summary>"`);
+  }
+  if (hkCommit && !a.commit) return ask(`The agent wants to commit: ${cmd}`);
+  if (a.ask === 'destructive' && DESTRUCTIVE.some((r) => r.test(cmd))) return ask(`This command can remove data: ${cmd}`);
+  const outside = a.shell.allow.length ? parts.find((p) => !HK_PART.test(p) && !a.shell.allow.some((x) => matchesCommand(x, p))) : undefined;
+  if (outside) return ask(`This command is not in the allow list of harness.json: ${outside}`);
+  return { decision: 'allow' };
+}

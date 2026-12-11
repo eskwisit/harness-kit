@@ -41,7 +41,17 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 - `commit.sign` is `true` by default. Then `hk commit` and `hk run` make only signed commits.
 - `roles` in `harness.json` changes a role: its paths, deny paths, tier, commands or lines. For a new role, `does` and `write` are necessary. `hk init` finds the e2e tool, Playwright or Cypress. Then it sets the `e2e` command and the paths of the `e2e-tester` role.
 - `deny` of a role has path globs. `hk gate <role>` flags each existing file in `deny` that the role changes. A new file is not flagged.
-- `thinking` sets the thinking level of the agents. The tier gives the default: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. Example: `"thinking": { "max": "medium", "roles": { "reviewer": "high" } }`. An agent does not use a level above `max`.
+- `thinking` sets the thinking level of the agents. The tier gives the default: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. Example: `"thinking": { "max": "medium", "roles": { "reviewer": "high" } }`. An agent does not use a level above `max`. With `"retry": true`, each new try of an `hk run` worker uses one level more, up to `max`.
+- `run` sets the defaults of `hk run`. `parallel` is the number of tickets in one wave (default 4). `retries` is the number of new tries after a failed gate (default 1). `timeout` is the time limit of a worker in minutes (default 30). The flags of `hk run` change these values.
+- `agents` sets the rules of the coding agents. hk writes them in `AGENTS.md`, the subagent files and `hk context`. The hooks of each agent apply them before a tool call:
+  - `shell.deny` has command patterns. In a pattern, `*` matches all text. The hook stops each command that a pattern matches.
+  - `shell.allow` has command patterns. With a list, the hook gets the approval of the user before a command that no pattern matches. The `hk` commands are always permitted.
+  - `commit` is `true` by default. With `false`, the hook gets the approval of the user before each `hk commit`.
+  - `push` is `true` by default. With `false`, the hook stops each `git push` and `jj git push`.
+  - `voice` is `normal` or `terse`. With `terse`, the agents write short replies.
+  - `ask` is `protected` or `destructive`. With `destructive`, the hook also gets the approval of the user before a command that removes data: `rm -r`, `git reset --hard`, `git clean`, a force push, `git checkout --` and `jj abandon`.
+  - `review` has role ids. After `hk run` merges a ticket of one of these roles, it adds a `reviewer` ticket. When the reviewer finds a defect, `hk run` adds one fix ticket for the first role. A fix ticket gets no review.
+  - Example: `"agents": { "shell": { "deny": ["curl *"] }, "push": false, "review": ["implementer"] }`.
 - `worktrees.exclude` has path globs. `hk run` does not put a ticket with a path in this list in a worktree. The ticket runs alone in the main checkout. With `**`, `hk run` makes no worktree and the hk section tells agents not to make one.
 - hk finds jj: in a colocated jj repo with `jj` installed, `hk commit` and `hk run` record the history with jj. Else they use git.
 

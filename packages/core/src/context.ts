@@ -6,6 +6,8 @@ import { pluginRules } from './plugin.ts';
 import { languageRules } from './languages.ts';
 import { CORE, select } from './rules.ts';
 import { role as getRole, type Role } from './roles.ts';
+import { agentRules } from './agent-settings.ts';
+import { hkCommand } from './subagents.ts';
 
 export function context(profile: Profile, paths: string[], roleId?: string): string {
   const r = roleId ? getRole(roleId, profile) : null;
@@ -18,7 +20,8 @@ export function context(profile: Profile, paths: string[], roleId?: string): str
     ...(r ? roleLimits(r) : []),
   ].filter(Boolean);
   const rules = select([...CORE, ...languageRules(profile), ...pluginRules(profile)], paths, roleId).map((x) => `- ${x.text}`);
-  return [...head, ...rules, ...catalogs(profile, roleId)].join('\n');
+  const agent = agentRules(profile.agents, hkCommand(profile)).map((l) => `- ${l}`);
+  return [...head, ...rules, ...agent, ...catalogs(profile, roleId)].join('\n');
 }
 
 function catalogs(profile: Profile, roleId?: string): string[] {
