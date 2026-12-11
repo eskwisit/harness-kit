@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { releaseChangelog, releaseVersion } from 'nx/release';
 
@@ -13,3 +14,8 @@ if (!workspaceVersion) {
 }
 
 await releaseChangelog({ version: workspaceVersion, versionData: projectsVersionData, releaseGraph, replaceExistingContents: true, dryRun, verbose });
+
+if (!dryRun) {
+  const manifests = Object.keys(projectsVersionData).map((name) => `packages/${name.replace('@eskwisit/', '')}/package.json`);
+  execFileSync('pnpm', ['hk', 'commit', '-m', `chore(release): publish version ${workspaceVersion}`, '--', 'CHANGELOG.md', ...manifests], { stdio: 'inherit' });
+}
