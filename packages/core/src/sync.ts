@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { agentFiles } from './agent-files.ts';
 import { agentPermissions } from './agent-permissions.ts';
 import { repoSubagentFolders } from './agent-registry.ts';
+import { hkRules } from './hk-rules.ts';
 import { readOwned, recordOwned, type OwnedSettings } from './owned-settings.ts';
 import type { Profile } from './profile.ts';
 import { AGENT_PREFIX, hkCommand, PI_AGENTS_DIR, piSubagents } from './subagents.ts';
@@ -17,7 +18,7 @@ export const BLOCK_END = '<!-- hk:end -->';
 const OLD_HEAD = 'hk sync writes this file. Do not edit it.';
 
 /**
- * Gives the hk section of AGENTS.md. The section only tells where the rules are: hk gives them to the agent at the start of each session.
+ * Gives the hk section of AGENTS.md. The section holds the rules of hk, so that an agent that reads only AGENTS.md (a subagent) has them.
  * @param profile - The repo profile.
  * @returns The section, with its start and end lines.
  */
@@ -25,7 +26,8 @@ export function block(profile: Profile): string {
   const hk = hkCommand(profile);
   return [
     BLOCK_START,
-    `hk gives its rules to the agent at the start of each session. If your agent does not run \`${hk} hook\`, get them with: \`${hk} rules\`.`,
+    `Rules of hk. To print the current rules, run: \`${hk} rules\`.`,
+    ...hkRules(profile),
     BLOCK_END,
     '',
   ].join('\n');
