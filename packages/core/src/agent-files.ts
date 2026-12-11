@@ -70,6 +70,7 @@ function cursorHooks(current: string | null): string | null {
     preToolUse: [{ command, matcher: 'Shell|Write|Edit|Delete|Task' }],
     beforeShellExecution: [{ command }],
     postToolUse: [{ command }],
+    afterFileEdit: [{ command }],
     beforeSubmitPrompt: [{ command }],
     stop: [{ command, loop_limit: STOP_LOOPS, timeout: STOP_TIMEOUT }],
   };

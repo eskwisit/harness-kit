@@ -5,7 +5,7 @@ import type { Profile } from './profile.ts';
 import { hkCommand } from './subagents.ts';
 
 /**
- * Gives the rules of hk for the agents of the repo. hk gives them to the agent at the start of each session.
+ * Gives the rules of hk for the agents of the repo. The hook gives them to the agent at the start of each session.
  * @param profile - The repo profile.
  * @returns The rule lines, each with a list marker.
  */
@@ -17,7 +17,7 @@ export function hkRules(profile: Profile): string[] {
     `Commit only with: \`${hk} commit -m "<type>(<scope>): <summary>" -- <paths>\`.`,
     `For a request that changes files of more than one role, run: \`${hk} plan "<request>"\`, then \`${hk} run\`.`,
     ...(profile.worktrees.exclude.includes('**') ? [`Work in this checkout. Do not make a git worktree. \`${hk} run\` does one ticket at a time here.`] : []),
-    `Give a specific task to the subagent \`hk-<role>\`. Roles: \`${hk} roles\`.`,
+    `Divide each request into parts. Give each independent part to a subagent \`hk-<role>\`, and start all of them in one message, so that they run at the same time. Roles: \`${hk} roles\`.`,
     `If your agent does not run \`${hk} hook\`, run \`${hk} agents start --role <role> --goal "<goal>"\` for each subagent, then \`${hk} agents end <id>\`. To see all agents, run: \`${hk} agents\`.`,
     `Write prose in ASD-STE100. Check it with: \`${hk} ste <files>\`.`,
     'Do not write comments in code.',
