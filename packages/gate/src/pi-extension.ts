@@ -56,6 +56,7 @@ async function runHk(root: string, args: string[], stdin: string, timeout: numbe
     const child = execFile(bin, args, { cwd: root, env, timeout, maxBuffer: 1 << 20 }, (err, stdout, stderr) => {
       done({ stdout, stderr, code: err ? Number(err.code) || 1 : 0 });
     });
+    child.stdin?.on('error', () => undefined);
     child.stdin?.end(stdin);
   });
 }

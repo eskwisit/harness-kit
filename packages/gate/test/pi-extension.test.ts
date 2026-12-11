@@ -88,3 +88,19 @@ test('hookInput gives the tool call id and the result text, and the extension sh
   await on.get('tool_call')?.({ toolName: 'subagent', toolCallId: 'c1', input: {} }, { cwd, ui: { notify: (t: string) => notes.push(t) } });
   assert.deepEqual(notes, ['▶ c1 explorer running']);
 });
+
+test('the extension stays up when hk exits before it reads the input', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'hk-pi-'));
+  mkdirSync(join(cwd, 'node_modules/.bin'), { recursive: true });
+  writeFileSync(join(cwd, 'node_modules/.bin/hk'), '#!/bin/sh\nexit 0\n');
+  chmodSync(join(cwd, 'node_modules/.bin/hk'), 0o755);
+  const { on } = fakePi();
+  const errors: unknown[] = [];
+  const record = (e: unknown) => void errors.push(e);
+  process.on('uncaughtException', record);
+  const input = { command: 'x'.repeat(1 << 20) };
+  await Promise.all(Array.from({ length: 10 }, (_, i) => on.get('tool_call')?.({ toolName: 'bash', toolCallId: `c${i}`, input }, { cwd, ui: { notify: () => undefined } })));
+  await new Promise((wait) => setTimeout(wait, 100));
+  process.off('uncaughtException', record);
+  assert.deepEqual(errors, []);
+});
