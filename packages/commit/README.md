@@ -13,6 +13,7 @@ pnpm add -D @eskwisit/core @eskwisit/ste @eskwisit/commit
 | Command | Result |
 | --- | --- |
 | `hk commit -m "<subject>" -- <paths>` | Checks the subject, then makes one commit with only these paths. |
+| `hk commit describe <rev> -m "<subject>"` | Checks the subject, then gives it to an existing jj commit. jj does not change an immutable commit. |
 | `hk commit check <file>` | Checks the subject in the file. Use it in the `commit-msg` hook. |
 | `hk commit plan` | Shows the changed files in groups, one group for each scope, in commit sequence. Set the sequence with `"commit": { "order": ["deps", "data", "*", "app-*"] }`. `*` is the position of the other scopes. |
 
