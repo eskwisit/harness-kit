@@ -69,7 +69,7 @@ The `/hk` command runs `hk` with your words. The hooks do nothing in a repo with
 
 `bundle/pi-desktop` is a plugin for the desktop app, with the id `eskwisit.hk`. Make a `.piplug` file from it and install that file in the app. The pi CLI uses `bundle/pi-extension.js` from the `pi` key of `package.json`.
 
-The extension does the same work as the hooks. At the end of a turn, it sends the problems of the checks as a new message. The `/hk` command runs `hk` with your words.
+The extension does the same work as the hooks. At the end of a turn, it sends the problems of the checks as a new message. The `/hk` command runs `hk` with your words. The cogwheel of the plugin card sets the agent settings of the user. The `/config` rows of the hk plugin in Claude Code set the same settings. These are commits, pushes, approvals, the shell command lists, the worktree cleanup and `hk run` tickets in parallel. These settings apply in all repos and in all agents on this computer. When the two plugins set a value, hk uses the PI-Desktop value. A value in `harness.json` of the repo always wins. The files that `hk sync` writes into the repo do not use them.
 
 ## Codex, Cursor and Antigravity
 

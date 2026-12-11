@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
-import { hkRules, jjInstalled, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
+import { hkRules, jjInstalled, load, loadPlugins, resolveBase, snapshot, sync, userSettings, type Plugin, type Profile } from '@eskwisit/core';
 import { approve } from './approvals.ts';
 import { editPrompt } from './approval-prompt.ts';
 import { jjAfterShell, jjStart } from './jj-start.ts';
@@ -125,7 +125,7 @@ export function remember(profile: Profile, input: HookInput, state: HookState, c
 export function start(profile: Profile, plugins: Plugin[], hasJj: () => boolean = jjInstalled): string {
   const lines = jjStart(profile.root, hasJj);
   lines.push(...plugins.flatMap((p) => p.start?.(profile.root) ?? []));
-  const written = sync(profile, false);
+  const written = sync(load(profile.root), false);
   if (written.some((p) => /^\.(claude|codex|cursor|agents\/agents)\//.test(p))) lines.push('The changed subagent files start in the next session.');
   if (written.length) lines.push(`hk wrote ${written.join(', ')}.`);
   return [...lines, RULES_HEAD, ...hkRules(profile)].join('\n');
@@ -155,7 +155,7 @@ function writeState(session: string, state: HookState): void {
  * @returns The JSON output for Claude Code, or null for no output.
  */
 export async function claudeHook(input: HookInput, root: string): Promise<object | null> {
-  const profile = load(root);
+  const profile = load(root, userSettings());
   const event = input.hook_event_name ?? '';
   if (event === 'PreToolUse') {
     baseline(profile, input);

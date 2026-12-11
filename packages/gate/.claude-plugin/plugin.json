@@ -4,5 +4,51 @@
   "author": {
     "name": "eskwisit"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "userConfig": {
+    "commit": {
+      "type": "boolean",
+      "title": "Let the agent commit",
+      "description": "Off: hk asks you before each hk commit. A value in harness.json of the repo wins.",
+      "default": true
+    },
+    "push": {
+      "type": "boolean",
+      "title": "Let the agent push",
+      "description": "Off: hk tells the agent not to push.",
+      "default": true
+    },
+    "ask": {
+      "type": "string",
+      "title": "Ask me before",
+      "description": "protected: a change to a protected file. destructive: also a command that removes data (rm -r, git reset --hard, force push).",
+      "options": ["protected", "destructive"],
+      "default": "protected"
+    },
+    "shellAllow": {
+      "type": "string",
+      "title": "Allowed commands",
+      "description": "Comma list, * matches any text, for example: pnpm test *, git status. hk asks you before other commands. Empty: no list.",
+      "default": ""
+    },
+    "shellDeny": {
+      "type": "string",
+      "title": "Denied commands",
+      "description": "Comma list, * matches any text. hk stops these commands.",
+      "default": ""
+    },
+    "worktreeCleanup": {
+      "type": "boolean",
+      "title": "Remove the worktrees of hk run",
+      "description": "On: hk run removes the worktree of a ticket when the ticket is done.",
+      "default": true
+    },
+    "parallel": {
+      "type": "number",
+      "title": "Parallel tickets",
+      "description": "The number of tickets that hk run runs at the same time.",
+      "default": 4,
+      "min": 1
+    }
+  }
 }

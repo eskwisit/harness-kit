@@ -83,3 +83,9 @@ test('codex runs a command outside the allow list one time after hk approve --co
   assert.equal(await agentHook('codex', call(), root), null);
   assert.equal(decisionOf(await agentHook('codex', call(), root)), 'deny');
 });
+
+test('shellDecision asks the user before hk ticket ok starts draft tickets', () => {
+  assert.equal(d({}, 'pnpm hk ticket ok'), 'ask');
+  assert.equal(d({}, 'pnpm hk ticket ok T1 T2'), 'ask');
+  assert.equal(d({}, 'pnpm hk ticket ls'), 'allow');
+});

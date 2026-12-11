@@ -3,6 +3,7 @@ import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { load, sync } from '@eskwisit/core';
 import { repo } from '@eskwisit/core/testing';
 import { approve } from '../src/approvals.ts';
 import { gate } from '../src/gate.ts';
@@ -154,4 +155,18 @@ test('preTool asks the user before hk approve, and the gate accepts an approved 
   assert.equal(failed(), '');
   writeFileSync(join(r.root, 'harness.json'), '{ "a": 2 }\n');
   assert.match(failed(), /harness\.json protected/);
+});
+
+test('claudeHook uses the PI-Desktop settings of the user, and the files that hk writes into the repo stay without them', async () => {
+  const r = repo();
+  const file = join(r.root, 'user.json');
+  writeFileSync(file, JSON.stringify({ shellDeny: 'echo hk-user *' }));
+  process.env['HK_USER_SETTINGS'] = file;
+  try {
+    assert.equal(decision(await claudeHook(bash('echo hk-user one'), r.root)), 'deny');
+    assert.match(JSON.stringify(await claudeHook({ hook_event_name: 'SessionStart' }, r.root)), /Do not run these commands: `echo hk-user \*`/);
+    assert.deepEqual(sync(load(r.root), true), []);
+  } finally {
+    process.env['HK_USER_SETTINGS'] = 'none';
+  }
 });

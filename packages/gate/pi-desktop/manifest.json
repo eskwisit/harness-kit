@@ -10,10 +10,68 @@
     "coding"
   ],
   "main": "main.js",
-  "safetyNotes": "agent.extension loads one agent module in each session. The module does nothing in a project without node_modules/.bin/hk. In a project with it, the module runs that hk program of the project: before each tool call (hk can stop a git commit, a jj commit or a commit that skips the git hooks, or ask you before a change to a protected file), after each tool result (it adds the gotchas of the folder and new session messages), before each request (new session messages) and at the end of each turn (the hk checks, without the test and lint commands; on findings it sends the findings as a new message, at most two times in a turn). The /hk command runs hk with your words. The session state goes to the hk-hook folder in the temporary folder of the system. No network requests.",
+  "safetyNotes": "agent.extension loads one agent module in each session. The module does nothing in a project without node_modules/.bin/hk. In a project with it, the module runs that hk program of the project: before each tool call (hk can stop a git commit, a jj commit or a commit that skips the git hooks, or ask you before a change to a protected file), after each tool result (it adds the gotchas of the folder and new session messages), before each request (new session messages) and at the end of each turn (the hk checks, without the test and lint commands; on findings it sends the findings as a new message, at most two times in a turn). The /hk command runs hk with your words. The session state goes to the hk-hook folder in the temporary folder of the system. hk reads the plugin settings from the data folder of this plugin, in each repo and each agent program. A value in harness.json of the repo wins. No network requests.",
   "contributes": {
     "agentExtensions": [
       "extension/hk.js"
+    ],
+    "settings": [
+      {
+        "key": "commit",
+        "title": "Let the agent commit",
+        "description": "Off: hk asks you before each hk commit. A value in harness.json of the repo wins.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "push",
+        "title": "Let the agent push",
+        "description": "Off: hk tells the agent not to push.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "ask",
+        "title": "Ask me before",
+        "type": "select",
+        "default": "protected",
+        "enum": [
+          {
+            "label": "A change to a protected file",
+            "value": "protected"
+          },
+          {
+            "label": "Also a command that removes data (rm -r, git reset --hard, force push)",
+            "value": "destructive"
+          }
+        ]
+      },
+      {
+        "key": "shellAllow",
+        "title": "Allowed commands",
+        "description": "Comma list, * matches any text, for example: pnpm test *, git status. hk asks you before other commands. Empty: no list.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "shellDeny",
+        "title": "Denied commands",
+        "description": "Comma list, * matches any text. hk stops these commands.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "worktreeCleanup",
+        "title": "Remove the worktrees of hk run when the tickets are done",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "parallel",
+        "title": "Tickets that hk run runs at the same time",
+        "type": "number",
+        "default": 4
+      }
     ]
   },
   "permissions": [
