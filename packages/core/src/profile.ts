@@ -10,6 +10,7 @@ import { DEFAULT_PLUGINS } from './plugin.ts';
 import type { RoleOverride } from './roles.ts';
 import type { Thinking } from './thinking.ts';
 import { DEFAULT_AGENTS, mergeAgentSettings, type AgentSettings } from './agent-settings.ts';
+import type { UserSettings } from './user-settings.ts';
 
 export type Limits = {
   ts: number;
@@ -154,11 +155,12 @@ function detectScopes(root: string): string[] {
 
 /**
  * Reads the profile of a repo. Without harness.json, the profile is the detected default.
- * The plugins of harness.json add to the found plugins.
+ * The plugins of harness.json add to the found plugins. The settings of the user go between the defaults and harness.json.
  * @param root - The repo root.
- * @returns The detected profile, with the values of harness.json on top.
+ * @param user - The settings of the user. By default none, so the files that hk writes into the repo stay the same for each user.
+ * @returns The detected profile, with the settings of the user and the values of harness.json on top.
  */
-export function load(root: string): Profile {
+export function load(root: string, user: UserSettings = {}): Profile {
   const { $schema: _schema, plugins, ...file } = readJson(join(root, PROFILE_FILE)) ?? {};
   const base = detect(root);
   return {
@@ -169,10 +171,10 @@ export function load(root: string): Profile {
     limits: { ...base.limits, ...(file['limits'] as object) },
     ste: { ...base.ste, ...(file['ste'] as object) },
     roles: { ...base.roles, ...(file['roles'] as object) },
-    worktrees: { ...base.worktrees, ...(file['worktrees'] as object) },
-    run: { ...base.run, ...(file['run'] as object) },
+    worktrees: { ...base.worktrees, ...user.worktrees, ...(file['worktrees'] as object) },
+    run: { ...base.run, ...user.run, ...(file['run'] as object) },
     protected: [...new Set([...base.protected, ...((file['protected'] as string[] | undefined) ?? [])])],
-    agents: mergeAgentSettings(file['agents'] as Partial<AgentSettings> | undefined),
+    agents: mergeAgentSettings(file['agents'] as Partial<AgentSettings> | undefined, mergeAgentSettings(user.agents)),
     commands: (file['commands'] as Record<string, string> | undefined) ?? base.commands,
     plugins: mergePlugins(base.plugins, (plugins as string[] | undefined) ?? []),
   } as Profile;

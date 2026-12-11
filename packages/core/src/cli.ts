@@ -9,6 +9,7 @@ import { context } from './context.ts';
 import { hkRules } from './hk-rules.ts';
 import { loadPlugins, type Plugin } from './plugin.ts';
 import { detect, load, PROFILE_FILE, serialize } from './profile.ts';
+import { userSettings } from './user-settings.ts';
 import { roles } from './roles.ts';
 import { sync, syncPi } from './sync.ts';
 
@@ -25,12 +26,12 @@ const builtins: Record<string, Command> = {
     return 0;
   },
   rules: (_args, ctx) => {
-    for (const line of hkRules(load(ctx.root()))) ctx.out(line);
+    for (const line of hkRules(load(ctx.root(), userSettings()))) ctx.out(line);
     return 0;
   },
   context: async (args, ctx) => {
     const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { role: { type: 'string' } } });
-    const profile = load(ctx.root());
+    const profile = load(ctx.root(), userSettings());
     const known = roles(profile).map((r) => r.id);
     const roleId = values.role && known.includes(values.role) ? values.role : undefined;
     if (values.role && !roleId) ctx.out(`role ${values.role} is not known, the rules below are for all roles. Roles: ${known.join(', ')}`);

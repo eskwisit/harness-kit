@@ -24,12 +24,13 @@ export const DESTRUCTIVE = [/\brm\s+(-\w*[rRf]\w*\s+)+/, /\bgit\s+reset\s+--hard
 export const PUSH = /\bgit\b[^|;&]*\bpush\b|\bjj\b[^|;&]*\bgit\s+push\b/;
 
 /**
- * Merges the agent settings of harness.json on top of the defaults.
+ * Merges the agent settings of harness.json on top of other agent settings.
  * @param file - The `agents` value of harness.json, or undefined.
+ * @param base - The settings under harness.json. By default, the defaults.
  * @returns The complete agent settings.
  */
-export function mergeAgentSettings(file?: Partial<AgentSettings>): AgentSettings {
-  return { ...DEFAULT_AGENTS, ...file, shell: { ...DEFAULT_AGENTS.shell, ...file?.shell } };
+export function mergeAgentSettings(file?: Partial<AgentSettings>, base: AgentSettings = DEFAULT_AGENTS): AgentSettings {
+  return { ...base, ...file, shell: { ...base.shell, ...file?.shell } };
 }
 
 /**

@@ -13,6 +13,7 @@ export { EFFORTS, effortFor, type Effort, type Thinking } from './thinking.ts';
 export { attachHead } from './attach-head.ts';
 export { hasMumble } from './has-mumble.ts';
 export { agentRules, voiceRules, DEFAULT_AGENTS, DESTRUCTIVE, matchesCommand, mergeAgentSettings, PUSH, shellParts, type AgentSettings, type AskLevel, type Voice } from './agent-settings.ts';
+export { CLAUDE_PLUGIN_ID, DESKTOP_SETTINGS_FILE, parseUserSettings, userSettings, userSettingsFiles, type UserSettings, type UserSettingsFiles } from './user-settings.ts';
 export { BUILTIN_PLUGINS } from './builtin-plugins.ts';
 export { dependencies, dependsOn } from './depends-on.ts';
 export { findPlugins, mergePlugins } from './find-plugins.ts';
