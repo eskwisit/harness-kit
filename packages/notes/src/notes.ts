@@ -53,7 +53,8 @@ export function parse(text: string, scope: string, type: string): Gotcha[] {
  * @returns The file text.
  */
 export function serialize(gotchas: Gotcha[], scope: string, type: string): string {
-  return `# ${type} gotchas in ${scope || 'the repo root'}\n\n${gotchas.map((g) => `- ${g.text} (${g.date})`).join('\n')}\n`;
+  const files = type === 'any' ? 'all files' : `${type} files`;
+  return `# Gotchas for ${files} in ${scope || 'the repo root'}\n\n${gotchas.map((g) => `- ${g.text} (${g.date})`).join('\n')}\n`;
 }
 
 function read(root: string, scope: string, type: string): Gotcha[] {
