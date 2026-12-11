@@ -1,7 +1,7 @@
 import { git } from './git.ts';
 
-/** Runs one hk subcommand and gives its exit code. */
-export type Command = (args: string[], ctx: CommandContext) => Promise<number> | number;
+/** Runs one hk subcommand and gives its exit code. The optional help string is the usage text that `hk <cmd> --help` prints. */
+export type Command = ((args: string[], ctx: CommandContext) => Promise<number> | number) & { help?: string };
 
 /** The values that each hk subcommand gets from the CLI. */
 export type CommandContext = { cli: string; root: () => string; out: (line: string) => void; fail: (message: string) => number };

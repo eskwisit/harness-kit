@@ -2,6 +2,7 @@ export { finding, live, type Check, type CheckInput, type Finding, type Proof, t
 export { BYPASS_MARKERS, CODE_FILE, type BypassMarker, type MarkerSite } from './bypass-markers.ts';
 export { commandContext, type Command, type CommandContext } from './command-context.ts';
 export { context } from './context.ts';
+export { BASELINE_TTL_MS, baselineFile, baselineKey, dirtyHashes, readBaseline, recordBaseline, saveBaseline, splitByBaseline, type Baseline } from './baseline.ts';
 export { exportNames } from './export-names.ts';
 export { DIFF, EMPTY_TREE, git, gitRaw, resolveBase, snapshot, writeTree, type Added, type Change, type Snapshot } from './git.ts';
 export { fileset, jj, jjInstalled, jjSigning, usesJj } from './jj.ts';

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { git, load, loadPlugins, PROFILE_FILE, resolveBase, type Command } from '@eskwisit/core';
+import { dirtyHashes, git, load, loadPlugins, PROFILE_FILE, readBaseline, resolveBase, splitByBaseline, type Command } from '@eskwisit/core';
 import { checkCode, checkProse, defaultLexicon, dictionaryPath, extract, isCodeFile, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { agentHook, type RawInput } from './adapters/index.ts';
 import { approve, commandKey, grant } from './approvals.ts';
@@ -20,7 +20,8 @@ const gateCommand: Command = async (args, ctx) => {
   const base = ticket?.base ?? resolveBase(profile.root, values.base ?? profile.base);
   const checks = Object.assign({}, ...(await loadPlugins(profile.root, profile.plugins)).map((p) => p.checks ?? {}));
   const progress = (line: string) => void process.stderr.write(`${line}\n`);
-  const proof = gate(profile, { role, base, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'], checks, progress });
+  const files = ticket ? undefined : gateFiles(profile.root, role, base, positionals.slice(1), ctx.out);
+  const proof = gate(profile, { role, base, files, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'], checks, progress });
   if (values.json) ctx.out(JSON.stringify(proof));
   else {
     const failed = proof.steps.find((s) => !s.ok);
@@ -30,6 +31,15 @@ const gateCommand: Command = async (args, ctx) => {
   if (ticketId && !proof.ok) writeFileSync(ticketFile(profile.root, `${ticketId}.failed`), `${proof.steps.find((s) => !s.ok)?.out ?? ''}\n`);
   return proof.ok ? 0 : 1;
 };
+
+function gateFiles(root: string, role: string, base: string, given: string[], out: (line: string) => void): string[] | undefined {
+  if (given.length) return given.map((f) => relative(root, resolve(f)));
+  const baseline = readBaseline(root, role, base);
+  if (!baseline) return undefined;
+  const { skipped, checked } = splitByBaseline(baseline, dirtyHashes(root, base));
+  out(`gate ${role}: skipped ${skipped.length} pre-existing change${skipped.length === 1 ? '' : 's'} from the baseline of hk context`);
+  return checked;
+}
 
 const ticketFile = (root: string, name: string) => join(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'hk', 'tickets', name);
 
@@ -89,4 +99,9 @@ const approveCommand: Command = async (args, ctx) => {
 };
 
 /** The hk subcommands of the gate harness. */
-export const commands: Record<string, Command> = { gate: gateCommand, ste: steCommand, hook: hookCommand, approve: approveCommand };
+export const commands: Record<string, Command> = {
+  gate: Object.assign(gateCommand, { help: 'hk gate [role] [files...]: Run the checks of the gate for a role. Give files to check only those files. Without files, the gate does not check the changes that existed when hk context --role started. Exit 1 if a check fails.' }),
+  ste: Object.assign(steCommand, { help: 'hk ste [files]: Check the text of files against the ASD-STE100 rules.' }),
+  hook: Object.assign(hookCommand, { help: 'hk hook: Run as an agent hook. Read the hook event from stdin.' }),
+  approve: Object.assign(approveCommand, { help: 'hk approve <files> | --command "<command>": Accept a change to protected files, or one run of a command.' }),
+};

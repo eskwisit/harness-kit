@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { agentsCommand } from './agents-command.ts';
 import { commandContext, type Command, type CommandContext } from './command-context.ts';
+import { saveBaseline } from './baseline.ts';
 import { context } from './context.ts';
+import { commandUsage, overview, wantsHelp } from './help.ts';
 import { hkRules } from './hk-rules.ts';
 import { loadPlugins, type Plugin } from './plugin.ts';
 import { detect, load, PROFILE_FILE, serialize } from './profile.ts';
@@ -35,6 +37,7 @@ const builtins: Record<string, Command> = {
     const known = roles(profile).map((r) => r.id);
     const roleId = values.role && known.includes(values.role) ? values.role : undefined;
     if (values.role && !roleId) ctx.out(`role ${values.role} is not known, the rules below are for all roles. Roles: ${known.join(', ')}`);
+    if (roleId) saveBaseline(profile.root, profile.base, roleId);
     ctx.out(context(profile, positionals, roleId));
     for (const p of await plugins(ctx)) p.context?.(profile.root, positionals).forEach((l) => ctx.out(l));
     return 0;
@@ -61,13 +64,16 @@ async function find(name: string, ctx: CommandContext): Promise<Command | null> 
 
 const ctx = commandContext(fileURLToPath(import.meta.url));
 const [name = 'help', ...rest] = process.argv.slice(2);
+const askedHelp = name === 'help' || name === '--help' || name === '-h';
 try {
-  const handler = name === 'help' ? null : await find(name, ctx);
-  if (!handler) {
+  const handler = askedHelp ? null : await find(name, ctx);
+  if (handler && wantsHelp(rest)) ctx.out(commandUsage(name, handler));
+  else if (handler) process.exitCode = await handler(rest, ctx);
+  else {
     const names = [...Object.keys(builtins), ...(await plugins(ctx)).flatMap((p) => Object.keys(p.commands ?? {}))];
-    ctx.out(`hk <${names.join('|')}>. A missing command comes from a harness that is not installed or not in the plugins list of ${PROFILE_FILE}.`);
-    process.exitCode = name === 'help' ? 0 : 1;
-  } else process.exitCode = await handler(rest, ctx);
+    ctx.out(overview(names));
+    process.exitCode = askedHelp ? 0 : 1;
+  }
 } catch (e) {
   process.exitCode = ctx.fail(e instanceof Error ? e.message : String(e));
 }
