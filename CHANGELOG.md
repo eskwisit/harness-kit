@@ -1,18 +1,16 @@
-## 0.9.3 (2026-12-11)
+## 0.9.4 (2026-12-11)
 
 ### 🚀 Features
 
-- add eslint and approvals in the session for protection files ([ecf80b5](https://github.com/eskwisit/harness-kit/commit/ecf80b5))
-- **commit:** let hk commit change the message of a jj commit ([7fe639e](https://github.com/eskwisit/harness-kit/commit/7fe639e))
-- **core:** add agents block for shell rules, commit, push, voice, approvals and review ([8a85254](https://github.com/eskwisit/harness-kit/commit/8a85254))
-- **core:** write agent settings, add voices and put git back on the branch after jj ([0b868a2](https://github.com/eskwisit/harness-kit/commit/0b868a2))
-- **gate:** give the rules of hk through the hooks and keep one line in AGENTS.md ([6580f19](https://github.com/eskwisit/harness-kit/commit/6580f19))
-- **mumble:** use the voice from harness.json and keep a voice for each session ([f90ab1b](https://github.com/eskwisit/harness-kit/commit/f90ab1b))
+- **core:** read user settings from the agent plugins ([1a399ad](https://github.com/eskwisit/harness-kit/commit/1a399ad))
+- **gate:** add plugin settings and stop for the OK of the user before hk ticket ok ([2ef138d](https://github.com/eskwisit/harness-kit/commit/2ef138d))
+- **kingpin:** start a ticket when a slot is free, not after the full wave ([de46c95](https://github.com/eskwisit/harness-kit/commit/de46c95))
+- **kingpin:** add hk brief, draft tickets with hk ticket ok, and hk ticket cancel ([f202a16](https://github.com/eskwisit/harness-kit/commit/f202a16))
 
 ### 🩹 Fixes
 
-- **gate:** keep the Pi extension up when hk exits before it reads the input ([b8f80ae](https://github.com/eskwisit/harness-kit/commit/b8f80ae))
-- **mumble:** remove the caveman words from the ultra voice ([2566d43](https://github.com/eskwisit/harness-kit/commit/2566d43))
+- **gate:** put HEAD back on its branch after a jj command and mark the Cursor follow-up as hk ([068d00d](https://github.com/eskwisit/harness-kit/commit/068d00d))
+- **notes:** name the file type in the title of a gotcha file ([abc2a31](https://github.com/eskwisit/harness-kit/commit/abc2a31))
 
 ### ❤️ Thank You
 
