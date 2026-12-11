@@ -60,8 +60,9 @@ test('a passing test log keeps only its summary, a failing one keeps its failure
   assert.match(compactPassingTests(vitest) ?? '', /^ Test Files {2}30 passed \(30\)\n {6}Tests {2}90 passed \(90\)\n\[mumble\] 30 lines/);
 });
 
-test('the ultra voice speaks like a caveman, the STE voice applies to prose only', () => {
-  assert.match(section('ultra', ''), /caveman/);
+test('the ultra voice uses few words and does not say caveman, the STE voice applies to prose only', () => {
+  assert.doesNotMatch(section('ultra', ''), /caveman/i);
+  assert.match(section('ultra', ''), /Few words, all facts/);
   assert.match(section('ultra', ''), /X -> Y/);
   assert.match(section('ste', ''), /prose only/);
   assert.match(section('ste', ''), /already -> before/);

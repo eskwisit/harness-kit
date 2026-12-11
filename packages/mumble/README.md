@@ -14,7 +14,7 @@ A plugin for agents. It sets a short voice for the replies, checks each reply an
 | --- | --- |
 | `ste` | The prose is in ASD-STE100. Code, commands and names stay the same. This is the default. |
 | `mumble` | Short replies. |
-| `ultra` | Caveman: parts of sentences, no filler, arrows for cause and result. |
+| `ultra` | Parts of sentences, no filler, arrows for cause and result. |
 | `off` | No voice rules. |
 
 To change the voice, send `/mumble <voice>`. The voice is kept in `~/.config/mumble/config.json`.

@@ -37,7 +37,7 @@ const TEXT: Record<Voice, string[]> = {
   ],
   ultra: [
     '## Voice: ultra',
-    'Talk like a smart caveman. Few words, all facts.',
+    'Few words, all facts.',
     '- Drop articles, filler (just, really, basically, actually), pleasantries (sure, happy to) and hedging.',
     '- Fragments fine. Pattern: `[thing] [action] [reason]. [next step].`',
     '- Short words: fix, not "implement a solution for". Common abbreviations fine: DB, auth, config, req, res, fn, impl.',
@@ -61,7 +61,7 @@ export const SHRINK_NOTE = `## Mumble: shrunk tool output
 const REMIND: Record<Voice, string> = {
   ste: `${MARK} Voice STE: answer first, short active sentences, approved words, no filler or recap.`,
   mumble: `${MARK} Voice mumble: terse, no filler, hedging or recap.`,
-  ultra: `${MARK} Voice ultra: caveman. Fragments, no articles, filler or pleasantries, arrows for cause.`,
+  ultra: `${MARK} Voice ultra: fragments, no articles, filler or pleasantries, arrows for cause.`,
   off: '',
 };
 
