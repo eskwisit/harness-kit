@@ -1,4 +1,5 @@
 import { agentRules } from './agent-settings.ts';
+import { hasMumble } from './has-mumble.ts';
 import { docStyles } from './languages.ts';
 import type { Profile } from './profile.ts';
 import { hkCommand } from './subagents.ts';
@@ -23,6 +24,6 @@ export function hkRules(profile: Profile): string[] {
     `Write a doc comment on each exported declaration and public method: ${docStyles(profile)}. Do not write a doc comment on other code.`,
     `Found a trap: make it a test or a lint rule. Else run: \`${hk} notes add "<cause> -> <fix>" --path <file or folder>\`.`,
     `A gotcha is incorrect or expired: \`${hk} notes rm <file> "<words of the gotcha>"\`.`,
-    ...agentRules(profile.agents, hk),
+    ...agentRules(profile.agents, hk, hasMumble(profile.root)),
   ].map((l) => `- ${l}`);
 }

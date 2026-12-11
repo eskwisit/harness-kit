@@ -1,4 +1,4 @@
-import { jj, jjSigning, usesJj } from '@eskwisit/core';
+import { attachHead, jj, jjSigning, usesJj } from '@eskwisit/core';
 import type { Profile } from '@eskwisit/core';
 import { clean, validate } from './commit.ts';
 
@@ -18,5 +18,7 @@ export function describe(profile: Profile, rev: string, message: string): string
   const change = jj(profile.root, ['log', '--no-graph', '-r', rev, '-T', 'change_id']);
   const sign = profile.commit.sign !== false;
   jj(profile.root, [...(sign ? jjSigning(profile.root) : []), 'describe', '-r', change, '-m', clean(message)]);
-  return jj(profile.root, ['log', '--no-graph', '-r', change, '-T', 'change_id.short() ++ " " ++ description.first_line()']);
+  const line = jj(profile.root, ['log', '--no-graph', '-r', change, '-T', 'change_id.short() ++ " " ++ description.first_line()']);
+  attachHead(profile.root);
+  return line;
 }

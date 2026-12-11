@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
-import { colocateJj, hkRules, jjInstalled, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
+import { hkRules, jjInstalled, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
 import { approve } from './approvals.ts';
 import { editPrompt } from './approval-prompt.ts';
+import { jjStart } from './jj-start.ts';
 import { shellDecision } from './shell-rules.ts';
 import { gate } from './gate.ts';
 import { filePaths as paths, isProtected, relPath } from './paths.ts';
@@ -122,7 +123,7 @@ export function remember(profile: Profile, input: HookInput, state: HookState, c
  * @returns The context text for the agent: the changes of hk, then the rules of hk.
  */
 export function start(profile: Profile, plugins: Plugin[], hasJj: () => boolean = jjInstalled): string {
-  const lines = colocateJj(profile.root, hasJj) ? ['hk started jj in this repo (jj git init --colocate). hk now records history with jj.'] : [];
+  const lines = jjStart(profile.root, hasJj);
   lines.push(...plugins.flatMap((p) => p.start?.(profile.root) ?? []));
   const written = sync(profile, false);
   if (written.some((p) => /^\.(claude|codex|cursor|agents\/agents)\//.test(p))) lines.push('The changed subagent files start in the next session.');

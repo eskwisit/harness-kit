@@ -26,3 +26,10 @@ test('hk init writes the schema link, and load ignores it', () => {
   assert.equal((JSON.parse(readFileSync(`${r.root}/harness.json`, 'utf8')) as { $schema: string }).$schema, PROFILE_SCHEMA);
   assert.equal('$schema' in load(r.root), false);
 });
+
+test('the protected globs of harness.json add to the default globs', async () => {
+  const { load, DEFAULT_PROTECTED } = await import('../src/profile.ts');
+  const { repo } = await import('../src/testing/repo.ts');
+  const p = load(repo({ 'harness.json': '{"protected":["secrets/**","AGENTS.md"]}' }).root).protected;
+  assert.deepEqual(p, [...DEFAULT_PROTECTED, 'secrets/**']);
+});

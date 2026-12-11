@@ -1,5 +1,5 @@
-/** The reply style of the agents: `terse` gives short replies, `normal` gives no style rule. */
-export type Voice = 'terse' | 'normal';
+/** The reply style of the agents. `normal` gives no style rule. `ste`, `mumble` and `ultra` are the voices of mumble. `terse` is the mumble voice when mumble is installed. */
+export type Voice = 'normal' | 'terse' | 'ste' | 'mumble' | 'ultra';
 
 /** When hk asks the user before a tool call: `protected` for the protected files, `destructive` also for commands that remove data. */
 export type AskLevel = 'protected' | 'destructive';
@@ -50,13 +50,28 @@ export function matchesCommand(pattern: string, part: string): boolean {
   return new RegExp(`^${re}$`).test(part.replace(/\s+/g, ' '));
 }
 
+const TERSE = 'Write short replies. Do not write filler words or polite phrases. Keep code, commands, paths and errors exact.';
+const STE = 'Write the prose of each reply in ASD-STE100. Give the answer first. Do not write filler words. Keep code, commands, paths and errors exact.';
+
+/**
+ * Gives the voice rule when mumble does not give the voice.
+ * @param voice - The voice of the agent settings.
+ * @param mumble - True when mumble is installed.
+ * @returns The rule lines: none for `normal` or when mumble is installed.
+ */
+export function voiceRules(voice: Voice, mumble: boolean): string[] {
+  if (voice === 'normal' || mumble) return [];
+  return [voice === 'ste' ? STE : TERSE];
+}
+
 /**
  * Gives the rules of the agent settings as instruction lines for the agents.
  * @param s - The agent settings.
  * @param hk - The hk command of the repo, for example `pnpm hk`.
+ * @param mumble - True when mumble is installed. Then mumble gives the voice and hk gives no voice line.
  * @returns The lines, without a list marker. No line when a setting has its default value.
  */
-export function agentRules(s: AgentSettings, hk: string): string[] {
+export function agentRules(s: AgentSettings, hk: string, mumble = false): string[] {
   const list = (items: string[]) => items.map((i) => `\`${i}\``).join(', ');
   return [
     ...(s.shell.deny.length ? [`Do not run these commands: ${list(s.shell.deny)}.`] : []),
@@ -64,6 +79,6 @@ export function agentRules(s: AgentSettings, hk: string): string[] {
     ...(s.commit ? [] : [`The user approves each commit: hk asks the user before \`${hk} commit\` runs.`]),
     ...(s.push ? [] : ['Do not push. The user pushes.']),
     ...(s.ask === 'destructive' ? ['hk asks the user before a command that removes data: `rm -r`, `git reset --hard`, `git clean`, a force push.'] : []),
-    ...(s.voice === 'terse' ? ['Write short replies. Do not write filler words or polite phrases. Keep code, commands, paths and errors exact.'] : []),
+    ...voiceRules(s.voice, mumble),
   ];
 }

@@ -1,5 +1,5 @@
 import { matchesGlob } from 'node:path';
-import { fileset, git, gitRaw, jj, jjSigning, usesJj } from '@eskwisit/core';
+import { attachHead, fileset, git, gitRaw, jj, jjSigning, usesJj } from '@eskwisit/core';
 import type { Profile } from '@eskwisit/core';
 import { defaultLexicon, rejection, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { commitlint, hasCommitlint } from './commitlint.ts';
@@ -134,5 +134,7 @@ function jjCommit(root: string, message: string, paths: string[], sign: boolean)
   const set = fileset(paths);
   if (!jj(root, ['diff', '--name-only', '-r', '@', set])) throw new Error(`no change in: ${paths.join(', ')}`);
   jj(root, [...(sign ? jjSigning(root) : []), 'commit', '-m', message, set]);
-  return jj(root, ['log', '--no-graph', '-r', '@-', '-T', 'change_id.short() ++ " " ++ description.first_line()']);
+  const line = jj(root, ['log', '--no-graph', '-r', '@-', '-T', 'change_id.short() ++ " " ++ description.first_line()']);
+  attachHead(root);
+  return line;
 }

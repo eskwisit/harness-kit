@@ -1,0 +1,142 @@
+import type { AgentSettings } from './agent-settings.ts';
+import type { OwnedSettings } from './owned-settings.ts';
+
+/** The Claude Code settings file of the repo. */
+export const CLAUDE_SETTINGS = '.claude/settings.json';
+
+/** The Codex rules file that hk writes. hk owns the full file. */
+export const CODEX_RULES = '.codex/rules/hk.rules';
+
+/** The Cursor CLI permissions file of the repo. */
+export const CURSOR_CLI = '.cursor/cli.json';
+
+/** The command starts that remove data. With `ask: destructive`, the agent asks the user before they run. */
+export const DESTRUCTIVE_STARTS = ['rm -r', 'rm -rf', 'rm -fr', 'git reset --hard', 'git clean', 'git push --force', 'git push -f', 'git checkout --', 'jj abandon'];
+
+const PUSH_STARTS = ['git push', 'jj git push'];
+
+type Tier = 'allow' | 'deny' | 'ask';
+
+/** The shell rules of the agent settings, by tier. A pattern can contain `*`. A start matches each command that begins with it. */
+export type ShellTiers = { allow: string[]; deny: string[]; denyStarts: string[]; askStarts: string[] };
+
+/**
+ * Gives the shell rules of the agent settings that the native settings of the coding agents can hold.
+ * @param s - The agent settings.
+ * @returns The rules by tier.
+ */
+export const shellTiers = (s: AgentSettings): ShellTiers => ({
+  allow: s.shell.allow,
+  deny: s.shell.deny,
+  denyStarts: s.push ? [] : PUSH_STARTS,
+  askStarts: s.ask === 'destructive' ? DESTRUCTIVE_STARTS : [],
+});
+
+const bash = (p: string) => `Bash(${p})`;
+const bashStart = (p: string) => [bash(p), bash(`${p} *`)];
+
+/**
+ * Gives the Claude Code permission entries of the shell rules.
+ * @param t - The shell rules.
+ * @returns The entries by tier, for example `Bash(pnpm add *)`.
+ */
+export const claudeEntries = (t: ShellTiers): Record<Tier, string[]> => ({
+  allow: t.allow.map(bash),
+  deny: [...t.deny.map(bash), ...t.denyStarts.flatMap(bashStart)],
+  ask: t.askStarts.flatMap(bashStart),
+});
+
+function cursorShell(pattern: string): string | null {
+  const [base = '', ...rest] = pattern.trim().split(/\s+/);
+  if (!base || base.includes('*')) return null;
+  const args = rest.join(' ');
+  return args && args !== '*' ? `Shell(${base}:${args})` : `Shell(${base})`;
+}
+
+/**
+ * Gives the Cursor CLI permission entries of the shell rules. Cursor has no ask tier: the hk hooks ask.
+ * @param t - The shell rules.
+ * @returns The entries by tier, for example `Shell(pnpm:add *)`. A pattern with `*` in its first word has no entry.
+ */
+export function cursorEntries(t: ShellTiers): Record<Tier, string[]> {
+  const shell = (list: string[]) => list.flatMap((p) => cursorShell(p) ?? []);
+  return { allow: shell(t.allow), deny: shell([...t.deny, ...t.denyStarts.map((p) => `${p}*`)]), ask: [] };
+}
+
+function prefix(pattern: string): string[] | null {
+  const words = pattern.trim().split(/\s+/);
+  const fixed = words.at(-1) === '*' ? words.slice(0, -1) : words;
+  return fixed.length && !fixed.some((w) => w.includes('*')) ? fixed : null;
+}
+
+const CODEX_HEAD = '# hk sync writes this file from harness.json. Change harness.json.\n';
+
+/**
+ * Gives the Codex rules file of the shell rules. A Codex rule matches each command that begins with its words.
+ * @param t - The shell rules.
+ * @returns The text of the file, or null when there is no rule. A pattern with `*` before its last word has no rule.
+ */
+export function codexRules(t: ShellTiers): string | null {
+  const rule = (decision: string) => (words: string[] | null) =>
+    words ? [`prefix_rule(\n    pattern = ${JSON.stringify(words).replace(/","/g, '", "')},\n    decision = "${decision}",\n)\n`] : [];
+  const rules = [
+    ...t.allow.map(prefix).flatMap(rule('allow')),
+    ...[...t.deny, ...t.denyStarts].map(prefix).flatMap(rule('forbidden')),
+    ...t.askStarts.map(prefix).flatMap(rule('prompt')),
+  ];
+  return rules.length ? [CODEX_HEAD, ...rules].join('\n') : null;
+}
+
+const parse = (text: string | null): Record<string, unknown> | null => {
+  if (!text?.trim()) return {};
+  try {
+    const value: unknown = JSON.parse(text);
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Puts the permission entries of hk into a JSON settings file. The entries of the user stay. The old entries of hk go.
+ * @param current - The text of the file, or null.
+ * @param add - The entries of hk by tier.
+ * @param owned - The entries that hk wrote before.
+ * @returns The new text, the same text when nothing changes, or null when the file is not valid JSON or hk has nothing to write.
+ */
+export function mergePermissions(current: string | null, add: Record<string, string[]>, owned: string[]): string | null {
+  const file = parse(current);
+  if (!file) return null;
+  const old = (file['permissions'] ?? {}) as Record<string, unknown>;
+  const ours = new Set([...owned, ...Object.values(add).flat()]);
+  const perms: Record<string, unknown> = { ...old };
+  for (const tier of new Set([...Object.keys(add), ...Object.keys(old)])) {
+    const list = Array.isArray(old[tier]) ? (old[tier] as unknown[]) : [];
+    if (!Array.isArray(old[tier]) && !add[tier]?.length) continue;
+    const next = [...list.filter((e) => typeof e !== 'string' || !ours.has(e)), ...(add[tier] ?? [])];
+    if (next.length || Array.isArray(old[tier])) perms[tier] = next;
+  }
+  if (JSON.stringify(perms) === JSON.stringify(old)) return current?.trim() ? current : null;
+  return `${JSON.stringify({ ...file, permissions: perms }, null, 2)}\n`;
+}
+
+/**
+ * Gives the native settings files of the coding agents that have one in the repo: Claude Code, Codex and Cursor.
+ * Antigravity, Pi and PI-Desktop have no settings file in the repo: the hk hooks hold their rules.
+ * @param s - The agent settings.
+ * @param before - Gives the current text of a file, or null.
+ * @param owned - The entries that hk wrote before, by file.
+ * @returns The new text of each file, and the entries of hk in each JSON file.
+ */
+export function agentPermissions(s: AgentSettings, before: (rel: string) => string | null, owned: OwnedSettings): { files: Record<string, string>; entries: OwnedSettings } {
+  const t = shellTiers(s);
+  const json: Record<string, Record<Tier, string[]>> = { [CLAUDE_SETTINGS]: claudeEntries(t), [CURSOR_CLI]: cursorEntries(t) };
+  const files: Record<string, string> = {};
+  for (const [rel, add] of Object.entries(json)) {
+    const text = mergePermissions(before(rel), add, owned[rel] ?? []);
+    if (text !== null) files[rel] = text;
+  }
+  const codex = codexRules(t);
+  if (codex !== null || before(CODEX_RULES) !== null) files[CODEX_RULES] = codex ?? CODEX_HEAD;
+  return { files, entries: Object.fromEntries(Object.entries(json).map(([rel, add]) => [rel, Object.values(add).flat()])) };
+}

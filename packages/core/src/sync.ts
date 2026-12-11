@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { agentFiles } from './agent-files.ts';
+import { agentPermissions } from './agent-permissions.ts';
 import { repoSubagentFolders } from './agent-registry.ts';
+import { readOwned, recordOwned, type OwnedSettings } from './owned-settings.ts';
 import type { Profile } from './profile.ts';
 import { AGENT_PREFIX, hkCommand, PI_AGENTS_DIR, piSubagents } from './subagents.ts';
 
@@ -56,19 +58,21 @@ export function mergeClaude(current: string | null): string {
 const read = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
 
 /**
- * Gives the files that hk keeps current: AGENTS.md, CLAUDE.md, the hook config files of Codex, Cursor and Antigravity, and the subagent files of each role.
+ * Gives the files that hk keeps current: AGENTS.md, CLAUDE.md, the hook config files of Codex, Cursor and Antigravity,
+ * the settings files of Claude Code, Codex and Cursor, and the subagent files of each role.
  * @param profile - The repo profile.
  * @returns The new text of each file, by path relative to the repo root.
  */
 export function files(profile: Profile): Record<string, string> {
-  return desired(profile, (rel) => read(join(profile.root, rel)));
+  return desired(profile, (rel) => read(join(profile.root, rel)), readOwned(profile.root));
 }
 
-function desired(profile: Profile, before: (rel: string) => string | null): Record<string, string> {
+function desired(profile: Profile, before: (rel: string) => string | null, owned: OwnedSettings): Record<string, string> {
   return {
     'AGENTS.md': mergeAgents(before('AGENTS.md'), block(profile)),
     'CLAUDE.md': mergeClaude(before('CLAUDE.md')),
     ...agentFiles(profile, before),
+    ...agentPermissions(profile.agents, before, owned).files,
   };
 }
 
@@ -90,7 +94,7 @@ function atBase(root: string, base: string, rel: string): string | null {
  * @returns The changed paths that hk wrote.
  */
 export function generated(profile: Profile, base: string, changed: string[]): string[] {
-  const want = desired(profile, (rel) => atBase(profile.root, base, rel));
+  const want = desired(profile, (rel) => atBase(profile.root, base, rel), readOwned(profile.root));
   const now = (rel: string) => read(join(profile.root, rel));
   const hkFile = (rel: string) => isAgentFile(rel) && !(rel in want) && now(rel) === null;
   return changed.filter((rel) => (rel in want ? now(rel) === want[rel] : hkFile(rel)));
@@ -105,6 +109,7 @@ function extra(profile: Profile, keep: Record<string, string>): string[] {
 
 /**
  * Writes the files that hk keeps current and removes the subagent files of roles that the repo does not have.
+ * It records the settings entries that hk wrote, so a later sync can remove them.
  * @param profile - The repo profile.
  * @param check - When true, writes nothing and only gives the stale files.
  * @returns The paths that were stale.
@@ -119,6 +124,7 @@ export function sync(profile: Profile, check: boolean): string[] {
       writeFileSync(join(profile.root, rel), text);
     }
     for (const rel of gone) rmSync(join(profile.root, rel));
+    recordOwned(profile.root, agentPermissions(profile.agents, () => null, {}).entries);
   }
   return [...stale.map(([rel]) => rel), ...gone];
 }

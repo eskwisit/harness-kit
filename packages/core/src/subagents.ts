@@ -1,6 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { agentRules } from './agent-settings.ts';
+import { hasMumble } from './has-mumble.ts';
 import { pluginModels } from './plugin.ts';
 import type { Profile } from './profile.ts';
 import { roles, type Role } from './roles.ts';
@@ -42,7 +43,7 @@ const code = (items: string[]) => items.map((i) => `\`${i}\``).join(', ');
  */
 export function roleBody(profile: Profile, r: Role): string[] {
   const hk = hkCommand(profile);
-  const lines = [`You are the \`${r.id}\` role of this repo. Your work: ${r.does}.`, '', `- Before you start, run: \`${hk} context <paths> --role ${r.id}\`. Follow each gotcha.`, ...agentRules(profile.agents, hk).map((l) => `- ${l}`)];
+  const lines = [`You are the \`${r.id}\` role of this repo. Your work: ${r.does}.`, '', `- Before you start, run: \`${hk} context <paths> --role ${r.id}\`. Follow each gotcha.`, ...agentRules(profile.agents, hk, hasMumble(profile.root)).map((l) => `- ${l}`)];
   if (!r.write.length) return [...lines, '- Do not change files.', ...r.lines.map((l) => `- ${l}`)];
   return [...lines, `- Change only the files that match: ${code(r.write)}.`, ...(r.deny?.length ? [`- Do not change an existing file that matches: ${code(r.deny)}.`] : []), ...r.lines.map((l) => `- ${l}`), `- Before you stop, run: \`${hk} gate ${r.id}\`. Correct each finding.`];
 }

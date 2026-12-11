@@ -21,10 +21,23 @@ The `agents` block of `harness.json` sets the rules of the coding agents. The ru
 | `shell.allow` | `[]` | When not empty, the hook gets the approval of the user before a command that no pattern matches. The `hk` commands are always permitted. |
 | `commit` | `true` | With `false`, the hook gets the approval of the user before each `hk commit`. |
 | `push` | `true` | With `false`, the hook stops each push. |
-| `voice` | `normal` | With `terse`, the agents write short replies. |
+| `voice` | `normal` | `terse`, `ste`, `mumble` or `ultra`. When the repo has mumble, mumble gives the voice. Else hk adds one rule line: an STE line for `ste`, a short-reply line for the other voices. |
 | `ask` | `protected` | With `destructive`, the hook also gets the approval of the user before a command that removes data. |
 | `review` | `[]` | `hk run` adds a `reviewer` ticket after each landed ticket of these roles, and one fix ticket when the reviewer finds a defect. |
 
 `run` sets the defaults of `hk run`: `parallel`, `retries` and `timeout`. `thinking.retry` gives one more thinking level to each new try of a worker.
+
+## Settings of each agent
+
+`hk sync` also writes the shell rules into the settings of each agent that has a settings file in the repo. `harness.json` stays the source. Do not change these entries by hand.
+
+| Agent | File | Entries |
+| --- | --- | --- |
+| Claude Code | `.claude/settings.json` | `permissions.allow`, `deny` and `ask`, for example `Bash(pnpm add *)` |
+| Codex | `.codex/rules/hk.rules` | `prefix_rule` with `allow`, `forbidden` or `prompt` |
+| Cursor | `.cursor/cli.json` | `permissions.allow` and `deny`, for example `Shell(pnpm:add *)` |
+| Antigravity, pi, PI-Desktop | none | The hooks apply the rules. |
+
+The entries of the user stay in these files. A record in `.git/hk` tells which entries hk wrote, so `hk sync` removes the old entries of hk. A Codex rule matches the start of a command, so a pattern with `*` before its last word gets no Codex rule. Cursor has no `ask` list, so the hooks of Cursor get the approval of the user.
 
 In Codex, a hook cannot get the approval of the user. For a command that needs the approval of the user, the agent runs `hk approve --command "<command>"` first. Then the agent can run that command one time.

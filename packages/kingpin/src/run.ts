@@ -1,4 +1,4 @@
-import { context, effortFor, git, loadPlugins, resolveBase, usesJj, writeTree, type Profile, type Proof } from '@eskwisit/core';
+import { attachHead, context, effortFor, git, loadPlugins, resolveBase, usesJj, writeTree, type Profile, type Proof } from '@eskwisit/core';
 import { argv, type Host } from './host.ts';
 import { launchWithFallback } from './fallback.ts';
 import { candidates, cliModel } from './models.ts';
@@ -8,7 +8,7 @@ import { role as getRole } from '@eskwisit/core';
 import { proveWithGate } from './prove-with-gate.ts';
 import { failedFiles, gateFailed, list, save, type Ticket } from './store.ts';
 import { inCheckout, nextWave } from './in-checkout.ts';
-import { land, prepare, remove, shim } from './worktree.ts';
+import { land, prepare, remove, removeAll, shim } from './worktree.ts';
 import { logWorker } from './log-worker.ts';
 import { followUp } from './follow-up.ts';
 import { relative } from 'node:path';
@@ -24,7 +24,7 @@ export async function run(profile: Profile, opts: RunOptions): Promise<boolean> 
   for (;;) {
     const all = list(root);
     const ready = all.filter((t) => t.status === 'todo' && t.after.every((a) => FINISHED.includes(all.find((x) => x.id === a)?.status ?? '')));
-    if (!ready.length) return report(all, opts.log);
+    if (!ready.length) return done(profile, all, opts.log);
     const wave = nextWave(ready, profile.worktrees.exclude, opts.parallel);
     const local = inCheckout(wave[0]!, profile.worktrees.exclude);
     opts.log(`wave${local ? ' (main checkout)' : ''}: ${wave.map((t) => `${t.id} ${t.role}`).join(', ')}`);
@@ -32,9 +32,9 @@ export async function run(profile: Profile, opts: RunOptions): Promise<boolean> 
     await Promise.all(wave.map((t) => work(profile, t, bin, opts)));
     if (!local && writeTree(root) !== before) {
       opts.log('stop: the checkout changed while workers ran. Check it, then run hk run again.');
-      return report(list(root), opts.log);
+      return done(profile, list(root), opts.log);
     }
-    if (!(await landWave(profile, wave.map((t) => t.id), bin, opts))) return report(list(root), opts.log);
+    if (!(await landWave(profile, wave.map((t) => t.id), bin, opts))) return done(profile, list(root), opts.log);
   }
 }
 
@@ -57,9 +57,9 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
     const res = await launchWithFallback(models, command, tree.dir, env, opts.timeoutMin * 60_000, switched);
     if (res.model) models = [res.model, ...models.filter((m) => m !== res.model)];
     t = { ...t, attempts: attempt + 1, report: res.text, costUsd: (t.costUsd ?? 0) + (res.cost ?? 0) };
-    if (res.code !== 0) return finish(root, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, !local);
+    if (res.code !== 0) return finish(profile, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, !local);
     const blocked = /^BLOCKED:.*$/m.exec(res.text)?.[0];
-    if (blocked) return finish(root, { ...t, status: 'blocked', note: blocked }, opts, !local);
+    if (blocked) return finish(profile, { ...t, status: 'blocked', note: blocked }, opts, !local);
     const verdict = r.write.length ? await writerProof(bin, tree.dir, t, env) : readerProof(tree.dir, t);
     t = { ...t, proof: verdict.proof };
     const lesson = lessonOf(res.text, attempt > 0 || gateFailed(root, t.id));
@@ -67,7 +67,7 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
     feedback = verdict.out;
     if (attempt < opts.retries) opts.log(logWorker(root, 'update', t, { attempt: attempt + 2, note: feedback.split('\n')[0] }));
   }
-  return finish(root, { ...t, status: 'failed', note: feedback?.split('\n')[0] }, opts, false);
+  return finish(profile, { ...t, status: 'failed', note: feedback?.split('\n')[0] }, opts, false);
 }
 
 async function writerProof(bin: string, dir: string, t: Ticket, env: NodeJS.ProcessEnv): Promise<{ ok: boolean; out: string; proof?: Proof }> {
@@ -85,12 +85,12 @@ function readerProof(dir: string, t: Ticket): { ok: boolean; out: string; proof?
 async function accept(profile: Profile, t: Ticket, writes: boolean, local: boolean, opts: RunOptions) {
   if (writes && local) {
     const landed: Ticket = { ...t, status: 'landed' };
-    finish(profile.root, landed, opts, false);
+    finish(profile, landed, opts, false);
     next(profile, landed, opts);
     return learn(profile, landed, opts);
   }
   const ok: Ticket = { ...t, status: writes ? 'proved' : 'done' };
-  finish(profile.root, ok, opts, !writes && !local);
+  finish(profile, ok, opts, !writes && !local);
   return next(profile, ok, opts);
 }
 
@@ -99,9 +99,10 @@ function next(profile: Profile, t: Ticket, opts: RunOptions) {
   if (n) opts.log(`${n.id} ${n.role} added: ${n.goal.split('\n')[0]}`);
 }
 
-function finish(root: string, t: Ticket, opts: RunOptions, cleanup: boolean) {
+function finish(profile: Profile, t: Ticket, opts: RunOptions, cleanup: boolean) {
+  const root = profile.root;
   save(root, t);
-  if (cleanup) remove(root, t.id);
+  if (cleanup && profile.worktrees.cleanup) remove(root, t.id);
   logWorker(root, t.status === 'proved' ? 'update' : 'end', t, { note: t.note, costUsd: t.costUsd });
   opts.log(`${t.id} ${t.role} ${t.status}${t.costUsd ? ` $${t.costUsd.toFixed(3)}` : ''}${t.note ? `: ${t.note}` : ''}`);
 }
@@ -127,7 +128,7 @@ async function landWave(profile: Profile, ids: string[], bin: string, opts: RunO
     logWorker(root, 'end', done, { note: done.note });
     if (res.ok) next(profile, done, opts);
     if (res.ok) await learn(profile, t, opts);
-    if (res.ok) remove(root, t.id);
+    if (res.ok && profile.worktrees.cleanup) remove(root, t.id);
     opts.log(`${t.id} ${res.ok ? 'landed' : `conflict: ${res.out.split('\n')[0]}`}`);
   }
   if (!proved.length) return true;
@@ -144,6 +145,12 @@ async function learn(profile: Profile, t: Ticket, opts: RunOptions) {
   const paths = flagged.length ? flagged : changed;
   for (const p of await loadPlugins(profile.root, profile.plugins)) p.learn?.(profile.root, { paths, text: t.lesson });
   opts.log(`${t.id} learned: ${t.lesson}`);
+}
+
+function done(profile: Profile, all: Ticket[], log: (l: string) => void): boolean {
+  if (profile.worktrees.cleanup) removeAll(profile.root);
+  if (usesJj(profile)) attachHead(profile.root);
+  return report(all, log);
 }
 
 function report(all: Ticket[], log: (l: string) => void): boolean {

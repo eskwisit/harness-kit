@@ -76,7 +76,7 @@
     },
     "exclude": { "$ref": "#/$defs/strings", "description": "The path globs that all checks skip." },
     "ignore": { "$ref": "#/$defs/listMap", "description": "The path globs that one check skips, by check name." },
-    "protected": { "$ref": "#/$defs/strings", "description": "The path globs that agents must not change." },
+    "protected": { "$ref": "#/$defs/strings", "description": "The path globs that agents must not change. They add to the default globs of hk." },
     "catalogs": { "$ref": "#/$defs/listMap", "description": "The catalog file globs of each role." },
     "models": {
       "type": "object",
@@ -96,9 +96,10 @@
     "worktrees": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The tickets that hk run does not put in a worktree.",
+      "description": "The tickets that hk run does not put in a worktree, and the removal of the worktrees.",
       "properties": {
-        "exclude": { "$ref": "#/$defs/strings", "description": "The path globs of the tickets that run in the main checkout, one at a time. The glob ** sends all the tickets to the main checkout." }
+        "exclude": { "$ref": "#/$defs/strings", "description": "The path globs of the tickets that run in the main checkout, one at a time. The glob ** sends all the tickets to the main checkout." },
+        "cleanup": { "type": "boolean", "description": "true (default): hk run removes each worktree after its ticket lands, and removes all its worktrees and temporary files at the end of the run. false: hk run keeps them." }
       }
     },
     "run": {
@@ -127,7 +128,7 @@
         },
         "commit": { "type": "boolean", "description": "The agents commit with hk commit without a question. false: hk asks the user before each commit. Default: true." },
         "push": { "type": "boolean", "description": "The agents can push. false: hk stops git push and jj git push. Default: true." },
-        "voice": { "enum": ["terse", "normal"], "description": "The reply style of the agents. terse: short replies without filler words. Default: normal." },
+        "voice": { "enum": ["normal", "terse", "ste", "mumble", "ultra"], "description": "The reply style of the agents. When mumble is installed, mumble gives the voice: ste, mumble or ultra. terse is the mumble voice. Without mumble, hk gives one rule line: ste gives an STE line, the other voices give a short-reply line. Default: normal." },
         "ask": { "enum": ["protected", "destructive"], "description": "When hk asks the user. protected: before a change to a protected file. destructive: also before a command that removes data, for example rm -r, git reset --hard, git clean or a force push. Default: protected." },
         "review": { "$ref": "#/$defs/strings", "description": "The role ids that get a review. After a ticket of one of these roles lands, hk run adds a reviewer ticket. When the reviewer finds a defect, hk run adds one fix ticket. Default: []." }
       }

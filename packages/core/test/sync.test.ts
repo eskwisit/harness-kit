@@ -79,7 +79,7 @@ test('generated accepts the files that hk wrote, and not a change of the user te
 test('with worktrees.exclude **, the hk rules forbid a worktree', () => {
   const p = repo().profile();
   assert.doesNotMatch(hkRules(p).join('\n'), /Do not make a git worktree/);
-  const text = hkRules({ ...p, worktrees: { exclude: ['**'] } }).join('\n');
+  const text = hkRules({ ...p, worktrees: { ...p.worktrees, exclude: ['**'] } }).join('\n');
   assert.match(text, /Do not make a git worktree/);
   assert.match(text, /plan "<request>"/);
 });

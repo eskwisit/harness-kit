@@ -10,7 +10,9 @@ export { DEFAULT_PLUGINS, loadPlugins, pluginModels, pluginRoles, pluginRules, r
 export { COMMIT_TYPES, DEFAULT_CHECKS, DEFAULT_LIMITS, DEFAULT_PROTECTED, DEFAULT_RUN, detect, load, PROFILE_FILE, PROFILE_SCHEMA, serialize, type Limits, type Profile, type RunDefaults } from './profile.ts';
 export { ROLES, role, roles, type Role, type RoleOverride, type Tier } from './roles.ts';
 export { EFFORTS, effortFor, type Effort, type Thinking } from './thinking.ts';
-export { agentRules, DEFAULT_AGENTS, DESTRUCTIVE, matchesCommand, mergeAgentSettings, PUSH, shellParts, type AgentSettings, type AskLevel, type Voice } from './agent-settings.ts';
+export { attachHead } from './attach-head.ts';
+export { hasMumble } from './has-mumble.ts';
+export { agentRules, voiceRules, DEFAULT_AGENTS, DESTRUCTIVE, matchesCommand, mergeAgentSettings, PUSH, shellParts, type AgentSettings, type AskLevel, type Voice } from './agent-settings.ts';
 export { BUILTIN_PLUGINS } from './builtin-plugins.ts';
 export { dependencies, dependsOn } from './depends-on.ts';
 export { findPlugins, mergePlugins } from './find-plugins.ts';
@@ -21,6 +23,8 @@ export { block, BLOCK_END, BLOCK_START, files as syncFiles, generated, mergeAgen
 export { hkRules } from './hk-rules.ts';
 export { AGENT_PREFIX, AGENTS_DIR, antigravityAgent, ANTIGRAVITY_AGENTS_DIR, codexAgent, CODEX_AGENTS_DIR, hkCommand, PI_AGENTS_DIR, piSubagent, piSubagents, roleBody, subagent, subagents } from './subagents.ts';
 export { agentFiles, HOOK_FILES, HOOK_MARK, hookShell, mergeEvents, STOP_LOOPS } from './agent-files.ts';
+export { agentPermissions, claudeEntries, CLAUDE_SETTINGS, CODEX_RULES, codexRules, CURSOR_CLI, cursorEntries, DESTRUCTIVE_STARTS, mergePermissions, shellTiers, type ShellTiers } from './agent-permissions.ts';
+export { readOwned, recordOwned, type OwnedSettings } from './owned-settings.ts';
 export { AGENTS, repoSubagentFolders, subagentPath, type AgentEntry, type AgentId, type SubagentFolder } from './agent-registry.ts';
 export { agentEvents, agentsFile, agentsOf, logAgent, newAgentEvents, type Agent, type AgentEvent, type AgentInput, type AgentKind } from './agent-log.ts';
 export { agentFeed, agentLine, agentsTable, elapsed, shortId, STALE_MS, statusSign } from './agent-view.ts';

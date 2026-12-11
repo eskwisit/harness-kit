@@ -18,23 +18,25 @@ export interface SubagentFolder {
 
 /**
  * One coding agent that hk writes files for: its id, its hook config file relative to the repo root or null,
- * its subagent files or null, and its id for `hk hook --agent` or null when the agent does not run the hk hook.
+ * its settings file in the repo that hk writes the shell rules into or null, its subagent files or null,
+ * and its id for `hk hook --agent` or null when the agent does not run the hk hook.
  */
 export interface AgentEntry {
   id: AgentId;
   hookFile: string | null;
+  settingsFile: string | null;
   subagents: SubagentFolder | null;
   hookAdapter: string | null;
 }
 
 /** The coding agents that hk writes files for. */
 export const AGENTS: readonly AgentEntry[] = [
-  { id: 'claude', hookFile: null, subagents: { dir: AGENTS_DIR, ext: '.md', shared: false, write: subagent }, hookAdapter: 'claude' },
-  { id: 'pi', hookFile: null, subagents: null, hookAdapter: null },
-  { id: 'pi-desktop', hookFile: null, subagents: { dir: PI_AGENTS_DIR, ext: '.md', shared: true, write: piSubagent }, hookAdapter: null },
-  { id: 'codex', hookFile: '.codex/hooks.json', subagents: { dir: CODEX_AGENTS_DIR, ext: '.toml', shared: false, write: codexAgent }, hookAdapter: 'codex' },
-  { id: 'cursor', hookFile: '.cursor/hooks.json', subagents: null, hookAdapter: 'cursor' },
-  { id: 'antigravity', hookFile: '.agents/hooks.json', subagents: { dir: ANTIGRAVITY_AGENTS_DIR, ext: '.md', shared: false, write: antigravityAgent }, hookAdapter: 'antigravity' },
+  { id: 'claude', hookFile: null, settingsFile: '.claude/settings.json', subagents: { dir: AGENTS_DIR, ext: '.md', shared: false, write: subagent }, hookAdapter: 'claude' },
+  { id: 'pi', hookFile: null, settingsFile: null, subagents: null, hookAdapter: null },
+  { id: 'pi-desktop', hookFile: null, settingsFile: null, subagents: { dir: PI_AGENTS_DIR, ext: '.md', shared: true, write: piSubagent }, hookAdapter: null },
+  { id: 'codex', hookFile: '.codex/hooks.json', settingsFile: '.codex/rules/hk.rules', subagents: { dir: CODEX_AGENTS_DIR, ext: '.toml', shared: false, write: codexAgent }, hookAdapter: 'codex' },
+  { id: 'cursor', hookFile: '.cursor/hooks.json', settingsFile: '.cursor/cli.json', subagents: null, hookAdapter: 'cursor' },
+  { id: 'antigravity', hookFile: '.agents/hooks.json', settingsFile: null, subagents: { dir: ANTIGRAVITY_AGENTS_DIR, ext: '.md', shared: false, write: antigravityAgent }, hookAdapter: 'antigravity' },
 ];
 
 /**

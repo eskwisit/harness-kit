@@ -43,7 +43,7 @@ export type Profile = {
   thinking: Thinking;
   roles: Record<string, RoleOverride>;
   plugins: string[];
-  worktrees: { exclude: string[] };
+  worktrees: { exclude: string[]; cleanup: boolean };
   run: RunDefaults;
   agents: AgentSettings;
 };
@@ -73,6 +73,7 @@ export const DEFAULT_PROTECTED = [
   '.pi/**',
   '.codex/**',
   '.cursor/hooks.json',
+  '.cursor/cli.json',
   '.agents/hooks.json',
   '.agents/agents/**',
   'eslint.config.*',
@@ -127,7 +128,7 @@ export function detect(root: string): Profile {
     thinking: {},
     roles: { 'e2e-tester': { write: e2e.write } },
     plugins: existsSync(root) ? findPlugins(root) : DEFAULT_PLUGINS,
-    worktrees: { exclude: [] },
+    worktrees: { exclude: [], cleanup: true },
     run: DEFAULT_RUN,
     agents: DEFAULT_AGENTS,
   };
@@ -170,6 +171,7 @@ export function load(root: string): Profile {
     roles: { ...base.roles, ...(file['roles'] as object) },
     worktrees: { ...base.worktrees, ...(file['worktrees'] as object) },
     run: { ...base.run, ...(file['run'] as object) },
+    protected: [...new Set([...base.protected, ...((file['protected'] as string[] | undefined) ?? [])])],
     agents: mergeAgentSettings(file['agents'] as Partial<AgentSettings> | undefined),
     commands: (file['commands'] as Record<string, string> | undefined) ?? base.commands,
     plugins: mergePlugins(base.plugins, (plugins as string[] | undefined) ?? []),

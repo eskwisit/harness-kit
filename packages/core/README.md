@@ -49,11 +49,12 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
   - `shell.allow` has command patterns. With a list, the hook gets the approval of the user before a command that no pattern matches. The `hk` commands are always permitted.
   - `commit` is `true` by default. With `false`, the hook gets the approval of the user before each `hk commit`.
   - `push` is `true` by default. With `false`, the hook stops each `git push` and `jj git push`.
-  - `voice` is `normal` or `terse`. With `terse`, the agents write short replies.
+  - `voice` is `normal`, `terse`, `ste`, `mumble` or `ultra`. When the repo has mumble, mumble gives the voice. Else hk adds one rule line.
   - `ask` is `protected` or `destructive`. With `destructive`, the hook also gets the approval of the user before a command that removes data: `rm -r`, `git reset --hard`, `git clean`, a force push, `git checkout --` and `jj abandon`.
   - `review` has role ids. After `hk run` merges a ticket of one of these roles, it adds a `reviewer` ticket. When the reviewer finds a defect, `hk run` adds one fix ticket for the first role. A fix ticket gets no review.
   - Example: `"agents": { "shell": { "deny": ["curl *"] }, "push": false, "review": ["implementer"] }`.
 - `worktrees.exclude` has path globs. `hk run` does not put a ticket with a path in this list in a worktree. The ticket runs alone in the main checkout. With `**`, `hk run` makes no worktree and the hk section tells agents not to make one.
+- `worktrees.cleanup` is `true` by default. Then `hk run` removes each worktree after hk merges its ticket. At the end of the run, it removes all its worktrees and its temporary files. With `false`, `hk run` keeps them.
 - hk finds jj: in a colocated jj repo with `jj` installed, `hk commit` and `hk run` record the history with jj. Else they use git.
 
 ## Contracts

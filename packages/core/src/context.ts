@@ -7,6 +7,7 @@ import { languageRules } from './languages.ts';
 import { CORE, select } from './rules.ts';
 import { role as getRole, type Role } from './roles.ts';
 import { agentRules } from './agent-settings.ts';
+import { hasMumble } from './has-mumble.ts';
 import { hkCommand } from './subagents.ts';
 
 export function context(profile: Profile, paths: string[], roleId?: string): string {
@@ -20,7 +21,7 @@ export function context(profile: Profile, paths: string[], roleId?: string): str
     ...(r ? roleLimits(r) : []),
   ].filter(Boolean);
   const rules = select([...CORE, ...languageRules(profile), ...pluginRules(profile)], paths, roleId).map((x) => `- ${x.text}`);
-  const agent = agentRules(profile.agents, hkCommand(profile)).map((l) => `- ${l}`);
+  const agent = agentRules(profile.agents, hkCommand(profile), hasMumble(profile.root)).map((l) => `- ${l}`);
   return [...head, ...rules, ...agent, ...catalogs(profile, roleId)].join('\n');
 }
 

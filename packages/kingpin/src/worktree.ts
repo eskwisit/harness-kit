@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -40,6 +40,18 @@ export function remove(root: string, id: string) {
     rmSync(dir, { recursive: true, force: true });
     git(root, ['worktree', 'prune']);
   }
+}
+
+/**
+ * Removes all the worktrees of the repo that hk run made, and the hk shim that the workers ran.
+ * @param root The main checkout.
+ */
+export function removeAll(root: string) {
+  const dir = dirname(treeDir(root, 'x'));
+  for (const id of existsSync(dir) ? readdirSync(dir) : []) remove(root, id);
+  rmSync(dir, { recursive: true, force: true });
+  git(root, ['worktree', 'prune']);
+  rmSync(join(hkDir(root), 'bin'), { recursive: true, force: true });
 }
 
 /**
