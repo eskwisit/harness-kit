@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent cursor; exit 0"
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent cursor; exit 0",
+        "matcher": "Shell|Write|Edit|Delete|Task"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent cursor; exit 0"
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent cursor; exit 0"
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent cursor; exit 0"
+      }
+    ],
+    "stop": [
+      {
+        "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent cursor; exit 0",
+        "loop_limit": 2,
+        "timeout": 120
+      }
+    ]
+  }
+}

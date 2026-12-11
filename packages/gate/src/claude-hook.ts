@@ -1,8 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, join, matchesGlob, relative } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { block, colocateJj, jjInstalled, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
+import { approve, APPROVE_COMMAND } from './approvals.ts';
 import { gate } from './gate.ts';
+import { filePaths as paths, isProtected, relPath } from './paths.ts';
 import { agentNews, agentStart, withNews } from './agent-hook.ts';
 
 /** The JSON that Claude Code sends to a command hook on stdin. */
@@ -27,21 +29,7 @@ const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set(['Read', ...WRITE_TOOLS]);
 
 const runner = (pm: string) => (pm === 'npm' ? 'npx' : pm);
-const filePath = (input: HookInput) => String(input.tool_input?.['file_path'] ?? input.tool_input?.['notebook_path'] ?? '');
-
-function real(path: string): string {
-  if (existsSync(path)) return realpathSync(path);
-  const parent = dirname(path);
-  return parent === path ? path : join(real(parent), basename(path));
-}
-
-function relPath(root: string, file: string): string | null {
-  if (!file) return null;
-  const rel = relative(real(root), real(isAbsolute(file) ? file : join(root, file)));
-  return rel.startsWith('..') ? null : rel;
-}
-
-const isProtected = (profile: Profile, rel: string) => profile.protected.some((g) => matchesGlob(rel, g));
+const filePaths = (input: HookInput) => paths(input.tool_input);
 
 const pre = (decision: 'deny' | 'ask', reason: string) => ({
   hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decision, permissionDecisionReason: reason },
@@ -56,17 +44,18 @@ const pre = (decision: 'deny' | 'ask', reason: string) => ({
 export function preTool(profile: Profile, input: HookInput): object | null {
   if (input.tool_name === 'Bash') {
     const cmd = String(input.tool_input?.['command'] ?? '');
+    if (APPROVE_COMMAND.test(cmd)) return pre('ask', `The agent wants your approval of the changes to protected files: ${cmd}`);
     if (/\bhk\s+commit\b/.test(cmd) || !RAW_COMMIT.some((r) => r.test(cmd))) return null;
     return pre('deny', `Do not commit with git or jj, and do not skip the hooks. Commit with: ${runner(profile.pm)} hk commit -m "<type>(<scope>): <summary>" -- <paths>`);
   }
   if (!WRITE_TOOLS.has(input.tool_name ?? '')) return null;
-  const rel = relPath(profile.root, filePath(input));
-  if (!rel || !isProtected(profile, rel)) return null;
+  const rel = filePaths(input).map((f) => relPath(profile.root, f)).find((r) => r && isProtected(profile, r));
+  if (!rel) return null;
   return pre('ask', `${rel} is a protected file. Only the user can authorize this change.`);
 }
 
 function toolPaths(root: string, input: HookInput): string[] {
-  if (input.tool_name !== 'Bash') return READ_TOOLS.has(input.tool_name ?? '') ? [filePath(input)] : [];
+  if (input.tool_name !== 'Bash') return READ_TOOLS.has(input.tool_name ?? '') ? filePaths(input) : [];
   const words = String(input.tool_input?.['command'] ?? '').split(/[\s;|&<>()'"`=]+/);
   return words.filter((w) => /[\w.-]/.test(w) && !w.startsWith('-') && existsSync(isAbsolute(w) ? w : join(root, w)));
 }
@@ -118,8 +107,9 @@ export function remember(profile: Profile, input: HookInput, state: HookState, c
   if (!state.known) add(changed());
   if (input.hook_event_name !== 'PostToolUse') return;
   if (input.tool_name === 'Bash' && /\bhk\s+sync\b/.test(String(input.tool_input?.['command'] ?? ''))) add(changed());
-  const rel = WRITE_TOOLS.has(input.tool_name ?? '') ? relPath(profile.root, filePath(input)) : null;
-  if (rel && isProtected(profile, rel)) add([rel]);
+  const rels = WRITE_TOOLS.has(input.tool_name ?? '') ? filePaths(input).flatMap((f) => relPath(profile.root, f) ?? []) : [];
+  add(rels.filter((r) => isProtected(profile, r)));
+  approve(profile.root, rels.filter((r) => isProtected(profile, r)));
 }
 
 /**
@@ -133,7 +123,7 @@ export function start(profile: Profile, plugins: Plugin[], hasJj: () => boolean 
   const lines = colocateJj(profile.root, hasJj) ? ['hk started jj in this repo (jj git init --colocate). hk now records history with jj.'] : [];
   lines.push(...plugins.flatMap((p) => p.start?.(profile.root) ?? []));
   const written = sync(profile, false);
-  if (written.some((p) => p.startsWith('.claude/'))) lines.push('The changed subagent files start in the next session.');
+  if (written.some((p) => /^\.(claude|codex|cursor|agents\/agents)\//.test(p))) lines.push('The changed subagent files start in the next session.');
   if (written.length) lines.push(`hk wrote ${written.join(', ')}. The rules of this repo:`, block(profile));
   return lines.join('\n') || null;
 }

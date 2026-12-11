@@ -38,12 +38,19 @@ export type Profile = {
   ignore: Record<string, string[]>;
   protected: string[];
   catalogs: Record<string, string[]>;
-  models: Record<string, string>;
+  models: Record<string, string | string[]>;
   thinking: Thinking;
   roles: Record<string, RoleOverride>;
   plugins: string[];
   worktrees: { exclude: string[] };
+  run: RunDefaults;
 };
+
+/** The defaults of hk run: the tickets in one wave, the retries after a failed gate, and the time limit of a worker in minutes. */
+export type RunDefaults = { parallel: number; retries: number; timeout: number };
+
+/** The defaults of hk run when harness.json does not set them. */
+export const DEFAULT_RUN: RunDefaults = { parallel: 4, retries: 1, timeout: 30 };
 
 export const PROFILE_FILE = 'harness.json';
 
@@ -62,6 +69,10 @@ export const DEFAULT_PROTECTED = [
   'CLAUDE.md',
   '.claude/**',
   '.pi/**',
+  '.codex/**',
+  '.cursor/hooks.json',
+  '.agents/hooks.json',
+  '.agents/agents/**',
   'eslint.config.*',
   '**/eslint.config.*',
   '.stylelintrc*',
@@ -115,6 +126,7 @@ export function detect(root: string): Profile {
     roles: { 'e2e-tester': { write: e2e.write } },
     plugins: existsSync(root) ? findPlugins(root) : DEFAULT_PLUGINS,
     worktrees: { exclude: [] },
+    run: DEFAULT_RUN,
   };
 }
 
@@ -154,6 +166,7 @@ export function load(root: string): Profile {
     ste: { ...base.ste, ...(file['ste'] as object) },
     roles: { ...base.roles, ...(file['roles'] as object) },
     worktrees: { ...base.worktrees, ...(file['worktrees'] as object) },
+    run: { ...base.run, ...(file['run'] as object) },
     commands: (file['commands'] as Record<string, string> | undefined) ?? base.commands,
     plugins: mergePlugins(base.plugins, (plugins as string[] | undefined) ?? []),
   } as Profile;

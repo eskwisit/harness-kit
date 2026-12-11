@@ -1,0 +1,42 @@
+import { load } from '@eskwisit/core';
+import { takeGrants } from '../approvals.ts';
+import { claudeHook, type HookInput } from '../claude-hook.ts';
+import { filePaths, isProtected, relPath } from '../paths.ts';
+import { antigravity } from './antigravity.ts';
+import { codex } from './codex.ts';
+import { cursor } from './cursor.ts';
+import { parts, type Adapter, type RawInput } from './types.ts';
+
+const NO_ASK = new Set(['codex', 'cursor']);
+
+function granted(out: object | null, input: HookInput, root: string): boolean {
+  if (input.hook_event_name !== 'PreToolUse' || input.tool_name === 'Bash' || parts(out).permission !== 'ask') return false;
+  const profile = load(root);
+  const rels = filePaths(input.tool_input).flatMap((f) => relPath(profile.root, f) ?? []).filter((r) => isProtected(profile, r));
+  return rels.length > 0 && takeGrants(profile.root, rels);
+}
+
+export { patchPaths } from './codex.ts';
+export type { Adapter, RawInput } from './types.ts';
+
+/** The hook adapters of the coding agents that do not send Claude Code hook data. */
+export const ADAPTERS: Record<string, Adapter> = { codex, cursor, antigravity };
+
+/** The coding agents that `hk hook --agent` knows. */
+export const HOOK_AGENTS = ['claude', ...Object.keys(ADAPTERS)];
+
+/**
+ * Handles one hook event of a coding agent: changes its input to the Claude Code format, runs the hk hook and changes the output back.
+ * @param agent - The coding agent: claude, codex, cursor or antigravity.
+ * @param raw - The hook input of the agent.
+ * @param root - The repo root when the input does not give it.
+ * @returns The JSON output for the agent, or null for no output.
+ */
+export async function agentHook(agent: string, raw: RawInput, root: string): Promise<object | null> {
+  const adapter = ADAPTERS[agent];
+  if (!adapter) return claudeHook(raw as HookInput, root);
+  process.env['HK_AGENT_BY'] ||= agent;
+  const n = adapter.input(raw);
+  const out = await claudeHook(n.input, n.root ?? root);
+  return adapter.output(NO_ASK.has(agent) && granted(out, n.input, n.root ?? root) ? null : out, n.input, raw);
+}

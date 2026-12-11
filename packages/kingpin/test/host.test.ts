@@ -7,20 +7,25 @@ import { lessonOf } from '../src/prompt.ts';
 const after = (cmd: string[], flag: string) => cmd[cmd.indexOf(flag) + 1];
 
 test('a claude worker is isolated: tools of its role, no settings, no project instructions, no session', () => {
-  const reader = argv('claude', role('explorer'), 'sys', 'msg', 'haiku', 'low');
+  const reader = argv('claude', role('explorer'), 'sys', 'msg', 'p/small-1', 'low');
   assert.equal(after(reader, '--tools'), 'Read,Glob,Grep,Bash');
   assert.equal(after(reader, '--setting-sources'), '');
   assert.equal(after(reader, '--effort'), 'low');
   for (const flag of ['--strict-mcp-config', '--no-session-persistence', '--disable-slash-commands']) assert.ok(reader.includes(flag), flag);
-  const writer = argv('claude', role('implementer'), 'sys', 'msg', 'sonnet', 'medium');
+  const writer = argv('claude', role('implementer'), 'sys', 'msg', 'p/mid-1', 'medium');
   assert.equal(after(writer, '--tools'), 'Read,Glob,Grep,Bash,Edit,Write');
   assert.match(after(writer, '--allowedTools') ?? '', /Bash\(hk gate:\*\)/);
 });
 
 test('a pi worker gets no context files and the thinking level', () => {
-  const cmd = argv('pi', role('reviewer'), 'sys', 'msg', 'anthropic/claude-opus-5-5', 'high');
+  const cmd = argv('pi', role('reviewer'), 'sys', 'msg', 'p/large-1', 'high');
   assert.ok(cmd.includes('--no-context-files') && cmd.includes('--no-session'));
   assert.equal(after(cmd, '--thinking'), 'high');
+});
+
+test('without a model, a worker gets no model flag', () => {
+  assert.equal(argv('claude', role('explorer'), 'sys', 'msg', undefined).includes('--model'), false);
+  assert.equal(argv('pi', role('explorer'), 'sys', 'msg', undefined).includes('--model'), false);
 });
 
 test('thinking off gives no claude flag and the pi level off', () => {

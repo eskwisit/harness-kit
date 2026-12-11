@@ -1,6 +1,7 @@
 import { context, effortFor, git, loadPlugins, resolveBase, usesJj, writeTree, type Profile, type Proof } from '@eskwisit/core';
-import { argv, launch, type Host } from './host.ts';
-import { modelFor } from './models.ts';
+import { argv, type Host } from './host.ts';
+import { launchWithFallback } from './fallback.ts';
+import { candidates, cliModel } from './models.ts';
 import { lessonOf, message, system } from './prompt.ts';
 import { citations } from './citations.ts';
 import { role as getRole } from '@eskwisit/core';
@@ -47,11 +48,13 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
   const notes = (await loadPlugins(root, profile.plugins)).flatMap((p) => p.context?.(tree.dir, t.paths) ?? []);
   const ctx = [context({ ...profile, root: tree.dir }, t.paths, r.id), ...notes].join('\n');
   let feedback: string | undefined;
-  const model = modelFor(opts.host, r, profile.models);
-  opts.log(logWorker(root, 'start', t, { model, where: local ? 'main checkout' : relative(root, tree.dir), attempt: 1 }));
+  let models = candidates(opts.host, r, profile.models);
+  opts.log(logWorker(root, 'start', t, { model: models[0] ?? 'default', where: local ? 'main checkout' : relative(root, tree.dir), attempt: 1 }));
+  const switched = (failed: string, next: string, reason: string) => opts.log(logWorker(root, 'update', t, { model: next, note: `${failed} failed, fallback to ${next}: ${reason}` }));
   for (let attempt = 0; attempt <= opts.retries; attempt++) {
-    const cmd = argv(opts.host, r, sys, message(t, ctx, feedback), model, effortFor(r, profile));
-    const res = await launch(cmd, tree.dir, env, opts.timeoutMin * 60_000);
+    const command = (m: string | undefined) => argv(opts.host, r, sys, message(t, ctx, feedback), m && cliModel(opts.host, m), effortFor(r, profile, attempt));
+    const res = await launchWithFallback(models, command, tree.dir, env, opts.timeoutMin * 60_000, switched);
+    if (res.model) models = [res.model, ...models.filter((m) => m !== res.model)];
     t = { ...t, attempts: attempt + 1, report: res.text, costUsd: (t.costUsd ?? 0) + (res.cost ?? 0) };
     if (res.code !== 0) return finish(root, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, !local);
     const blocked = /^BLOCKED:.*$/m.exec(res.text)?.[0];

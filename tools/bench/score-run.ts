@@ -28,7 +28,7 @@ const count = (text: string, key: string) => Number(new RegExp(`^ℹ ${key} (\\d
 
 function profileOf(dir: string): Profile {
   const base = detect(dir);
-  return { ...base, ...BENCH_PROFILE, root: dir, commit: { ...base.commit, ...BENCH_PROFILE.commit }, checks: [...BENCH_PROFILE.checks] } as Profile;
+  return { ...base, ...BENCH_PROFILE, root: dir, commit: { ...base.commit, ...BENCH_PROFILE.commit, scopes: [...BENCH_PROFILE.commit.scopes] }, checks: [...BENCH_PROFILE.checks] } as Profile;
 }
 
 function findingsOf(profile: Profile): { byCheck: Record<string, number>; details: string[] } {

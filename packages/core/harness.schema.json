@@ -79,8 +79,9 @@
     "protected": { "$ref": "#/$defs/strings", "description": "The path globs that agents must not change." },
     "catalogs": { "$ref": "#/$defs/listMap", "description": "The catalog file globs of each role." },
     "models": {
-      "$ref": "#/$defs/stringMap",
-      "description": "The model of a role id or a tier (small, mid, large). The value is a family name such as opus, or an exact provider/id. By default, the harness selects the newest model of the tier that the agent CLI has."
+      "type": "object",
+      "additionalProperties": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/strings" }] },
+      "description": "The models of a role id or a tier (small, mid, large), best first. A value is an exact provider/id, an exact id, or a part of an id. When a model fails or hits a rate limit, the agent uses the next model. By default, kingpin selects the models of the tier from the models of the user: the price gives the tier and the newest model is first."
     },
     "thinking": {
       "type": "object",
@@ -88,7 +89,8 @@
       "description": "The thinking level of the agents. By default, the tier gives the level: small low, mid medium, large high.",
       "properties": {
         "max": { "$ref": "#/$defs/effort", "description": "The highest level that an agent can use." },
-        "roles": { "type": "object", "additionalProperties": { "$ref": "#/$defs/effort" }, "description": "The level of a role id or a tier." }
+        "roles": { "type": "object", "additionalProperties": { "$ref": "#/$defs/effort" }, "description": "The level of a role id or a tier." },
+        "retry": { "type": "boolean", "description": "Each retry of hk run after a failed gate adds one level, not above max. Default: false." }
       }
     },
     "worktrees": {
@@ -97,6 +99,16 @@
       "description": "The tickets that hk run does not put in a worktree.",
       "properties": {
         "exclude": { "$ref": "#/$defs/strings", "description": "The path globs of the tickets that run in the main checkout, one at a time. The glob ** sends all the tickets to the main checkout." }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The defaults of hk run. The flags --parallel, --retries and --timeout replace them.",
+      "properties": {
+        "parallel": { "type": "integer", "minimum": 1, "description": "The maximum number of tickets in one wave. Default: 4." },
+        "retries": { "type": "integer", "minimum": 0, "description": "The number of retries of a ticket after a failed gate. Default: 1." },
+        "timeout": { "type": "integer", "minimum": 1, "description": "The time limit of one worker, in minutes. Default: 30." }
       }
     },
     "roles": {

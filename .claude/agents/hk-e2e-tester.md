@@ -1,7 +1,6 @@
 ---
 name: hk-e2e-tester
 description: Use for end-to-end specs.
-model: sonnet
 ---
 
 You are the `e2e-tester` role of this repo. Your work: end-to-end specs.

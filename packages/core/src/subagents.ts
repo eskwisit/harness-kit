@@ -1,13 +1,20 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { pluginModels } from './plugin.ts';
 import type { Profile } from './profile.ts';
-import { roles, type Role, type Tier } from './roles.ts';
+import { roles, type Role } from './roles.ts';
 
 /** The folder of the Claude Code subagent files that hk writes. */
 export const AGENTS_DIR = '.claude/agents';
 
+/** The folder of the PI-Desktop subagent files that hk writes. PI-Desktop reads subagents only from this folder of the user. */
+export const PI_AGENTS_DIR = join(homedir(), '.agents', 'subagents');
+
 /** The prefix of the names of the subagent files that hk writes. */
 export const AGENT_PREFIX = 'hk-';
 
-const FAMILY: Record<Tier, string> = { small: 'haiku', mid: 'sonnet', large: 'opus' };
+const READ_TOOLS = ['Read', 'Glob', 'Grep', 'Bash'];
+const WRITE_TOOLS = [...READ_TOOLS, 'Edit', 'Write'];
 
 /**
  * Gives the hk command of the repo for its package manager.
@@ -18,7 +25,13 @@ export const hkCommand = (profile: Pick<Profile, 'pm'>): string => (profile.pm =
 
 const code = (items: string[]) => items.map((i) => `\`${i}\``).join(', ');
 
-function body(profile: Profile, r: Role): string[] {
+/**
+ * Gives the instructions of one role for a subagent file: its work, its files and the hk commands to run.
+ * @param profile - The repo profile.
+ * @param r - The role.
+ * @returns The lines of the instructions.
+ */
+export function roleBody(profile: Profile, r: Role): string[] {
   const hk = hkCommand(profile);
   const lines = [`You are the \`${r.id}\` role of this repo. Your work: ${r.does}.`, '', `- Before you start, run: \`${hk} context <paths> --role ${r.id}\`. Follow each gotcha.`];
   if (!r.write.length) return [...lines, '- Do not change files.', ...r.lines.map((l) => `- ${l}`)];
@@ -26,17 +39,18 @@ function body(profile: Profile, r: Role): string[] {
 }
 
 /**
- * Gives the Claude Code subagent file of one role: its name, its work, its model tier and its tools.
+ * Gives the Claude Code subagent file of one role: its name, its work, its model and its tools.
+ * The repo keeps this file in git, so its model comes only from the profile: the `models` entry of the role. Without a model, the subagent uses the model of the session.
  * @param profile - The repo profile.
  * @param r - The role.
+ * @param models - The models of the role, best first. By default, the `models` entry of the role in the profile.
  * @returns The text of the file.
  */
-export function subagent(profile: Profile, r: Role): string {
-  const want = profile.models[r.id] ?? profile.models[r.tier] ?? FAMILY[r.tier];
-  const model = want.slice(want.lastIndexOf('/') + 1);
-  const head = ['---', `name: ${AGENT_PREFIX}${r.id}`, `description: Use for ${r.does}.`, `model: ${model}`];
-  if (!r.write.length) head.push('tools: Read, Glob, Grep, Bash');
-  return [...head, '---', '', ...body(profile, r), ''].join('\n');
+export function subagent(profile: Profile, r: Role, models: string[] = [profile.models[r.id] ?? []].flat()): string {
+  const first = models[0];
+  const head = ['---', `name: ${AGENT_PREFIX}${r.id}`, `description: Use for ${r.does}.`, ...(first ? [`model: ${first.slice(first.indexOf('/') + 1)}`] : [])];
+  if (!r.write.length) head.push(`tools: ${READ_TOOLS.join(', ')}`);
+  return [...head, '---', '', ...roleBody(profile, r), ''].join('\n');
 }
 
 /**
@@ -46,4 +60,42 @@ export function subagent(profile: Profile, r: Role): string {
  */
 export function subagents(profile: Profile): Record<string, string> {
   return Object.fromEntries(roles(profile).map((r) => [`${AGENTS_DIR}/${AGENT_PREFIX}${r.id}.md`, subagent(profile, r)]));
+}
+
+/**
+ * Gives the PI-Desktop subagent file of one role. PI-Desktop shares the file between all repos, so the file has no rule of one repo: `hk context` gives these rules.
+ * The first model is the model of the subagent. PI-Desktop uses the next models when the first model fails or hits a rate limit.
+ * @param profile - The repo profile.
+ * @param r - The role.
+ * @param models - The models of the role, best first. By default, the models that the plugins select.
+ * @returns The text of the file.
+ */
+export function piSubagent(profile: Profile, r: Role, models: string[] = pluginModels(profile, r, 'pi')): string {
+  const [first, ...fallback] = models;
+  const head = [
+    '---',
+    `name: ${AGENT_PREFIX}${r.id}`,
+    `description: hk role ${r.id}. Use for ${r.does}.`,
+    ...(first ? [`model: ${first}`] : []),
+    ...(fallback.length ? [`fallbackModels: [${fallback.join(', ')}]`] : []),
+    `tools: [${(r.write.length ? WRITE_TOOLS : READ_TOOLS).join(', ')}]`,
+    '---',
+  ];
+  const run = (args: string) => `\`hk ${args}\` (\`pnpm hk\` or \`npx hk\`, as the repo uses)`;
+  const lines = [
+    `You are the \`${r.id}\` role of hk. Your work: ${r.does}.`,
+    '',
+    `- Before you start, run: ${run(`context <paths> --role ${r.id}`)}. It gives the files that you can change and the rules of the repo. Follow each line.`,
+    ...(r.write.length ? [`- Before you stop, run: ${run(`gate ${r.id}`)}. Correct each finding.`] : ['- Do not change files.']),
+  ];
+  return [...head, '', ...lines, ''].join('\n');
+}
+
+/**
+ * Gives the PI-Desktop subagent files of all roles of the repo.
+ * @param profile - The repo profile.
+ * @returns The text of each file, by file name in {@link PI_AGENTS_DIR}.
+ */
+export function piSubagents(profile: Profile): Record<string, string> {
+  return Object.fromEntries(roles(profile).map((r) => [`${AGENT_PREFIX}${r.id}.md`, piSubagent(profile, r)]));
 }

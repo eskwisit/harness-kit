@@ -28,11 +28,12 @@ const runCommand: Command = async (args, ctx) => {
     args,
     options: { host: { type: 'string' }, parallel: { type: 'string' }, retries: { type: 'string' }, timeout: { type: 'string' } },
   });
-  const ok = await run(load(ctx.root()), {
+  const profile = load(ctx.root());
+  const ok = await run(profile, {
     host: hostOf(values.host),
-    parallel: int('parallel', values.parallel, 4, 1),
-    retries: int('retries', values.retries, 1, 0),
-    timeoutMin: int('timeout', values.timeout, 30, 1),
+    parallel: int('parallel', values.parallel, profile.run.parallel, 1),
+    retries: int('retries', values.retries, profile.run.retries, 0),
+    timeoutMin: int('timeout', values.timeout, profile.run.timeout, 1),
     cli: ctx.cli,
     log: ctx.out,
   });

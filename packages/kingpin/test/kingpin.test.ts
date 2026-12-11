@@ -110,11 +110,12 @@ test('jj landing makes one change for each ticket', () => {
 test('the gate proof comes from hk gate --json, and fails clearly without the gate plugin', async () => {
   const bin = shim(repo().root, join(import.meta.dirname, '../../core/src/cli.ts'));
   const r = repo({ 'a.txt': 'a\n' });
-  const proof = await proveWithGate(bin, r.root, ['all', '--no-commands']);
+  const { HK_TICKET: _ticket, ...env } = process.env;
+  const proof = await proveWithGate(bin, r.root, ['all', '--no-commands'], env);
   assert.equal(proof.ok, true);
   assert.equal(proof.steps[0]?.name, 'checks');
   r.write({ 'harness.json': '{"plugins":["!@eskwisit/gate"]}\n' });
-  await assert.rejects(proveWithGate(bin, r.root, ['all', '--no-commands']), /Install @eskwisit\/gate/);
+  await assert.rejects(proveWithGate(bin, r.root, ['all', '--no-commands'], env), /Install @eskwisit\/gate/);
 });
 
 test('the files of a failed gate come from its finding lines', () => {

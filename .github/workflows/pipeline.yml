@@ -28,7 +28,7 @@ jobs:
 
       - uses: nrwl/nx-set-shas@v5
 
-      - run: pnpm nx affected -t typecheck test build
+      - run: pnpm nx affected -t lint typecheck test build
 
       - run: pnpm hk gate all
 
@@ -60,7 +60,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-      packages: write
     steps:
       - uses: actions/checkout@v7
 
@@ -80,21 +79,6 @@ jobs:
               echo "waiting for $id"; sleep 20
             done
             echo "visible: $id"
-          done
-
-      - name: Publish to GitHub Packages
-        env:
-          NODE_AUTH_TOKEN: ${{ github.token }}
-          NPM_CONFIG_PROVENANCE: 'false'
-        run: |
-          printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > "$RUNNER_TEMP/github.npmrc"
-          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/github.npmrc" npm_config_userconfig="$RUNNER_TEMP/github.npmrc"
-          for id in ${{ needs.versions.outputs.list }}; do
-            name=${id%@*}; version=${id##*@}; short=${name#*/}
-            if curl -fsS -H "Authorization: Bearer $NODE_AUTH_TOKEN" "https://npm.pkg.github.com/${name/\//%2f}" 2>/dev/null | grep -q "\"$version\":"; then
-              echo "GitHub Packages has $id"; continue
-            fi
-            (cd "packages/$short" && pnpm publish --registry https://npm.pkg.github.com --no-git-checks)
           done
 
   release:
@@ -126,5 +110,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node -p "require('./packages/core/package.json').version")
-          node tools/release-notes.ts > "$RUNNER_TEMP/notes.md"
+          tail -n +2 CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           gh release create "v${version}" "$RUNNER_TEMP"/assets/* --target "$GITHUB_SHA" --title "v${version}" --notes-file "$RUNNER_TEMP/notes.md"

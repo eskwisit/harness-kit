@@ -3,13 +3,17 @@ import { join } from 'node:path';
 import { BUILTIN_PLUGINS } from './builtin-plugins.ts';
 import type { Check } from './check.ts';
 import type { Command } from './command-context.ts';
+import type { Profile } from './profile.ts';
 import type { Role } from './roles.ts';
 import type { Rule } from './rules.ts';
 
 /** A lesson from a worker: a trap in some files and its fix. */
 export type Lesson = { paths: string[]; text: string };
 
-/** What one harness gives to hk: an id, a stack test, agent rules, roles, subcommands, gate checks, context lines, a store for the lessons of the workers, new messages for the session and a step at the start of a session. */
+/** The agent programs that hk writes subagents for. */
+export type AgentHost = 'claude' | 'pi';
+
+/** What one harness gives to hk: an id, a stack test, agent rules, roles, subcommands, gate checks, context lines, a store for the lessons of the workers, new messages for the session, a step at the start of a session and the models of a role. */
 export type Plugin = {
   id?: string;
   detect?: (root: string) => boolean;
@@ -21,6 +25,7 @@ export type Plugin = {
   learn?: (root: string, lesson: Lesson) => void;
   inbox?: (root: string) => string;
   start?: (root: string) => string[];
+  models?: (profile: Profile, role: Role, host: AgentHost) => string[];
 };
 
 /** The harnesses that hk always tries to load. */
@@ -71,6 +76,21 @@ export function pluginRules(source: { root?: string; plugins?: string[] }): Rule
  */
 export function pluginRoles(source: { root?: string; plugins?: string[] }): Role[] {
   return resolvePlugins(source.root, source.plugins ?? []).flatMap((p) => p.roles ?? []);
+}
+
+/**
+ * Gives the models of a role from the first plugin that selects models, best first.
+ * @param profile - The repo profile.
+ * @param role - The role.
+ * @param host - The agent program.
+ * @returns The `provider/id` of each model. An empty list lets the agent program use its own default model.
+ */
+export function pluginModels(profile: Profile, role: Role, host: AgentHost): string[] {
+  for (const p of resolvePlugins(profile.root, profile.plugins)) {
+    const found = p.models?.(profile, role, host) ?? [];
+    if (found.length) return found;
+  }
+  return [];
 }
 
 function resolvePlugin(root: string | undefined, name: string, warn: Warn): Plugin | null {

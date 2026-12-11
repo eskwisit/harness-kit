@@ -9,7 +9,7 @@ const match = (path: string, globs: string[]) =>
 export const protectedFiles: Check = (input) =>
   input.snap.changes
     .filter((c) => match(c.path, input.profile.protected) && !match(c.path, input.allow ?? []))
-    .map((c) => finding('protected', c.path, 'protected file: only a human may change it'));
+    .map((c) => finding('protected', c.path, `protected file without the approval of the user. Run: hk approve ${c.path}. hk then asks the user in this session.`));
 
 export const scope = (globs: string[]): Check => (input) =>
   input.snap.changes

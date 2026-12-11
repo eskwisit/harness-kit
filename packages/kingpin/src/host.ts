@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import type { Effort, Role } from '@eskwisit/core';
 
 export type Host = 'claude' | 'pi';
-export type Run = { code: number; text: string; cost?: number };
+export type Run = { code: number; text: string; cost?: number; modelError?: boolean };
 
 const READ_TOOLS = ['Read', 'Glob', 'Grep', 'Bash'];
 const WRITE_TOOLS = [...READ_TOOLS, 'Edit', 'Write'];
@@ -28,19 +28,20 @@ export function effortArgs(host: Host, effort?: Effort): string[] {
  * @param role - The role of the worker. A role without write paths gets read tools only.
  * @param system - The system prompt.
  * @param prompt - The message: the ticket and its context.
- * @param m - The model.
+ * @param m - The model argument, or undefined for the default model of the agent CLI.
  * @param effort - The thinking level.
  * @returns The command and its arguments.
  */
-export function argv(host: Host, role: Role, system: string, prompt: string, m: string, effort?: Effort): string[] {
+export function argv(host: Host, role: Role, system: string, prompt: string, m: string | undefined, effort?: Effort): string[] {
   const writes = role.write.length > 0;
+  const model = m ? ['--model', m] : [];
   if (host === 'claude') {
     const tools = writes ? WRITE_TOOLS : READ_TOOLS;
     const allow = writes ? [...READ_ALLOW, ...WRITE_ALLOW] : READ_ALLOW;
-    return ['claude', '-p', '--model', m, ...effortArgs(host, effort), '--system-prompt', system, '--tools', tools.join(','), '--allowedTools', allow.join(','), '--permission-mode', 'dontAsk', '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json', prompt];
+    return ['claude', '-p', ...model, ...effortArgs(host, effort), '--system-prompt', system, '--tools', tools.join(','), '--allowedTools', allow.join(','), '--permission-mode', 'dontAsk', '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json', prompt];
   }
   const tools = writes ? 'read,bash,edit,write,grep,find,ls' : 'read,grep,find,ls,bash';
-  return ['pi', '--no-session', '--no-context-files', '--no-skills', '--no-prompt-templates', '--no-extensions', '--model', m, ...effortArgs(host, effort), '--system-prompt', system, '--tools', tools, '--mode', 'json', prompt];
+  return ['pi', '--no-session', '--no-context-files', '--no-skills', '--no-prompt-templates', '--no-extensions', ...model, ...effortArgs(host, effort), '--system-prompt', system, '--tools', tools, '--mode', 'json', prompt];
 }
 
 export function launch(cmd: string[], cwd: string, env: NodeJS.ProcessEnv, timeoutMs: number): Promise<Run> {
@@ -59,10 +60,12 @@ export function launch(cmd: string[], cwd: string, env: NodeJS.ProcessEnv, timeo
     child.on('close', (code) => {
       clearTimeout(timer);
       const r = parse(bin as Host, out, err);
-      resolve({ code: r.error ? code || 1 : (code ?? 1), text: r.text, cost: r.cost });
+      resolve({ code: r.error ? code || 1 : (code ?? 1), text: r.text, cost: r.cost, ...(r.error ? { modelError: true } : {}) });
     });
   });
 }
+
+const tail = (text: string) => text.trim().split('\n').slice(-20).join('\n');
 
 export function parse(host: Host, out: string, err: string): { text: string; cost?: number; error?: string } {
   try {
@@ -70,9 +73,10 @@ export function parse(host: Host, out: string, err: string): { text: string; cos
       const r = JSON.parse(out) as { result?: string; total_cost_usd?: number; is_error?: boolean };
       return { text: r.result ?? '', cost: r.total_cost_usd, ...(r.is_error ? { error: r.result ?? 'error' } : {}) };
     }
-    return lastAssistant(out);
+    const r = lastAssistant(out);
+    return r.text || r.error ? r : { text: tail(err) };
   } catch {
-    return { text: `${out}\n${err}`.trim().split('\n').slice(-20).join('\n') };
+    return { text: tail(`${out}\n${err}`) };
   }
 }
 

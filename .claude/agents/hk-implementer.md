@@ -1,7 +1,6 @@
 ---
 name: hk-implementer
 description: Use for production code: features, logic and repairs.
-model: sonnet
 ---
 
 You are the `implementer` role of this repo. Your work: production code: features, logic and repairs.

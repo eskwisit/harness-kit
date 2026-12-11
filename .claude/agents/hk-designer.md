@@ -1,7 +1,6 @@
 ---
 name: hk-designer
 description: Use for templates, styles, stories and their format.
-model: sonnet
 ---
 
 You are the `designer` role of this repo. Your work: templates, styles, stories and their format.

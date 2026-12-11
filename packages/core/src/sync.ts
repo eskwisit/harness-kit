@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { agentFiles, ANTIGRAVITY_AGENTS_DIR, CODEX_AGENTS_DIR } from './agent-files.ts';
 import { docStyles } from './languages.ts';
 import type { Profile } from './profile.ts';
-import { AGENT_PREFIX, AGENTS_DIR, hkCommand, subagents } from './subagents.ts';
+import { AGENT_PREFIX, AGENTS_DIR, hkCommand, PI_AGENTS_DIR, piSubagents, subagents } from './subagents.ts';
 
 /** The first line of the hk section in AGENTS.md. */
 export const BLOCK_START = '<!-- hk:start -->';
@@ -70,7 +71,7 @@ export function mergeClaude(current: string | null): string {
 const read = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
 
 /**
- * Gives the files that hk keeps current: AGENTS.md, CLAUDE.md and one subagent file for each role.
+ * Gives the files that hk keeps current: AGENTS.md, CLAUDE.md, the hook config files of Codex, Cursor and Antigravity, and the subagent files of each role.
  * @param profile - The repo profile.
  * @returns The new text of each file, by path relative to the repo root.
  */
@@ -79,8 +80,21 @@ export function files(profile: Profile): Record<string, string> {
 }
 
 function desired(profile: Profile, before: (rel: string) => string | null): Record<string, string> {
-  return { 'AGENTS.md': mergeAgents(before('AGENTS.md'), block(profile)), 'CLAUDE.md': mergeClaude(before('CLAUDE.md')), ...subagents(profile) };
+  return {
+    'AGENTS.md': mergeAgents(before('AGENTS.md'), block(profile)),
+    'CLAUDE.md': mergeClaude(before('CLAUDE.md')),
+    ...subagents(profile),
+    ...agentFiles(profile, before),
+  };
 }
+
+const AGENT_DIRS: [string, string][] = [
+  [AGENTS_DIR, '.md'],
+  [CODEX_AGENTS_DIR, '.toml'],
+  [ANTIGRAVITY_AGENTS_DIR, '.md'],
+];
+
+const isAgentFile = (rel: string) => AGENT_DIRS.some(([dir, ext]) => rel.startsWith(`${dir}/${AGENT_PREFIX}`) && rel.endsWith(ext));
 
 function atBase(root: string, base: string, rel: string): string | null {
   try {
@@ -100,15 +114,15 @@ function atBase(root: string, base: string, rel: string): string | null {
 export function generated(profile: Profile, base: string, changed: string[]): string[] {
   const want = desired(profile, (rel) => atBase(profile.root, base, rel));
   const now = (rel: string) => read(join(profile.root, rel));
-  const hkFile = (rel: string) => rel.startsWith(`${AGENTS_DIR}/${AGENT_PREFIX}`) && !(rel in want) && now(rel) === null;
+  const hkFile = (rel: string) => isAgentFile(rel) && !(rel in want) && now(rel) === null;
   return changed.filter((rel) => (rel in want ? now(rel) === want[rel] : hkFile(rel)));
 }
 
 function extra(profile: Profile, keep: Record<string, string>): string[] {
-  const dir = join(profile.root, AGENTS_DIR);
-  if (!existsSync(dir)) return [];
-  const names = readdirSync(dir).filter((f) => f.startsWith(AGENT_PREFIX) && f.endsWith('.md'));
-  return names.map((f) => `${AGENTS_DIR}/${f}`).filter((rel) => !(rel in keep));
+  return AGENT_DIRS.flatMap(([rel]) => {
+    const dir = join(profile.root, rel);
+    return existsSync(dir) ? readdirSync(dir).map((f) => `${rel}/${f}`) : [];
+  }).filter((rel) => isAgentFile(rel) && !(rel in keep));
 }
 
 /**
@@ -129,4 +143,17 @@ export function sync(profile: Profile, check: boolean): string[] {
     for (const rel of gone) rmSync(join(profile.root, rel));
   }
   return [...stale.map(([rel]) => rel), ...gone];
+}
+
+/**
+ * Writes the PI-Desktop subagent files of the roles of the repo. All repos share the folder, so hk removes no file in it.
+ * @param profile - The repo profile.
+ * @param dir - The folder of the PI-Desktop subagent files.
+ * @returns The paths of the files that hk wrote.
+ */
+export function syncPi(profile: Profile, dir: string = PI_AGENTS_DIR): string[] {
+  const stale = Object.entries(piSubagents(profile)).filter(([name, text]) => read(join(dir, name)) !== text);
+  if (stale.length) mkdirSync(dir, { recursive: true });
+  for (const [name, text] of stale) writeFileSync(join(dir, name), text);
+  return stale.map(([name]) => join(dir, name));
 }

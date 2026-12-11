@@ -34,8 +34,9 @@
     "dist"
   ],
   "scripts": {
-    "build": "rm -rf dist tsconfig.tsbuildinfo && tsc -p . && node ../../tools/bundle.ts",
+    "build": "rm -rf dist tsconfig.tsbuildinfo && tsc -p . && node ../../tools/bundle/bundle.ts",
     "typecheck": "tsc -p . --noEmit",
+    "lint": "eslint .",
     "test": "node --conditions=hk-source --test \"test/**/*.test.ts\""
   },
   "engines": {

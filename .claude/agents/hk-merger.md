@@ -1,7 +1,6 @@
 ---
 name: hk-merger
 description: Use for repair merge problems between tickets.
-model: sonnet
 ---
 
 You are the `merger` role of this repo. Your work: repair merge problems between tickets.

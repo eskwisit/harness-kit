@@ -1,7 +1,6 @@
 ---
 name: hk-explorer
 description: Use for find code and answer where and how.
-model: haiku
 tools: Read, Glob, Grep, Bash
 ---
 

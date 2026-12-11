@@ -1,36 +1,46 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { role } from '@eskwisit/core';
-import { modelFor, pick, tierOf, type Model } from '../src/models.ts';
+import type { Model } from '../src/catalog.ts';
+import { candidates, matches, MAX_CANDIDATES, tiers } from '../src/models.ts';
 
-const list = (provider: string, ids: string[]): Model[] => ids.map((id) => ({ provider, id }));
+const model = (provider: string, id: string, price?: number, released?: string): Model => ({ provider, id, ...(price === undefined ? {} : { price }), ...(released ? { released } : {}) });
 const models = [
-  ...list('anthropic', ['claude-haiku-4-5', 'claude-haiku-4-5-20251001', 'claude-haiku-5-5', 'claude-sonnet-4-5', 'claude-sonnet-5-5', 'claude-opus-4-8', 'claude-opus-5-5', 'claude-fable-5']),
-  ...list('google', ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-pro-preview', 'gemini-2.5-pro', 'gemini-pro-latest']),
+  model('anthropic', 'a-small-1', 1, '2026-01-01'),
+  model('anthropic', 'a-small-2', 1, '2026-06-01'),
+  model('anthropic', 'a-mid-1', 5, '2026-02-01'),
+  model('anthropic', 'a-large-1', 20, '2026-02-01'),
+  model('anthropic', 'a-large-2-20260101', 20, '2026-01-01'),
+  model('anthropic', 'a-free'),
+  model('b', 'b-small-1', 1, '2026-03-01'),
+  model('b', 'b-mid-1', 5, '2026-03-01'),
+  model('b', 'b-large-1', 20, '2026-05-01'),
 ];
 
-test('the tier comes from the family in the id', () => {
-  assert.equal(tierOf('claude-haiku-5-5'), 'small');
-  assert.equal(tierOf('gemini-3.5-flash-lite'), 'small');
-  assert.equal(tierOf('gemini-3.8-flash'), 'mid');
-  assert.equal(tierOf('claude-opus-5-5'), 'large');
-  assert.equal(tierOf('claude-fable-5'), null);
+test('the price bands of the models give the tiers', () => {
+  const t = tiers(models);
+  assert.equal(t.get('anthropic/a-small-2'), 'small');
+  assert.equal(t.get('b/b-mid-1'), 'mid');
+  assert.equal(t.get('b/b-large-1'), 'large');
+  assert.equal(t.has('anthropic/a-large-2-20260101'), false);
+  assert.equal(t.has('anthropic/a-free'), false);
 });
 
-test('pick gives the newest model of the tier, from the default provider first', () => {
-  assert.equal(pick(models, 'small', 'anthropic'), 'anthropic/claude-haiku-5-5');
-  assert.equal(pick(models, 'large', 'anthropic'), 'anthropic/claude-opus-5-5');
-  assert.equal(pick(models, 'large', 'google'), 'google/gemini-2.5-pro');
-  assert.equal(pick(models, 'mid', 'google'), 'google/gemini-3.8-flash');
-  assert.equal(pick(models, 'fable'), 'anthropic/claude-fable-5');
-  assert.equal(pick(models, 'anthropic/claude-opus-4-8'), 'anthropic/claude-opus-4-8');
-  assert.equal(pick(models, 'nothing'), undefined);
+test('matches finds an exact id or a part of an id, newest first', () => {
+  assert.deepEqual(matches(models, 'b/b-mid-1').map((m) => m.id), ['b-mid-1']);
+  assert.deepEqual(matches(models, 'small').map((m) => m.id), ['a-small-2', 'b-small-1', 'a-small-1']);
+  assert.deepEqual(matches(models, 'nothing'), []);
 });
 
-test('the profile can set a model for a role or a tier', () => {
-  assert.equal(modelFor('pi', role('reviewer'), {}, models), pick(models, 'large', undefined));
-  assert.equal(modelFor('pi', role('explorer'), { small: 'sonnet' }, models), 'anthropic/claude-sonnet-5-5');
-  assert.equal(modelFor('claude', role('explorer')), 'haiku');
-  assert.equal(modelFor('claude', role('reviewer'), { reviewer: 'fable' }), 'fable');
-  assert.throws(() => modelFor('pi', role('explorer'), {}, []), /no small model/);
+test('the candidates are the newest models of the tier, one provider after the other', () => {
+  assert.deepEqual(candidates('pi', role('explorer'), {}, models, 'anthropic'), ['anthropic/a-small-2', 'b/b-small-1', 'anthropic/a-small-1']);
+  assert.deepEqual(candidates('pi', role('reviewer'), {}, models, 'b'), ['b/b-large-1', 'anthropic/a-large-1']);
+  assert.deepEqual(candidates('claude', role('explorer'), {}, models, 'b'), ['anthropic/a-small-2', 'anthropic/a-small-1']);
+  assert.deepEqual(candidates('pi', role('explorer'), {}, [], 'anthropic'), []);
+});
+
+test('the models of the profile come first', () => {
+  assert.deepEqual(candidates('pi', role('explorer'), { explorer: 'free' }, models, 'anthropic')[0], 'anthropic/a-free');
+  assert.deepEqual(candidates('pi', role('explorer'), { small: ['c/c-new', 'b-mid-1'] }, models, 'anthropic').slice(0, 2), ['c/c-new', 'b/b-mid-1']);
+  assert.equal(candidates('pi', role('explorer'), { small: ['c/1', 'c/2', 'c/3', 'c/4', 'c/5'] }, models).length, MAX_CANDIDATES);
 });

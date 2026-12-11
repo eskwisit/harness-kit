@@ -1,96 +1,82 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
 import type { Role, Tier } from '@eskwisit/core';
+import { catalog, piProvider, type Model } from './catalog.ts';
+import type { Host } from './host.ts';
 
-/** One model that the host can use. */
-export type Model = { provider: string; id: string };
+/** The highest number of models for one role: the first model, then its fallback models. */
+export const MAX_CANDIDATES = 4;
 
-/** The model families of each tier, in the sequence of the check. A small family comes before a mid family that it contains. */
-export const FAMILIES: [Tier, string[]][] = [
-  ['small', ['haiku', 'flash-lite', 'mini', 'nano']],
-  ['large', ['opus', 'pro', 'ultra']],
-  ['mid', ['sonnet', 'flash']],
-];
-
+const TIERS: Tier[] = ['small', 'mid', 'large'];
 const SNAPSHOT = /(preview|latest|customtools|computer-use|research|robotics|-\d{8}$)/;
+const CLAUDE_PROVIDER = 'anthropic';
 
-/**
- * Finds the tier of a model from the family name in its id.
- * @param id - The model id, for example `claude-opus-5-5`.
- * @returns The tier, or null when no family matches.
- */
-export function tierOf(id: string): Tier | null {
-  const parts = `-${id.toLowerCase()}-`;
-  return FAMILIES.find(([, names]) => names.some((n) => parts.includes(`-${n}-`)))?.[0] ?? null;
-}
-
+const key = (m: Model) => `${m.provider}/${m.id}`;
 const version = (id: string) => (id.match(/\d+/g) ?? []).map(Number);
 
-function newer(a: string, b: string): number {
+function byVersion(a: string, b: string): number {
   const [x, y] = [version(a), version(b)];
   for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? -1) !== (y[i] ?? -1)) return (y[i] ?? -1) - (x[i] ?? -1);
   return 0;
 }
 
+const newest = (a: Model, b: Model) => (b.released ?? '').localeCompare(a.released ?? '') || byVersion(a.id, b.id);
+
 /**
- * Selects the newest model of a tier, or of a family pattern, from the models that the host has.
- * @param models - The available models.
- * @param want - A tier, a family name such as `opus`, or an exact `provider/id`.
- * @param provider - The provider to use first, if it has a match.
- * @returns The `provider/id` of the model, or undefined when no model matches.
+ * Gives the tier of each priced model. The prices of the user's models make three bands of equal size: the cheapest band is small, the most expensive band is large.
+ * @param models - The models of the user.
+ * @returns The tier, by `provider/id`. A model without a price, or a snapshot, has no tier.
  */
-export function pick(models: Model[], want: string, provider?: string): string | undefined {
-  const exact = models.find((m) => `${m.provider}/${m.id}` === want || m.id === want);
-  if (exact) return `${exact.provider}/${exact.id}`;
-  const match = (m: Model) => (['small', 'mid', 'large'].includes(want) ? tierOf(m.id) === want : `-${m.id}-`.includes(`-${want}-`));
-  const found = models.filter((m) => match(m) && !SNAPSHOT.test(m.id));
-  const own = found.filter((m) => m.provider === provider);
-  const best = (own.length ? own : found).sort((a, b) => newer(a.id, b.id))[0];
-  return best && `${best.provider}/${best.id}`;
+export function tiers(models: Model[]): Map<string, Tier> {
+  const priced = models.filter((m) => m.price !== undefined && !SNAPSHOT.test(m.id));
+  const prices = [...new Set(priced.map((m) => m.price!))].sort((a, b) => a - b);
+  return new Map(priced.map((m) => [key(m), TIERS[Math.min(2, Math.floor((prices.indexOf(m.price!) * 3) / prices.length))]!]));
 }
 
-let cached: Model[] | undefined;
-
-/**
- * Reads the models of pi from `pi --list-models`, one time for each process.
- * @returns The models, or an empty list when pi is not installed.
- */
-export function piModels(): Model[] {
-  if (cached) return cached;
-  try {
-    const out = execFileSync('pi', ['--list-models'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-    cached = out.split('\n').slice(1).map((l) => l.trim().split(/\s+/)).filter((c) => c.length > 1 && c[0] && c[1]).map(([provider = '', id = '']) => ({ provider, id }));
-    return cached;
-  } catch {
-    return [];
-  }
+function alternate(models: Model[], provider?: string): Model[] {
+  const groups = new Map<string, Model[]>();
+  for (const m of [...models].sort(newest)) groups.set(m.provider, [...(groups.get(m.provider) ?? []), m]);
+  const order = [...groups.keys()].sort((a, b) => Number(b === provider) - Number(a === provider));
+  const out: Model[] = [];
+  for (let i = 0; out.length < models.length; i++) for (const p of order) if (groups.get(p)![i]) out.push(groups.get(p)![i]!);
+  return out;
 }
 
 /**
- * Reads the default provider of pi from its settings.
- * @returns The provider name, or undefined.
+ * Finds the models of one value of the profile: an exact `provider/id`, an exact id, or a part of an id between dashes.
+ * @param models - The models of the user.
+ * @param want - The value of the profile.
+ * @returns The matching models, newest first.
  */
-export function piProvider(): string | undefined {
-  const file = join(process.env['PI_CODING_AGENT_DIR'] ?? join(homedir(), '.pi', 'agent'), 'settings.json');
-  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { defaultProvider?: string }).defaultProvider : undefined;
+export function matches(models: Model[], want: string): Model[] {
+  const exact = models.filter((m) => key(m) === want || m.id === want);
+  if (exact.length) return exact;
+  return models.filter((m) => `-${m.id}-`.includes(`-${want}-`) && !SNAPSHOT.test(m.id)).sort(newest);
 }
 
 /**
- * Gives the model of a role. The profile can set a model or a family for a role id or a tier.
- * Claude gets the family name, and Claude itself selects the newest model of the family.
- * pi gets the newest model of the tier from `pi --list-models`.
- * @param host - The agent CLI.
+ * Gives the models of a role, best first. The models of the profile come first. Then the newest models of the role's tier follow, one provider after the other, so that a fallback model is on a different provider when possible.
+ * @param host - The agent CLI. Claude can use only the models of its own provider.
  * @param role - The role.
- * @param override - The `models` value of the profile.
- * @param models - The available models of pi. By default, `pi --list-models` gives them.
- * @returns The model argument for the CLI.
+ * @param override - The `models` value of the profile: a model or a list of models for a role id or a tier.
+ * @param models - The models of the user. By default, the catalog of this computer.
+ * @param provider - The provider to use first. By default, the default provider of pi.
+ * @returns The `provider/id` of each model, at most {@link MAX_CANDIDATES}. A `provider/id` of the profile stays when the catalog does not have it. An empty list lets the agent CLI use its own default model.
  */
-export function modelFor(host: 'claude' | 'pi', role: Role, override: Record<string, string> = {}, models?: Model[]): string {
-  const want = override[role.id] ?? override[role.tier] ?? role.tier;
-  if (host === 'claude') return want === role.tier ? (FAMILIES.find(([t]) => t === role.tier)?.[1][0] ?? want) : want;
-  const found = pick(models ?? piModels(), want, piProvider());
-  if (!found) throw new Error(`no ${want} model in "pi --list-models". Set "models": { "${role.tier}": "<provider/id>" } in harness.json.`);
-  return found;
+export function candidates(host: Host, role: Role, override: Record<string, string | string[]> = {}, models: Model[] = catalog(), provider = piProvider()): string[] {
+  const usable = host === 'claude' ? models.filter((m) => m.provider === CLAUDE_PROVIDER) : models;
+  const wanted = [override[role.id] ?? [], override[role.tier] ?? []].flat();
+  const tier = tiers(usable);
+  const own = usable.filter((m) => tier.get(key(m)) === role.tier);
+  const chosen = wanted.flatMap((w) => matches(usable, w).slice(0, 1).map(key).concat(w.includes('/') ? [w] : []).slice(0, 1));
+  const list = [...chosen, ...alternate(own, host === 'claude' ? CLAUDE_PROVIDER : provider).map(key)];
+  return [...new Set(list)].slice(0, MAX_CANDIDATES);
+}
+
+/**
+ * Gives the model argument of the agent CLI for one candidate.
+ * @param host - The agent CLI.
+ * @param candidate - The `provider/id` of the model.
+ * @returns The id for Claude, the `provider/id` for pi.
+ */
+export function cliModel(host: Host, candidate: string): string {
+  return host === 'claude' ? candidate.slice(candidate.indexOf('/') + 1) : candidate;
 }

@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { git, load, loadPlugins, PROFILE_FILE, resolveBase, type Command } from '@eskwisit/core';
 import { checkProse, defaultLexicon, dictionaryPath, extract, SOFTWARE_TERMS } from '@eskwisit/ste';
-import { claudeHook, type HookInput } from './claude-hook.ts';
+import { agentHook, type RawInput } from './adapters/index.ts';
+import { approve, grant } from './approvals.ts';
 import { gate } from './gate.ts';
 
 const gateCommand: Command = async (args, ctx) => {
@@ -58,10 +59,11 @@ const steCommand: Command = async (args, ctx) => {
   return issues ? 1 : 0;
 };
 
-const hookCommand: Command = async (_args, ctx) => {
+const hookCommand: Command = async (args, ctx) => {
+  const { values } = parseArgs({ args, options: { agent: { type: 'string' } } });
   const text = readFileSync(0, 'utf8').trim();
   try {
-    const out = await claudeHook((text ? JSON.parse(text) : {}) as HookInput, ctx.root());
+    const out = await agentHook(values.agent ?? 'claude', (text ? JSON.parse(text) : {}) as RawInput, ctx.root());
     if (out) ctx.out(JSON.stringify(out));
   } catch (e) {
     process.stderr.write(`hk hook: ${e instanceof Error ? e.message : String(e)}\n`);
@@ -69,5 +71,15 @@ const hookCommand: Command = async (_args, ctx) => {
   return 0;
 };
 
+const approveCommand: Command = async (args, ctx) => {
+  if (!args.length) return ctx.fail('give the protected files that you accept');
+  const root = ctx.root();
+  const rels = args.map((a) => relative(root, resolve(a)));
+  approve(root, rels);
+  grant(root, rels);
+  ctx.out(`accepted ${rels.join(', ')}`);
+  return 0;
+};
+
 /** The hk subcommands of the gate harness. */
-export const commands: Record<string, Command> = { gate: gateCommand, ste: steCommand, hook: hookCommand };
+export const commands: Record<string, Command> = { gate: gateCommand, ste: steCommand, hook: hookCommand, approve: approveCommand };

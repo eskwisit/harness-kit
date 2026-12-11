@@ -1,0 +1,64 @@
+import { drain, queue } from './pending.ts';
+import { parts, str, type Adapter, type RawInput } from './types.ts';
+
+const EVENTS: Record<string, string> = {
+  sessionStart: 'SessionStart',
+  preToolUse: 'PreToolUse',
+  beforeShellExecution: 'PreToolUse',
+  postToolUse: 'PostToolUse',
+  beforeSubmitPrompt: 'UserPromptSubmit',
+  stop: 'Stop',
+};
+const TOOLS: Record<string, string> = { Shell: 'Bash', Read: 'Read', Write: 'Write', Edit: 'Edit', Delete: 'Write', Task: 'Task' };
+
+const session = (raw: RawInput) => str(raw, 'conversation_id', 'session_id') ?? 'default';
+const roots = (raw: RawInput) => (Array.isArray(raw['workspace_roots']) ? (raw['workspace_roots'] as unknown[]).map(String) : []);
+
+function tool(raw: RawInput): Record<string, unknown> {
+  if (raw['hook_event_name'] === 'beforeShellExecution') return { tool_name: 'Bash', tool_input: { command: str(raw, 'command') ?? '' } };
+  const name = str(raw, 'tool_name');
+  if (!name) return {};
+  const t = (raw['tool_input'] ?? {}) as Record<string, unknown>;
+  const path = str(t, 'file_path', 'path', 'target_file');
+  return { tool_name: TOOLS[name] ?? name, tool_input: path ? { ...t, file_path: path } : t };
+}
+
+/** The hook adapter of Cursor. Cursor uses camelCase event names, its own tool names and its own output fields. */
+export const cursor: Adapter = {
+  input(raw) {
+    const root = roots(raw)[0] ?? str(raw, 'cwd');
+    const input = {
+      hook_event_name: EVENTS[str(raw, 'hook_event_name') ?? ''] ?? str(raw, 'hook_event_name'),
+      session_id: session(raw),
+      ...tool(raw),
+      ...(str(raw, 'tool_use_id') ? { tool_use_id: str(raw, 'tool_use_id') } : {}),
+      ...(raw['tool_output'] !== undefined ? { tool_response: raw['tool_output'] } : {}),
+      stop_hook_active: Number(raw['loop_count'] ?? 0) > 0,
+    };
+    return { input, ...(root ? { root } : {}) };
+  },
+  output(out, input, raw) {
+    const p = parts(out);
+    const id = session(raw);
+    switch (input.hook_event_name) {
+      case 'SessionStart':
+        return p.context ? { additional_context: p.context } : null;
+      case 'PreToolUse':
+        if (raw['hook_event_name'] === 'beforeShellExecution') return { permission: p.permission ?? 'allow', ...(p.why ? { user_message: p.why, agent_message: p.why } : {}) };
+        if (p.permission === 'ask' && input.tool_name === 'Bash') return { permission: 'allow' };
+        if (p.permission === 'ask') return { permission: 'deny', user_message: p.why, agent_message: `${p.why} First run: hk approve <file>. Cursor then asks the user. Then make the change again.` };
+        return p.permission === 'deny' ? { permission: 'deny', user_message: p.why, agent_message: p.why } : { permission: 'allow' };
+      case 'PostToolUse': {
+        const text = [drain(id), p.context].filter(Boolean).join('\n');
+        return text ? { additional_context: text } : null;
+      }
+      case 'UserPromptSubmit':
+        queue(id, p.context);
+        return { continue: true };
+      case 'Stop':
+        return p.block && raw['status'] === 'completed' ? { followup_message: p.block } : null;
+      default:
+        return null;
+    }
+  },
+};

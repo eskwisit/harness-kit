@@ -41,11 +41,15 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/kingpin
 
 ## Models
 
-- Each role has a tier: `small`, `mid` or `large`. The family of a model gives its tier, for example `haiku`, `sonnet` and `opus`, or `flash-lite`, `flash` and `pro`.
-- With `--host pi`, the worker gets the newest model of the tier from `pi --list-models`. The default provider of pi comes first.
-- With `--host claude`, the worker gets the family name. Claude then uses the newest model of the family.
+- Each role has a tier: `small`, `mid` or `large`. kingpin finds the tier of a model from the models of the user. It has no list of model names.
+- The models of the user come from `pi --list-models`. The price and the release date come from `~/.pi/agent/models-store.json`, the file in `HK_MODELS_DATA`, and the `models.dev` data of PI-Desktop.
+- The prices make three bands of equal size. The cheapest band is `small`. The most expensive band is `large`. A model without a price has no tier.
+- A role gets at most 4 models of its tier. The newest model is first. The default provider of pi comes first, then the providers change one after the other. Thus a fallback model is on a different provider when possible.
+- With `--host claude`, a worker gets only the models of the `anthropic` provider. Without a model, the agent CLI uses its default model.
+- When a model hits a rate limit or gives a model error, the worker starts again with the next model. `hk agents` shows the change. The next tickets of the run start with the model that worked.
 - The tier also gives the thinking level: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. Set a maximum with `"thinking": { "max": "medium" }` in `harness.json`. Claude gets `--effort`, pi gets `--thinking`.
-- To set a model, use `"models"` in `harness.json`. The key is a role id or a tier. The value is a family or an exact `provider/id`. Example: `"models": { "large": "fable", "explorer": "google/gemini-3.8-flash" }`.
+- To set the models, use `"models"` in `harness.json`. The key is a role id or a tier. The value is one model or a list of models, best first. A model is an exact `provider/id`, an exact id, or a part of an id between dashes. These models come before the models that kingpin finds.
+- `hk sync` writes one PI-Desktop subagent file for each role in `~/.agents/subagents`. The file has the first model in `model` and the next models in `fallbackModels`. The `.claude/agents` files of the repo get a model only from the `models` entry of the role.
 
 In a colocated jj repo, each ticket goes into one jj change.
 

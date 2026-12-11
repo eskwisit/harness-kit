@@ -111,7 +111,7 @@ export function commit(profile: Profile, message: string, paths: string[]): stri
   try {
     return usesJj(profile) ? jjCommit(profile.root, clean(message), paths, sign) : gitCommit(profile.root, clean(message), paths, sign);
   } catch (e) {
-    if (sign && /sign|gpg/i.test(String(e))) throw new Error(`the commit was not signed. Set up a gpg key for git (user.signingkey, gpg.program).\n${String(e)}`);
+    if (sign && /sign|gpg/i.test(String(e))) throw new Error(`the commit was not signed. Set up a gpg key for git (user.signingkey, gpg.program).\n${String(e)}`, { cause: e });
     throw e;
   }
 }

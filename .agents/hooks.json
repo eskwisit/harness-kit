@@ -1,0 +1,45 @@
+{
+  "hk": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent antigravity; exit 0"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file|invoke_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent antigravity; exit 0"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent antigravity; exit 0"
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent antigravity; exit 0"
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent antigravity; exit 0",
+        "timeout": 120
+      }
+    ]
+  }
+}

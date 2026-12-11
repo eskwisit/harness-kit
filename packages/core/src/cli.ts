@@ -9,7 +9,7 @@ import { context } from './context.ts';
 import { loadPlugins, type Plugin } from './plugin.ts';
 import { detect, load, PROFILE_FILE, serialize } from './profile.ts';
 import { roles } from './roles.ts';
-import { sync } from './sync.ts';
+import { sync, syncPi } from './sync.ts';
 
 const builtins: Record<string, Command> = {
   init: (args, ctx) => {
@@ -34,8 +34,11 @@ const builtins: Record<string, Command> = {
     return 0;
   },
   sync: (args, ctx) => {
-    const stale = sync(load(ctx.root()), args.includes('--check'));
-    if (args.includes('--check') && stale.length) return ctx.fail(`stale: ${stale.join(', ')}. Run: hk sync`);
+    const profile = load(ctx.root());
+    const check = args.includes('--check');
+    const stale = sync(profile, check);
+    if (check && stale.length) return ctx.fail(`stale: ${stale.join(', ')}. Run: hk sync`);
+    if (!check) stale.push(...syncPi(profile));
     ctx.out(stale.length ? `wrote ${stale.join(', ')}` : 'up to date');
     return 0;
   },

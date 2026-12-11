@@ -16,7 +16,9 @@
         "deps",
         "workspace",
         "packages",
-        "release"
+        "release",
+        "tools",
+        "ci"
       ]
     ]
   }

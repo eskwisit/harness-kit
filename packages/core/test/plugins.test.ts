@@ -69,6 +69,21 @@ test('thinking comes from the tier, the profile sets a level and a maximum', () 
   assert.equal(effortFor(large, { thinking: { roles: { large: 'xhigh' }, max: 'medium' } }), 'medium');
 });
 
+test('with thinking.retry, each retry adds one level, not above the maximum', () => {
+  const mid = { id: 'implementer', tier: 'mid' as const };
+  assert.equal(effortFor(mid, { thinking: {} }, 2), 'medium');
+  assert.equal(effortFor(mid, { thinking: { retry: true } }, 1), 'high');
+  assert.equal(effortFor(mid, { thinking: { retry: true, max: 'xhigh' } }, 5), 'xhigh');
+  assert.equal(effortFor(mid, { thinking: { retry: true } }, 9), 'max');
+});
+
+test('harness.json run sets the defaults of hk run, the other values stay', () => {
+  const r = repo({ 'package.json': JSON.stringify({ name: 'lib' }) });
+  assert.deepEqual(load(r.root).run, { parallel: 4, retries: 1, timeout: 30 });
+  writeFileSync(join(r.root, 'harness.json'), JSON.stringify({ run: { parallel: 2 } }));
+  assert.deepEqual(load(r.root).run, { parallel: 2, retries: 1, timeout: 30 });
+});
+
 test('the implementer role must not change the UI files, the designer role writes only them', () => {
   assert.ok(role('implementer').deny?.includes('**/*.html'));
   assert.deepEqual(role('designer').write, role('implementer').deny);

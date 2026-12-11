@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { repo } from '@eskwisit/core/testing';
+import { approve } from '../src/approvals.ts';
+import { gate } from '../src/gate.ts';
 import { claudeHook, MAX_BLOCKS, postTool, preTool, remember, start, stop, type HookState } from '../src/claude-hook.ts';
 
 const bash = (command: string) => ({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } });
@@ -115,4 +117,17 @@ test('start starts jj in the repo when jj runs, and tells the agent', () => {
   const r = repo();
   assert.doesNotMatch(start(r.profile(), [], () => false) ?? '', /jj/);
   assert.match(start(repo().profile(), [], () => true) ?? '', /^hk started jj in this repo/);
+});
+
+test('preTool asks the user before hk approve, and the gate accepts an approved file until it changes', () => {
+  const r = repo({ 'harness.json': '{}\n' });
+  const profile = r.profile();
+  const failed = () => gate(profile, { role: 'all', base: 'HEAD', commands: false }).steps[0]?.out ?? '';
+  assert.equal(decision(preTool(profile, bash('pnpm hk approve harness.json'))), 'ask');
+  writeFileSync(join(r.root, 'harness.json'), '{ "a": 1 }\n');
+  assert.match(failed(), /harness\.json protected: .*Run: hk approve harness\.json\. hk then asks the user in this session/);
+  approve(r.root, ['harness.json']);
+  assert.equal(failed(), '');
+  writeFileSync(join(r.root, 'harness.json'), '{ "a": 2 }\n');
+  assert.match(failed(), /harness\.json protected/);
 });

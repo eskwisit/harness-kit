@@ -1,5 +1,7 @@
 # Agents
 
+- Each harness must work in Claude Code, pi, PI-Desktop, Codex, Cursor and Antigravity. A change to the hooks, the subagent files or the CLI must keep all six agents in sync. Add a test for each agent.
+
 <!-- hk:start -->
 hk writes this section at the start of each session. Write your own text before or after it.
 

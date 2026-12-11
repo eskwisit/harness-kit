@@ -1,7 +1,8 @@
 import { context, effortFor } from '@eskwisit/core';
 import type { Profile } from '@eskwisit/core';
-import { argv, launch, type Host } from './host.ts';
-import { modelFor } from './models.ts';
+import { argv, type Host } from './host.ts';
+import { launchWithFallback } from './fallback.ts';
+import { candidates, cliModel } from './models.ts';
 import { roles, role as getRole } from '@eskwisit/core';
 import { add, type Ticket } from './store.ts';
 
@@ -42,8 +43,8 @@ export function addDrafts(root: string, drafts: Draft[], profile?: Profile): Tic
 }
 
 export async function plan(profile: Profile, request: string, host: Host): Promise<Ticket[]> {
-  const cmd = argv(host, PLANNER, plannerSystem(profile), `${request}\n\nContext:\n${context(profile, [])}`, modelFor(host, PLANNER, profile.models), effortFor(PLANNER, profile));
-  const res = await launch(cmd, profile.root, process.env, 15 * 60_000);
+  const command = (m: string | undefined) => argv(host, PLANNER, plannerSystem(profile), `${request}\n\nContext:\n${context(profile, [])}`, m && cliModel(host, m), effortFor(PLANNER, profile));
+  const res = await launchWithFallback(candidates(host, PLANNER, profile.models), command, profile.root, process.env, 15 * 60_000);
   if (res.code !== 0) throw new Error(`planner failed: ${res.text.slice(0, 300)}`);
   return addDrafts(profile.root, parseDrafts(res.text, profile), profile);
 }
