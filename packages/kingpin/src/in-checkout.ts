@@ -12,15 +12,16 @@ export function inCheckout(ticket: Pick<Ticket, 'paths'>, exclude: string[]): bo
 }
 
 /**
- * Selects the next wave of tickets. A ticket for the main checkout runs alone.
- * @param ready The tickets that can start, in sequence.
+ * Selects the tickets that can start now. A ticket for the main checkout runs alone, and the tickets after it wait for it.
+ * @param ready The tickets that can start, in sequence, without the running tickets.
+ * @param running The running tickets.
  * @param exclude The globs of `worktrees.exclude` in harness.json.
- * @param parallel The maximum number of tickets in one wave.
- * @returns The tickets of the wave.
+ * @param parallel The maximum number of running tickets.
+ * @returns The tickets to start.
  */
-export function nextWave<T extends Pick<Ticket, 'paths'>>(ready: T[], exclude: string[], parallel: number): T[] {
+export function nextStart<T extends Pick<Ticket, 'paths'>>(ready: T[], running: T[], exclude: string[], parallel: number): T[] {
   const first = ready[0];
-  if (!first) return [];
-  if (inCheckout(first, exclude)) return [first];
-  return ready.filter((t) => !inCheckout(t, exclude)).slice(0, parallel);
+  if (!first || running.some((t) => inCheckout(t, exclude))) return [];
+  if (inCheckout(first, exclude)) return running.length ? [] : [first];
+  return ready.filter((t) => !inCheckout(t, exclude)).slice(0, Math.max(0, parallel - running.length));
 }

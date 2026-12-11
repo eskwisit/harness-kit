@@ -8,7 +8,8 @@ import { system } from '../src/prompt.ts';
 import { role } from '@eskwisit/core';
 import { add, failedFiles, hkDir, list, overlaps } from '../src/store.ts';
 import { land, prepare, shim } from '../src/worktree.ts';
-import { inCheckout, nextWave } from '../src/in-checkout.ts';
+import { inCheckout, nextStart } from '../src/in-checkout.ts';
+import { pool } from '../src/pool.ts';
 import { proveWithGate } from '../src/prove-with-gate.ts';
 import { jj, snapshot, writeTree } from '@eskwisit/core';
 import { colocate, repo } from '@eskwisit/core/testing';
@@ -127,13 +128,41 @@ test('the files of a failed gate come from its finding lines', () => {
   assert.deepEqual(failedFiles(r.root, 'T4'), []);
 });
 
-test('worktrees.exclude sends a ticket to the main checkout, alone in its wave', () => {
+test('worktrees.exclude sends a ticket to the main checkout, alone in the pool', () => {
   const t = (id: string, paths: string[]) => ({ id, paths });
   assert.equal(inCheckout(t('a', ['src/x.ts']), ['**']), true);
   assert.equal(inCheckout(t('a', ['src/x.ts']), ['apps/**']), false);
   assert.equal(inCheckout(t('a', ['apps/web/y.ts']), ['apps/**']), true);
   const ready = [t('a', ['src/x.ts']), t('b', ['apps/y.ts']), t('c', ['lib/z.ts'])];
-  assert.deepEqual(nextWave(ready, ['apps/**'], 4).map((x) => x.id), ['a', 'c']);
-  assert.deepEqual(nextWave([ready[1]!, ready[0]!], ['apps/**'], 4).map((x) => x.id), ['b']);
-  assert.deepEqual(nextWave(ready, [], 2).map((x) => x.id), ['a', 'b']);
+  assert.deepEqual(nextStart(ready, [], ['apps/**'], 4).map((x) => x.id), ['a', 'c']);
+  assert.deepEqual(nextStart([ready[1]!, ready[0]!], [], ['apps/**'], 4).map((x) => x.id), ['b']);
+  assert.deepEqual(nextStart([ready[1]!, ready[0]!], [ready[2]!], ['apps/**'], 4), []);
+  assert.deepEqual(nextStart([ready[0]!], [ready[1]!], ['apps/**'], 4), []);
+  assert.deepEqual(nextStart(ready, [], [], 2).map((x) => x.id), ['a', 'b']);
+  assert.deepEqual(nextStart(ready, [t('d', ['q.ts'])], [], 2).map((x) => x.id), ['a']);
+});
+
+test('the pool starts a ticket when a slot is free, not when the full wave ends', async () => {
+  const order: string[] = [];
+  const queue = ['slow', 'fast', 'next'];
+  const time: Record<string, number> = { slow: 60, fast: 5, next: 5 };
+  const ok = await pool<string>({
+    pick: (running) => queue.splice(0, Math.max(0, 2 - running.length)),
+    work: (id) => new Promise((r) => setTimeout(() => r(order.push(`end ${id}`)), time[id])),
+    settle: async () => true,
+  });
+  assert.equal(ok, true);
+  assert.deepEqual(order, ['end fast', 'end next', 'end slow']);
+});
+
+test('the pool stops when settle fails, after the running work ends', async () => {
+  const ended: string[] = [];
+  const queue = ['a', 'b', 'c'];
+  const ok = await pool<string>({
+    pick: (running) => queue.splice(0, Math.max(0, 2 - running.length)),
+    work: (id) => new Promise((r) => setTimeout(() => r(ended.push(id)), id === 'a' ? 1 : 20)),
+    settle: async (id) => id !== 'a',
+  });
+  assert.equal(ok, false);
+  assert.deepEqual(ended, ['a', 'b']);
 });

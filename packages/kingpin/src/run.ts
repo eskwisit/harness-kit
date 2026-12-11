@@ -7,7 +7,8 @@ import { citations } from './citations.ts';
 import { role as getRole } from '@eskwisit/core';
 import { proveWithGate } from './prove-with-gate.ts';
 import { failedFiles, gateFailed, list, save, type Ticket } from './store.ts';
-import { inCheckout, nextWave } from './in-checkout.ts';
+import { inCheckout, nextStart } from './in-checkout.ts';
+import { pool } from './pool.ts';
 import { land, prepare, remove, removeAll, shim } from './worktree.ts';
 import { logWorker } from './log-worker.ts';
 import { followUp } from './follow-up.ts';
@@ -19,23 +20,28 @@ const FINISHED = ['landed', 'done'];
 
 export async function run(profile: Profile, opts: RunOptions): Promise<boolean> {
   const root = profile.root;
+  const exclude = profile.worktrees.exclude;
   const bin = shim(root, opts.cli);
   await recover(profile, bin, opts);
-  for (;;) {
+  let expected = writeTree(root);
+  const pick = (running: Ticket[]) => {
     const all = list(root);
-    const ready = all.filter((t) => t.status === 'todo' && t.after.every((a) => FINISHED.includes(all.find((x) => x.id === a)?.status ?? '')));
-    if (!ready.length) return done(profile, all, opts.log);
-    const wave = nextWave(ready, profile.worktrees.exclude, opts.parallel);
-    const local = inCheckout(wave[0]!, profile.worktrees.exclude);
-    opts.log(`wave${local ? ' (main checkout)' : ''}: ${wave.map((t) => `${t.id} ${t.role}`).join(', ')}`);
-    const before = writeTree(root);
-    await Promise.all(wave.map((t) => work(profile, t, bin, opts)));
-    if (!local && writeTree(root) !== before) {
+    const ready = all.filter((t) => t.status === 'todo' && !running.some((r) => r.id === t.id) && t.after.every((a) => FINISHED.includes(all.find((x) => x.id === a)?.status ?? '')));
+    const start = nextStart(ready, running, exclude, opts.parallel);
+    if (start.length) opts.log(`start${inCheckout(start[0]!, exclude) ? ' (main checkout)' : ''}: ${start.map((t) => `${t.id} ${t.role}`).join(', ')}`);
+    return start;
+  };
+  const settle = async (t: Ticket) => {
+    if (!inCheckout(t, exclude) && writeTree(root) !== expected) {
       opts.log('stop: the checkout changed while workers ran. Check it, then run hk run again.');
-      return done(profile, list(root), opts.log);
+      return false;
     }
-    if (!(await landWave(profile, wave.map((t) => t.id), bin, opts))) return done(profile, list(root), opts.log);
-  }
+    const ok = await landWave(profile, list(root).filter((x) => x.status === 'proved').map((x) => x.id), bin, opts);
+    expected = writeTree(root);
+    return ok;
+  };
+  await pool({ pick, work: (t) => work(profile, t, bin, opts), settle });
+  return done(profile, list(root), opts.log);
 }
 
 async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOptions) {
