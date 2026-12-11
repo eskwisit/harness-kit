@@ -1,10 +1,13 @@
-## 0.9.6 (2026-12-11)
+## 0.9.7 (2026-12-11)
+
+### 🚀 Features
+
+- **core:** hide expired runs in hk agents ([bb6d7da](https://github.com/eskwisit/harness-kit/commit/bb6d7da))
+- **gate:** add help to each command and check only the own changes of a role ([1615f49](https://github.com/eskwisit/harness-kit/commit/1615f49))
 
 ### 🩹 Fixes
 
-- **core:** tell agents to start hk subagents at the same time ([4f935f0](https://github.com/eskwisit/harness-kit/commit/4f935f0))
-- **gate:** start hk subagents at the same time and check each edit ([f0aeafd](https://github.com/eskwisit/harness-kit/commit/f0aeafd))
-- **ste:** check only the doc comments of code files ([c7b87cd](https://github.com/eskwisit/harness-kit/commit/c7b87cd))
+- **core:** use pnpm exec hk to skip the dependency check of pnpm ([fdf8631](https://github.com/eskwisit/harness-kit/commit/fdf8631))
 
 ### ❤️ Thank You
 
