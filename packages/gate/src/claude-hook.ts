@@ -6,9 +6,11 @@ import { approve } from './approvals.ts';
 import { editPrompt } from './approval-prompt.ts';
 import { jjAfterShell, jjStart } from './jj-start.ts';
 import { shellDecision } from './shell-rules.ts';
-import { gate } from './gate.ts';
+import { checkFindings, editFindings } from './edit-check.ts';
 import { filePaths as paths, isProtected, relPath } from './paths.ts';
 import { agentNews, agentStart, withNews } from './agent-hook.ts';
+import { delegateHint } from './delegate-hint.ts';
+import { delegateGuard } from './delegate-guard.ts';
 
 /** The JSON that Claude Code sends to a command hook on stdin. */
 export type HookInput = {
@@ -159,23 +161,26 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
   const event = input.hook_event_name ?? '';
   if (event === 'PreToolUse') {
     baseline(profile, input);
-    return preTool(profile, input) ?? agentStart(profile.root, input);
+    return preTool(profile, input) ?? delegateGuard(profile, input) ?? agentStart(profile.root, input);
   }
   if (!['SessionStart', 'PostToolUse', 'UserPromptSubmit', 'Stop'].includes(event)) return null;
   const session = input.session_id ?? 'default';
   const state = readState(session);
   const plugins = await loadPlugins(profile.root, profile.plugins);
   const mail = () => plugins.map((p) => p.inbox?.(profile.root) ?? '').filter(Boolean).join('\n');
+  const checks = Object.assign({}, ...plugins.map((p) => p.checks ?? {}));
   let out: object | null;
   remember(profile, input, state, () => protectedChanges(profile));
-  if (event === 'Stop') out = stop(state, () => checkFindings(profile, Object.assign({}, ...plugins.map((p) => p.checks ?? {})), state.known ?? []), mail);
+  if (event === 'Stop') out = stop(state, () => checkFindings(profile, checks, state.known ?? []), mail);
   else if (event === 'SessionStart') out = contextOutput(event, [start(profile, plugins)]);
   else {
     if (event === 'UserPromptSubmit') state.blocks = 0;
     const lines = (paths: string[]) => plugins.flatMap((p) => p.context?.(profile.root, paths) ?? []);
     const news = agentNews(profile.root, input);
     const jj = event === 'PostToolUse' && input.tool_name === 'Bash' ? jjAfterShell(profile.root, String(input.tool_input?.['command'] ?? ''), jjInstalled) : null;
-    out = withNews(contextOutput(event, [jj, event === 'PostToolUse' ? postTool(profile, input, state, lines) : null, mail(), news]), news);
+    const edit = event === 'PostToolUse' && WRITE_TOOLS.has(input.tool_name ?? '') ? editFindings(profile, filePaths(input).flatMap((f) => relPath(profile.root, f) ?? []), checks, state.known ?? []) : null;
+    const hint = event === 'UserPromptSubmit' ? delegateHint(profile) : null;
+    out = withNews(contextOutput(event, [hint, jj, event === 'PostToolUse' ? postTool(profile, input, state, lines) : null, edit, mail(), news]), news);
   }
   writeState(session, state);
   return out;
@@ -187,11 +192,6 @@ function baseline(profile: Profile, input: HookInput): void {
   const state = readState(session);
   remember(profile, input, state, () => protectedChanges(profile));
   writeState(session, state);
-}
-
-function checkFindings(profile: Profile, checks: Parameters<typeof gate>[1]['checks'], allow: string[]): string {
-  const proof = gate(profile, { role: 'all', base: resolveBase(profile.root, profile.base), commands: false, checks, allow });
-  return proof.steps.find((s) => !s.ok)?.out ?? '';
 }
 
 function protectedChanges(profile: Profile): string[] {

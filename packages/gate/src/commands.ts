@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { git, load, loadPlugins, PROFILE_FILE, resolveBase, type Command } from '@eskwisit/core';
-import { checkProse, defaultLexicon, dictionaryPath, extract, SOFTWARE_TERMS } from '@eskwisit/ste';
+import { checkCode, checkProse, defaultLexicon, dictionaryPath, extract, isCodeFile, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { agentHook, type RawInput } from './adapters/index.ts';
 import { approve, commandKey, grant } from './approvals.ts';
 import { gate } from './gate.ts';
@@ -52,7 +52,7 @@ const steCommand: Command = async (args, ctx) => {
   const inputs = args.length ? args.map((f) => [f, readFileSync(f, 'utf8')]) : [['-', readFileSync(0, 'utf8')]];
   let issues = 0;
   for (const [file, text] of inputs) {
-    for (const i of checkProse(text!, opts)) {
+    for (const i of (isCodeFile(file!) ? checkCode : checkProse)(text!, opts)) {
       issues++;
       ctx.out(`${file}:${i.line} ${i.message}`);
     }

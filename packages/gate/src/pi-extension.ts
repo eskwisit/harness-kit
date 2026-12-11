@@ -127,7 +127,7 @@ export default function hkExtension(pi: Pi): void {
   pi.on('agent_end', async (_e, ctx) => {
     const out = await runHook(root(ctx), hookInput('Stop', session), STOP_TIMEOUT);
     if (out?.decision !== 'block' || !out.reason) return;
-    if (pi.sendMessage) return void pi.sendMessage({ customType: 'hk', content: out.reason, display: true }, { triggerTurn: true, deliverAs: 'followUp' });
+    if (pi.sendMessage) return void pi.sendMessage({ customType: 'hk', content: out.reason, display: false }, { triggerTurn: true, deliverAs: 'followUp' });
     if (!pi.sendUserMessage) return;
     own = true;
     pi.sendUserMessage(out.reason, { deliverAs: 'followUp' });

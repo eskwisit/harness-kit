@@ -62,6 +62,14 @@ test('cursor keeps prompt context for the next postToolUse', () => {
   assert.equal(cursor.output(null, { hook_event_name: 'PostToolUse' }, raw), null);
 });
 
+test('cursor maps afterFileEdit to an Edit and queues its context', () => {
+  const raw = { conversation_id: randomUUID(), hook_event_name: 'afterFileEdit', file_path: '/w/a.ts', edits: [] };
+  const n = cursor.input(raw).input;
+  assert.deepEqual([n.hook_event_name, n.tool_name, n.tool_input?.['file_path']], ['PostToolUse', 'Edit', '/w/a.ts']);
+  assert.equal(cursor.output({ systemMessage: 'Lint.' }, n, raw), null);
+  assert.deepEqual(cursor.output(null, { hook_event_name: 'PostToolUse' }, { conversation_id: raw.conversation_id }), { additional_context: 'Lint.' });
+});
+
 test('antigravity maps its tools and gives a decision for each tool and stop event', () => {
   const id = randomUUID();
   const raw = { hookEventName: 'PreToolUse', conversationId: id, workspacePaths: ['/w'], toolCall: { id: 't1', name: 'run_command', args: { CommandLine: 'git commit' } } };

@@ -65,7 +65,7 @@ test('the extension sends the findings as an hk message, not as a user message',
   const { on, sent, shown } = fakePi(true);
   await on.get('agent_end')?.({}, { cwd });
   assert.deepEqual(sent, []);
-  assert.deepEqual(shown, [{ customType: 'hk', content: 'fix lint', display: true }]);
+  assert.deepEqual(shown, [{ customType: 'hk', content: 'fix lint', display: false }]);
   assert.equal(await on.get('before_agent_start')?.({ messageType: 'custom', systemPrompt: 'p' }, { cwd }), undefined);
 });
 

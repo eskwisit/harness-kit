@@ -6,6 +6,7 @@ const EVENTS: Record<string, string> = {
   preToolUse: 'PreToolUse',
   beforeShellExecution: 'PreToolUse',
   postToolUse: 'PostToolUse',
+  afterFileEdit: 'PostToolUse',
   beforeSubmitPrompt: 'UserPromptSubmit',
   stop: 'Stop',
 };
@@ -16,6 +17,7 @@ const roots = (raw: RawInput) => (Array.isArray(raw['workspace_roots']) ? (raw['
 
 function tool(raw: RawInput): Record<string, unknown> {
   if (raw['hook_event_name'] === 'beforeShellExecution') return { tool_name: 'Bash', tool_input: { command: str(raw, 'command') ?? '' } };
+  if (raw['hook_event_name'] === 'afterFileEdit') return { tool_name: 'Edit', tool_input: { file_path: str(raw, 'file_path') ?? '' } };
   const name = str(raw, 'tool_name');
   if (!name) return {};
   const t = (raw['tool_input'] ?? {}) as Record<string, unknown>;
@@ -49,6 +51,10 @@ export const cursor: Adapter = {
         if (p.permission === 'ask') return { permission: 'deny', user_message: p.why, agent_message: `${p.why} First run: hk approve <file>. Cursor then asks the user. Then make the change again.` };
         return p.permission === 'deny' ? { permission: 'deny', user_message: p.why, agent_message: p.why } : { permission: 'allow' };
       case 'PostToolUse': {
+        if (raw['hook_event_name'] === 'afterFileEdit') {
+          queue(id, p.context);
+          return null;
+        }
         const text = [drain(id), p.context].filter(Boolean).join('\n');
         return text ? { additional_context: text } : null;
       }

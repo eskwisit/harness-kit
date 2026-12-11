@@ -170,3 +170,15 @@ test('claudeHook uses the PI-Desktop settings of the user, and the files that hk
     process.env['HK_USER_SETTINGS'] = 'none';
   }
 });
+
+test('PostToolUse gives the findings of the changed file to the agent, so that the Stop hook has nothing to send back', async () => {
+  const r = repo();
+  const hook = (input: object) => claudeHook({ session_id: `edit-${process.pid}-${Date.now()}`, ...input }, r.root) as Promise<{ hookSpecificOutput?: { additionalContext: string } } | null>;
+  r.write({ 'src/a.ts': 'export const a = 1; // a comment\n', 'src/b.ts': 'export const b = 1; // b comment\n' });
+  const text = (await hook({ hook_event_name: 'PostToolUse', tool_name: 'Write', tool_input: { file_path: `${r.root}/src/a.ts` } }))?.hookSpecificOutput?.additionalContext ?? '';
+  assert.match(text, /The hk checks found problems in the files that you changed[^\n]*\nsrc\/a\.ts:1/);
+  assert.doesNotMatch(text, /src\/b\.ts/);
+  r.write({ 'src/a.ts': '/** The start value of the counter. */\nexport const a = 1;\n' });
+  const clean = (await hook({ hook_event_name: 'PostToolUse', tool_name: 'Write', tool_input: { file_path: `${r.root}/src/a.ts` } }))?.hookSpecificOutput?.additionalContext ?? '';
+  assert.doesNotMatch(clean, /found problems/);
+});
