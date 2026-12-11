@@ -14,7 +14,7 @@ test('without mumble, hk gives an STE line for ste and a short-reply line for th
 
 test('with mumble, hk gives no voice line', () => {
   for (const v of ['terse', 'ste', 'mumble', 'ultra'] as const) assert.deepEqual(voiceRules(v, true), []);
-  assert.deepEqual(agentRules(mergeAgentSettings({ voice: 'ultra' }), 'pnpm hk', true), []);
+  assert.deepEqual(agentRules(mergeAgentSettings({ voice: 'ultra' }), 'pnpm exec hk', true), []);
 });
 
 test('hasMumble finds the mumble package of the repo', () => {

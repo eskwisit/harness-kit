@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { agentRules } from './agent-settings.ts';
@@ -27,11 +28,23 @@ const AG_READ = ['read_file', 'run_command', 'send_message'];
 const AG_WRITE = [...AG_READ, 'edit_file', 'write_file'];
 
 /**
- * Gives the hk command of the repo for its package manager.
+ * Gives the hk command of the repo for its package manager. A pnpm repo with its own `hk` script keeps `pnpm hk`, because that script can run hk from source. Other pnpm repos get `pnpm exec hk`, because `pnpm <script>` checks the dependencies before each run.
  * @param profile - The repo profile.
- * @returns `pnpm hk` or `npx hk`.
+ * @returns `pnpm hk`, `pnpm exec hk` or `npx hk`.
  */
-export const hkCommand = (profile: Pick<Profile, 'pm'>): string => (profile.pm === 'pnpm' ? 'pnpm hk' : 'npx hk');
+export const hkCommand = (profile: Pick<Profile, 'pm'> & { root?: string }): string => {
+  if (profile.pm !== 'pnpm') return 'npx hk';
+  return profile.root && hasHkScript(profile.root) ? 'pnpm hk' : 'pnpm exec hk';
+};
+
+function hasHkScript(root: string): boolean {
+  try {
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
+    return typeof pkg.scripts?.['hk'] === 'string';
+  } catch {
+    return false;
+  }
+}
 
 const code = (items: string[]) => items.map((i) => `\`${i}\``).join(', ');
 
@@ -117,7 +130,7 @@ export function piSubagent(profile: Profile, r: Role, models: string[] = pluginM
     `tools: [${(r.write.length ? WRITE_TOOLS : READ_TOOLS).join(', ')}]`,
     '---',
   ];
-  const run = (args: string) => `\`hk ${args}\` (\`pnpm hk\` or \`npx hk\`, as the repo uses)`;
+  const run = (args: string) => `\`hk ${args}\` (\`pnpm exec hk\` or \`npx hk\`, as the repo uses)`;
   const lines = [
     `You are the \`${r.id}\` role of hk. Your work: ${r.does}.`,
     '',

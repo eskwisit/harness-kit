@@ -68,7 +68,7 @@ export function voiceRules(voice: Voice, mumble: boolean): string[] {
 /**
  * Gives the rules of the agent settings as instruction lines for the agents.
  * @param s - The agent settings.
- * @param hk - The hk command of the repo, for example `pnpm hk`.
+ * @param hk - The hk command of the repo, for example `pnpm exec hk`.
  * @param mumble - True when mumble is installed. Then mumble gives the voice and hk gives no voice line.
  * @returns The lines, without a list marker. No line when a setting has its default value.
  */

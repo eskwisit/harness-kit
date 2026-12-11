@@ -25,10 +25,10 @@ test('shellParts and matchesCommand split a command and match full parts', () =>
 });
 
 test('agentRules gives no line for the defaults, and one line for each other setting', () => {
-  assert.deepEqual(agentRules(DEFAULT_AGENTS, 'pnpm hk'), []);
-  const lines = agentRules(mergeAgentSettings({ ...SETTINGS, shell: { allow: ['ls'], deny: ['curl *'] } } as never), 'pnpm hk');
+  assert.deepEqual(agentRules(DEFAULT_AGENTS, 'pnpm exec hk'), []);
+  const lines = agentRules(mergeAgentSettings({ ...SETTINGS, shell: { allow: ['ls'], deny: ['curl *'] } } as never), 'pnpm exec hk');
   assert.equal(lines.length, 6);
-  assert.match(lines.join('\n'), /`curl \*`[\s\S]*`ls`[\s\S]*`pnpm hk commit`[\s\S]*Do not push[\s\S]*rm -r[\s\S]*short replies/);
+  assert.match(lines.join('\n'), /`curl \*`[\s\S]*`ls`[\s\S]*`pnpm exec hk commit`[\s\S]*Do not push[\s\S]*rm -r[\s\S]*short replies/);
 });
 
 test('the rules of the agents block go to the hk rules, hk context and the subagent files of each agent', () => {

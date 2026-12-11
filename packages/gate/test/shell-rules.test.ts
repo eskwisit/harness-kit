@@ -22,6 +22,7 @@ test('shellDecision asks the user before a command outside the allow list, and l
   const shell = { allow: ['git status', 'pnpm nx *'], deny: [] };
   assert.equal(d({ shell }, 'git status && pnpm nx run core:test'), 'allow');
   assert.equal(d({ shell }, 'pnpm hk gate implementer'), 'allow');
+  assert.equal(d({ shell }, 'pnpm exec hk gate implementer'), 'allow');
   assert.equal(d({ shell }, 'git status | cat'), 'ask');
 });
 

@@ -10,8 +10,8 @@ export const RAW_COMMIT = [/\bgit\b[^|;&]*\bcommit\b/, /\bjj\b[^|;&]*\b(commit|d
 
 const HK_COMMIT = /\bhk\s+commit\b/;
 const TICKET_OK = /\bhk\s+ticket\s+ok\b/;
-const HK_PART = /^(pnpm |npx |yarn |bunx )?hk\b/;
-const runner = (pm: string) => (pm === 'npm' ? 'npx' : pm);
+const HK_PART = /^(pnpm (exec )?|npx |yarn |bunx )?hk\b/;
+const runner = (pm: string) => (pm === 'npm' ? 'npx' : pm === 'pnpm' ? 'pnpm exec' : pm);
 const ask = (reason: string): ShellDecision => ({ decision: 'ask', reason });
 const deny = (reason: string): ShellDecision => ({ decision: 'deny', reason });
 
