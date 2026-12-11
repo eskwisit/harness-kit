@@ -37,7 +37,7 @@ export function addDrafts(root: string, drafts: Draft[], profile?: Profile): Tic
   const made: Ticket[] = [];
   for (const d of drafts) {
     const after = (d.after ?? []).map((i) => made[i]?.id).filter((x): x is string => !!x);
-    made.push(add(root, { role: d.role, goal: d.goal, paths: d.paths, after }, getRole(d.role, profile).write.length > 0, profile));
+    made.push(add(root, { role: d.role, goal: d.goal, paths: d.paths, after, draft: true }, getRole(d.role, profile).write.length > 0, profile));
   }
   return made;
 }

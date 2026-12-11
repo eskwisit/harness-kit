@@ -12,11 +12,14 @@ import { pool } from './pool.ts';
 import { land, prepare, remove, removeAll, shim } from './worktree.ts';
 import { logWorker } from './log-worker.ts';
 import { followUp } from './follow-up.ts';
+import { watchCancel } from './watch-cancel.ts';
 import { relative } from 'node:path';
 
 export type RunOptions = { host: Host; parallel: number; retries: number; timeoutMin: number; cli: string; log: (line: string) => void };
 
 const FINISHED = ['landed', 'done'];
+const PARKED = ['draft', 'cancelled'];
+const CANCELLED = 'cancelled by hk ticket cancel';
 
 export async function run(profile: Profile, opts: RunOptions): Promise<boolean> {
   const root = profile.root;
@@ -45,6 +48,15 @@ export async function run(profile: Profile, opts: RunOptions): Promise<boolean> 
 }
 
 async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOptions) {
+  const cancel = watchCancel(profile.root, ticket.id);
+  try {
+    return await attempts(profile, ticket, bin, opts, cancel.signal);
+  } finally {
+    cancel.stop();
+  }
+}
+
+async function attempts(profile: Profile, ticket: Ticket, bin: string, opts: RunOptions, signal: AbortSignal) {
   const root = profile.root;
   const r = getRole(ticket.role, profile);
   const local = inCheckout(ticket, profile.worktrees.exclude);
@@ -60,14 +72,16 @@ async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOpti
   const switched = (failed: string, next: string, reason: string) => opts.log(logWorker(root, 'update', t, { model: next, note: `${failed} failed, fallback to ${next}: ${reason}` }));
   for (let attempt = 0; attempt <= opts.retries; attempt++) {
     const command = (m: string | undefined) => argv(opts.host, r, sys, message(t, ctx, feedback), m && cliModel(opts.host, m), effortFor(r, profile, attempt));
-    const res = await launchWithFallback(models, command, tree.dir, env, opts.timeoutMin * 60_000, switched);
+    const res = await launchWithFallback(models, command, tree.dir, env, opts.timeoutMin * 60_000, switched, signal);
     if (res.model) models = [res.model, ...models.filter((m) => m !== res.model)];
     t = { ...t, attempts: attempt + 1, report: res.text, costUsd: (t.costUsd ?? 0) + (res.cost ?? 0) };
+    if (signal.aborted) return finish(profile, { ...t, status: 'cancelled', note: CANCELLED }, opts, false);
     if (res.code !== 0) return finish(profile, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, !local);
     const blocked = /^BLOCKED:.*$/m.exec(res.text)?.[0];
     if (blocked) return finish(profile, { ...t, status: 'blocked', note: blocked }, opts, !local);
     const verdict = r.write.length ? await writerProof(bin, tree.dir, t, env) : readerProof(tree.dir, t);
     t = { ...t, proof: verdict.proof };
+    if (signal.aborted) return finish(profile, { ...t, status: 'cancelled', note: CANCELLED }, opts, false);
     const lesson = lessonOf(res.text, attempt > 0 || gateFailed(root, t.id));
     if (verdict.ok) return accept(profile, { ...t, ...(lesson ? { lesson } : {}) }, r.write.length > 0, local, opts);
     feedback = verdict.out;
@@ -160,7 +174,9 @@ function done(profile: Profile, all: Ticket[], log: (l: string) => void): boolea
 }
 
 function report(all: Ticket[], log: (l: string) => void): boolean {
-  const open = all.filter((t) => !FINISHED.includes(t.status));
+  const open = all.filter((t) => !FINISHED.includes(t.status) && !PARKED.includes(t.status));
+  const parked = all.filter((t) => PARKED.includes(t.status));
   log(`open: ${open.map((t) => `${t.id} ${t.status}`).join(', ') || 'none'}`);
-  return open.every((t) => t.status === 'todo') ? open.length === 0 : false;
+  if (parked.length) log(`parked: ${parked.map((t) => `${t.id} ${t.status}`).join(', ')}. A draft starts after hk ticket ok. A cancelled ticket starts after hk ticket reset.`);
+  return open.length === 0;
 }

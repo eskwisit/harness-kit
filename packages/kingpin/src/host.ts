@@ -44,13 +44,14 @@ export function argv(host: Host, role: Role, system: string, prompt: string, m: 
   return ['pi', '--no-session', '--no-context-files', '--no-skills', '--no-prompt-templates', '--no-extensions', ...model, ...effortArgs(host, effort), '--system-prompt', system, '--tools', tools, '--mode', 'json', prompt];
 }
 
-export function launch(cmd: string[], cwd: string, env: NodeJS.ProcessEnv, timeoutMs: number): Promise<Run> {
+export function launch(cmd: string[], cwd: string, env: NodeJS.ProcessEnv, timeoutMs: number, signal?: AbortSignal): Promise<Run> {
   return new Promise((resolve) => {
     const [bin = '', ...args] = cmd;
     const child = spawn(bin, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     let err = '';
     const timer = setTimeout(() => child.kill('SIGTERM'), timeoutMs);
+    signal?.addEventListener('abort', () => child.kill('SIGTERM'), { once: true });
     child.stdout.on('data', (d: Buffer) => (out += d.toString()));
     child.stderr.on('data', (d: Buffer) => (err += d.toString()));
     child.on('error', (e) => {

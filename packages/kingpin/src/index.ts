@@ -1,5 +1,8 @@
 export { run, type RunOptions } from './run.ts';
 export { plan, parseDrafts, addDrafts } from './plan.ts';
+export { brief, briefName, cliSpeak, VOICES, type Speak } from './brief.ts';
+export { ticketCommand } from './ticket-command.ts';
+export { watchCancel, type CancelWatch } from './watch-cancel.ts';
 export { add, get, list, save, overlaps, type Ticket, type Status } from './store.ts';
 export { commands } from './commands.ts';
 export { plugin } from './plugin.ts';

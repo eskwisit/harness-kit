@@ -14,10 +14,13 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/kingpin
 
 | Command | Result |
 | --- | --- |
-| `hk plan "<request>"` | An agent divides the request into tickets. Each ticket has a role, a goal and paths. |
+| `hk brief "<request>"` | Three agents give solutions and critiques. A judge writes a brief to `.git/hk/briefs/`. |
+| `hk plan "<request>"`, `hk plan --brief <file>` | An agent divides the request into draft tickets. Each ticket has a role, a goal and paths. |
+| `hk ticket ok [<id>...]` | Changes the draft tickets to `todo`. The gate gets the OK of the user first. |
 | `hk ticket add --role <role> --goal "<goal>" --paths <globs>` | Adds one ticket. |
 | `hk ticket ls`, `hk ticket show <id>`, `hk ticket reset <id>` | Shows, or starts again, the tickets. |
-| `hk run` | Runs the tickets that do not wait for other tickets. |
+| `hk ticket cancel <id>` | Stops the ticket. A running worker stops in about 1 second. Its worktree stays. |
+| `hk run` | Runs the `todo` tickets that do not wait for other tickets. Draft and cancelled tickets stay. |
 
 `hk run` flags: `--host claude` or `pi`, `--parallel <n>` (default 4), `--retries <n>` (default 1), `--timeout <minutes>` (default 30). `run` in `harness.json` changes these defaults.
 

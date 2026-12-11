@@ -22,6 +22,7 @@ export type FallbackRun = Run & { model?: string };
  * @param env - The environment.
  * @param timeoutMs - The time limit of each run.
  * @param onFallback - Receives the failed model, the next model and the failure.
+ * @param signal - Stops the run. A stopped run tries no next model.
  * @returns The last run, with its model.
  */
 export async function launchWithFallback(
@@ -31,14 +32,15 @@ export async function launchWithFallback(
   env: NodeJS.ProcessEnv,
   timeoutMs: number,
   onFallback: (failed: string, next: string, reason: string) => void = () => {},
+  signal?: AbortSignal,
 ): Promise<FallbackRun> {
   const list = models.length ? models : [undefined];
   let cost = 0;
   for (const [i, model] of list.entries()) {
-    const run = await launch(command(model), cwd, env, timeoutMs);
+    const run = await launch(command(model), cwd, env, timeoutMs, signal);
     cost += run.cost ?? 0;
     const next = list[i + 1];
-    if (!next || !model || !modelFailed(run)) return { ...run, cost, ...(model ? { model } : {}) };
+    if (!next || !model || signal?.aborted || !modelFailed(run)) return { ...run, cost, ...(model ? { model } : {}) };
     onFallback(model, next, run.text.split('\n')[0] ?? '');
   }
   return { code: 1, text: 'no model' };

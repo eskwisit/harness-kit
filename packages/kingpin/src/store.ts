@@ -4,7 +4,7 @@ import type { Proof } from '@eskwisit/core';
 import { git } from '@eskwisit/core';
 import { role, type Profile } from '@eskwisit/core';
 
-export type Status = 'todo' | 'running' | 'proved' | 'done' | 'failed' | 'blocked' | 'landed' | 'conflict';
+export type Status = 'draft' | 'todo' | 'running' | 'proved' | 'done' | 'failed' | 'blocked' | 'landed' | 'conflict' | 'cancelled';
 
 export type Ticket = {
   id: string;
@@ -87,13 +87,15 @@ export function overlaps(a: string[], b: string[]): boolean {
   return a.some((x) => b.some((y) => prefix(x).startsWith(prefix(y)) || prefix(y).startsWith(prefix(x))));
 }
 
-const OPEN: Status[] = ['todo', 'running', 'proved', 'conflict'];
+const OPEN: Status[] = ['draft', 'todo', 'running', 'proved', 'conflict'];
 
-export function add(root: string, input: Pick<Ticket, 'role' | 'goal' | 'paths' | 'reviewOf' | 'fixOf'> & { after?: string[] }, writes: boolean, profile?: Profile): Ticket {
+type NewTicket = Pick<Ticket, 'role' | 'goal' | 'paths' | 'reviewOf' | 'fixOf'> & { after?: string[]; draft?: boolean };
+
+export function add(root: string, input: NewTicket, writes: boolean, profile?: Profile): Ticket {
   const all = list(root).filter((t) => role(t.role, profile).write.length > 0);
   const id = `T${list(root).reduce((n, t) => Math.max(n, Number(t.id.slice(1))), 0) + 1}`;
   const clash = writes ? all.filter((t) => OPEN.includes(t.status) && overlaps(t.paths, input.paths)).map((t) => t.id) : [];
   const after = [...new Set([...(input.after ?? []), ...clash])];
   const link = { ...(input.reviewOf ? { reviewOf: input.reviewOf } : {}), ...(input.fixOf ? { fixOf: input.fixOf } : {}) };
-  return save(root, { id, role: input.role, goal: input.goal, paths: input.paths, after, status: 'todo', attempts: 0, ...link });
+  return save(root, { id, role: input.role, goal: input.goal, paths: input.paths, after, status: input.draft ? 'draft' : 'todo', attempts: 0, ...link });
 }
