@@ -6,6 +6,23 @@ const FAILED = new Set(['failed', 'conflict', 'stopped']);
 /** The time after which a running agent shows as stale, in milliseconds. */
 export const STALE_MS = 2 * 60 * 60 * 1000;
 
+/** The age after which a finished agent is old, in milliseconds. */
+export const RECENT_MS = 60 * 60 * 1000;
+
+/**
+ * Splits the agents into the agents to show and the number of old runs to hide.
+ * A running agent is shown until it is stale. A finished agent is shown for one hour after its last update.
+ * @param agents - The agents.
+ * @param now - The time now, in milliseconds.
+ * @param all - True to show every agent.
+ * @returns The agents to show and the number of hidden agents.
+ */
+export function visibleAgents(agents: Agent[], now: number, all: boolean): { shown: Agent[]; hidden: number } {
+  if (all) return { shown: agents, hidden: 0 };
+  const shown = agents.filter((a) => now - Date.parse(a.updated) <= (a.status === 'running' ? STALE_MS : RECENT_MS));
+  return { shown, hidden: agents.length - shown.length };
+}
+
 /**
  * Gives a short id for the display. A long id, for example a tool call id, keeps its last 6 characters.
  * @param id - The agent id.

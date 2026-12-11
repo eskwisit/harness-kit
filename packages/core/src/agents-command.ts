@@ -1,20 +1,19 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { agentEvents, agentsOf, logAgent } from './agent-log.ts';
-import { agentLine, agentsTable } from './agent-view.ts';
+import { agentLine, agentsTable, visibleAgents } from './agent-view.ts';
 import type { Command, CommandContext } from './command-context.ts';
 
 const USAGE = 'hk agents [--all] [--watch] | hk agents start --role <role> --goal "<goal>" [--model <model>] [--id <id>] | hk agents end <id> [--status done|failed|blocked] [--note "<text>"]';
-const RECENT = 15;
 
 const session = () => process.env['HK_SESSION'] || 'cli';
 const by = () => process.env['HK_AGENT_BY'] || 'cli';
 
 function table(root: string, all: boolean): string[] {
-  const agents = agentsOf(agentEvents(root));
-  const running = agents.filter((a) => a.status === 'running');
-  const rest = agents.filter((a) => a.status !== 'running').slice(all ? 0 : -RECENT);
-  return agentsTable([...running, ...rest], Date.now());
+  const now = Date.now();
+  const { shown, hidden } = visibleAgents(agentsOf(agentEvents(root)), now, all);
+  const lines = agentsTable(shown, now);
+  return hidden ? [...lines, `${hidden} old runs are hidden. Run hk agents --all to see them.`] : lines;
 }
 
 function start(args: string[], ctx: CommandContext): number {

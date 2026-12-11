@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { agentEvents, agentsOf, logAgent, newAgentEvents, type AgentEvent } from '../src/agent-log.ts';
-import { agentFeed, agentLine, agentsTable, shortId } from '../src/agent-view.ts';
+import { agentFeed, agentLine, agentsTable, shortId, visibleAgents } from '../src/agent-view.ts';
 import { repo } from '../src/testing/repo.ts';
 
 const ev = (e: Partial<AgentEvent> & Pick<AgentEvent, 'kind' | 'id' | 'status'>, at: string): AgentEvent => ({ session: 's', by: 'cli', ...e, at });
@@ -48,4 +48,19 @@ test('agentLine and agentsTable tell who does what', () => {
   assert.match(table[1]!, /^▶ T1\s+implementer\s+-\s+running\s+2m05s\s+cli\s+add x$/);
   assert.deepEqual(agentsTable([], 0), ['no agents']);
   assert.equal(agentFeed([]), '');
+});
+
+test('visibleAgents hides stale runs and finished runs older than one hour unless all is set', () => {
+  const rows = agentsOf([
+    ev({ kind: 'start', id: 'R1', status: 'running' }, '2026-12-10T11:30:00Z'),
+    ev({ kind: 'start', id: 'S1', status: 'running' }, '2026-12-10T07:00:00Z'),
+    ev({ kind: 'start', id: 'D1', status: 'done' }, '2026-12-10T11:40:00Z'),
+    ev({ kind: 'start', id: 'D2', status: 'done' }, '2026-12-10T09:00:00Z'),
+    ev({ kind: 'start', id: 'F1', status: 'stopped' }, '2026-12-10T10:00:00Z'),
+  ]);
+  const now = Date.parse('2026-12-10T12:00:00Z');
+  const view = visibleAgents(rows, now, false);
+  assert.deepEqual(view.shown.map((a) => a.id), ['R1', 'D1']);
+  assert.equal(view.hidden, 3);
+  assert.deepEqual(visibleAgents(rows, now, true), { shown: rows, hidden: 0 });
 });
