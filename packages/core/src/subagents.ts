@@ -10,11 +10,19 @@ export const AGENTS_DIR = '.claude/agents';
 /** The folder of the PI-Desktop subagent files that hk writes. PI-Desktop reads subagents only from this folder of the user. */
 export const PI_AGENTS_DIR = join(homedir(), '.agents', 'subagents');
 
+/** The folder of the Codex subagent files that hk writes. */
+export const CODEX_AGENTS_DIR = '.codex/agents';
+
+/** The folder of the Antigravity subagent files that hk writes. */
+export const ANTIGRAVITY_AGENTS_DIR = '.agents/agents';
+
 /** The prefix of the names of the subagent files that hk writes. */
 export const AGENT_PREFIX = 'hk-';
 
 const READ_TOOLS = ['Read', 'Glob', 'Grep', 'Bash'];
 const WRITE_TOOLS = [...READ_TOOLS, 'Edit', 'Write'];
+const AG_READ = ['read_file', 'run_command', 'send_message'];
+const AG_WRITE = [...AG_READ, 'edit_file', 'write_file'];
 
 /**
  * Gives the hk command of the repo for its package manager.
@@ -51,6 +59,32 @@ export function subagent(profile: Profile, r: Role, models: string[] = [profile.
   const head = ['---', `name: ${AGENT_PREFIX}${r.id}`, `description: Use for ${r.does}.`, ...(first ? [`model: ${first.slice(first.indexOf('/') + 1)}`] : [])];
   if (!r.write.length) head.push(`tools: ${READ_TOOLS.join(', ')}`);
   return [...head, '---', '', ...roleBody(profile, r), ''].join('\n');
+}
+
+/**
+ * Gives the Codex subagent file of one role.
+ * @param profile - The repo profile.
+ * @param r - The role.
+ * @returns The TOML text of the file.
+ */
+export function codexAgent(profile: Profile, r: Role): string {
+  const head = [`name = ${JSON.stringify(AGENT_PREFIX + r.id)}`, `description = ${JSON.stringify(`Use for ${r.does}.`)}`];
+  if (!r.write.length) head.push('sandbox_mode = "read-only"');
+  const text = roleBody(profile, r).join('\n');
+  const value = text.includes("'''") ? JSON.stringify(text) : `'''\n${text}\n'''`;
+  return [...head, `developer_instructions = ${value}`, ''].join('\n');
+}
+
+/**
+ * Gives the Antigravity subagent file of one role. The subagent uses the model of the session.
+ * @param profile - The repo profile.
+ * @param r - The role.
+ * @returns The text of the file.
+ */
+export function antigravityAgent(profile: Profile, r: Role): string {
+  const tools = r.write.length ? AG_WRITE : AG_READ;
+  const head = ['---', `name: ${AGENT_PREFIX}${r.id}`, `description: Use for ${r.does}.`, `tools: [${tools.join(', ')}]`, 'model: inherit', '---'];
+  return [...head, '', ...roleBody(profile, r), ''].join('\n');
 }
 
 /**

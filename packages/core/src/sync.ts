@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { agentFiles, ANTIGRAVITY_AGENTS_DIR, CODEX_AGENTS_DIR } from './agent-files.ts';
+import { agentFiles } from './agent-files.ts';
+import { repoSubagentFolders } from './agent-registry.ts';
 import { docStyles } from './languages.ts';
 import type { Profile } from './profile.ts';
-import { AGENT_PREFIX, AGENTS_DIR, hkCommand, PI_AGENTS_DIR, piSubagents, subagents } from './subagents.ts';
+import { AGENT_PREFIX, hkCommand, PI_AGENTS_DIR, piSubagents } from './subagents.ts';
 
 /** The first line of the hk section in AGENTS.md. */
 export const BLOCK_START = '<!-- hk:start -->';
@@ -83,18 +84,11 @@ function desired(profile: Profile, before: (rel: string) => string | null): Reco
   return {
     'AGENTS.md': mergeAgents(before('AGENTS.md'), block(profile)),
     'CLAUDE.md': mergeClaude(before('CLAUDE.md')),
-    ...subagents(profile),
     ...agentFiles(profile, before),
   };
 }
 
-const AGENT_DIRS: [string, string][] = [
-  [AGENTS_DIR, '.md'],
-  [CODEX_AGENTS_DIR, '.toml'],
-  [ANTIGRAVITY_AGENTS_DIR, '.md'],
-];
-
-const isAgentFile = (rel: string) => AGENT_DIRS.some(([dir, ext]) => rel.startsWith(`${dir}/${AGENT_PREFIX}`) && rel.endsWith(ext));
+const isAgentFile = (rel: string) => repoSubagentFolders().some(({ dir, ext }) => rel.startsWith(`${dir}/${AGENT_PREFIX}`) && rel.endsWith(ext));
 
 function atBase(root: string, base: string, rel: string): string | null {
   try {
@@ -119,7 +113,7 @@ export function generated(profile: Profile, base: string, changed: string[]): st
 }
 
 function extra(profile: Profile, keep: Record<string, string>): string[] {
-  return AGENT_DIRS.flatMap(([rel]) => {
+  return repoSubagentFolders().flatMap(({ dir: rel }) => {
     const dir = join(profile.root, rel);
     return existsSync(dir) ? readdirSync(dir).map((f) => `${rel}/${f}`) : [];
   }).filter((rel) => isAgentFile(rel) && !(rel in keep));

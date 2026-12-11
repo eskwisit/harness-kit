@@ -1,15 +1,9 @@
+import { AGENTS, repoSubagentFolders, subagentPath, type AgentId } from './agent-registry.ts';
 import type { Profile } from './profile.ts';
-import { roles, type Role } from './roles.ts';
-import { AGENT_PREFIX, roleBody } from './subagents.ts';
-
-/** The folder of the Codex subagent files that hk writes. */
-export const CODEX_AGENTS_DIR = '.codex/agents';
-
-/** The folder of the Antigravity subagent files that hk writes. */
-export const ANTIGRAVITY_AGENTS_DIR = '.agents/agents';
+import { roles } from './roles.ts';
 
 /** The hook config files that hk writes, by coding agent. */
-export const HOOK_FILES = { codex: '.codex/hooks.json', cursor: '.cursor/hooks.json', antigravity: '.agents/hooks.json' } as const;
+export const HOOK_FILES: Partial<Record<AgentId, string>> = Object.fromEntries(AGENTS.flatMap((a) => (a.hookFile ? [[a.id, a.hookFile]] : [])));
 
 /** The text that marks a hook of hk in a hook config file. */
 export const HOOK_MARK = 'hk hook --agent';
@@ -18,8 +12,6 @@ export const HOOK_MARK = 'hk hook --agent';
 export const STOP_LOOPS = 2;
 
 const STOP_TIMEOUT = 120;
-const AG_READ = ['read_file', 'run_command', 'send_message'];
-const AG_WRITE = [...AG_READ, 'edit_file', 'write_file'];
 
 /**
  * Gives the shell command of the hk hook for one coding agent. Without hk in the repo, the command does nothing.
@@ -99,48 +91,24 @@ function antigravityHooks(current: string | null): string | null {
   return json({ ...keep, hk });
 }
 
-/**
- * Gives the Codex subagent file of one role.
- * @param profile - The repo profile.
- * @param r - The role.
- * @returns The TOML text of the file.
- */
-export function codexAgent(profile: Profile, r: Role): string {
-  const head = [`name = ${JSON.stringify(AGENT_PREFIX + r.id)}`, `description = ${JSON.stringify(`Use for ${r.does}.`)}`];
-  if (!r.write.length) head.push('sandbox_mode = "read-only"');
-  const text = roleBody(profile, r).join('\n');
-  const value = text.includes("'''") ? JSON.stringify(text) : `'''\n${text}\n'''`;
-  return [...head, `developer_instructions = ${value}`, ''].join('\n');
+const HOOK_WRITERS: Record<string, (current: string | null) => string | null> = { codex: codexHooks, cursor: cursorHooks, antigravity: antigravityHooks };
+
+function hookFiles(before: (rel: string) => string | null): [string, string][] {
+  return AGENTS.flatMap((a) => {
+    const write = a.hookAdapter ? HOOK_WRITERS[a.hookAdapter] : undefined;
+    const text = a.hookFile && write ? write(before(a.hookFile)) : null;
+    return a.hookFile && text !== null ? [[a.hookFile, text] as [string, string]] : [];
+  });
 }
 
 /**
- * Gives the Antigravity subagent file of one role. The subagent uses the model of the session.
- * @param profile - The repo profile.
- * @param r - The role.
- * @returns The text of the file.
- */
-export function antigravityAgent(profile: Profile, r: Role): string {
-  const tools = r.write.length ? AG_WRITE : AG_READ;
-  const head = ['---', `name: ${AGENT_PREFIX}${r.id}`, `description: Use for ${r.does}.`, `tools: [${tools.join(', ')}]`, 'model: inherit', '---'];
-  return [...head, '', ...roleBody(profile, r), ''].join('\n');
-}
-
-/**
- * Gives the files of Codex, Cursor and Antigravity that hk keeps current: the hook config files and one subagent file for each role.
+ * Gives the agent files in the repo that hk keeps current: the hook config file and one subagent file for each role of each coding agent in {@link AGENTS}.
  * A hook config file keeps the hooks of the user. hk does not change a hook config file that is not valid JSON.
  * @param profile - The repo profile.
  * @param before - Gives the current text of a file, or null.
  * @returns The new text of each file, by path relative to the repo root.
  */
 export function agentFiles(profile: Profile, before: (rel: string) => string | null): Record<string, string> {
-  const hooks: [string, string | null][] = [
-    [HOOK_FILES.codex, codexHooks(before(HOOK_FILES.codex))],
-    [HOOK_FILES.cursor, cursorHooks(before(HOOK_FILES.cursor))],
-    [HOOK_FILES.antigravity, antigravityHooks(before(HOOK_FILES.antigravity))],
-  ];
-  const agents = roles(profile).flatMap((r) => [
-    [`${CODEX_AGENTS_DIR}/${AGENT_PREFIX}${r.id}.toml`, codexAgent(profile, r)],
-    [`${ANTIGRAVITY_AGENTS_DIR}/${AGENT_PREFIX}${r.id}.md`, antigravityAgent(profile, r)],
-  ]);
-  return Object.fromEntries([...hooks.filter((e): e is [string, string] => e[1] !== null), ...agents]);
+  const agents = repoSubagentFolders().flatMap((folder) => roles(profile).map((r) => [subagentPath(folder, r), folder.write(profile, r)]));
+  return Object.fromEntries([...agents, ...hookFiles(before)]);
 }
