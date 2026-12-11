@@ -3,8 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { AGENTS } from '@eskwisit/core';
 import { repo } from '@eskwisit/core/testing';
-import { ADAPTERS, agentHook, patchPaths } from '../src/adapters/index.ts';
+import { ADAPTERS, agentHook, HOOK_AGENTS, patchPaths } from '../src/adapters/index.ts';
 import { grant, takeGrants } from '../src/approvals.ts';
 import { antigravity } from '../src/adapters/antigravity.ts';
 import { codex } from '../src/adapters/codex.ts';
@@ -128,4 +129,10 @@ test('a grant is used one time, and a change of the file cancels it', () => {
 test('each agent with a hook config file of hk sync has a hook adapter', async () => {
   const { HOOK_FILES } = await import('@eskwisit/core');
   assert.deepEqual(Object.keys(HOOK_FILES).sort(), Object.keys(ADAPTERS).sort());
+});
+
+test('HOOK_AGENTS gives the hook adapter id of each agent in the core registry', () => {
+  assert.deepEqual(HOOK_AGENTS, AGENTS.flatMap((a) => (a.hookAdapter ? [a.hookAdapter] : [])));
+  assert.deepEqual([...HOOK_AGENTS].sort(),['antigravity', 'claude', 'codex', 'cursor']);
+  for (const id of Object.keys(ADAPTERS)) assert.ok(HOOK_AGENTS.includes(id), id);
 });

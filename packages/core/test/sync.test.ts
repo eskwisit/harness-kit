@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { block, BLOCK_END, BLOCK_START, generated, mergeAgents, mergeClaude, sync, syncPi } from '../src/sync.ts';
 import { role } from '../src/roles.ts';
-import { piSubagent } from '../src/subagents.ts';
+import { AGENTS, repoSubagentFolders, subagentPath } from '../src/agent-registry.ts';
+import { PI_AGENTS_DIR, piSubagent } from '../src/subagents.ts';
 import { repo } from '../src/testing/repo.ts';
 
 test('mergeAgents keeps the text of the user and replaces only the hk block', () => {
@@ -119,6 +120,17 @@ test('sync keeps the hooks of the user and a hook config file that is not valid 
   assert.equal(readFileSync(join(r.root, '.cursor/hooks.json'), 'utf8'), '{ bad');
   sync(r.profile(), false);
   assert.equal(JSON.parse(readFileSync(join(r.root, '.codex/hooks.json'), 'utf8')).hooks.Stop.length, 2);
+});
+
+test('sync writes and cleans the subagent folders of the registry that no other repo shares', () => {
+  assert.deepEqual(repoSubagentFolders().map((f) => f.dir), AGENTS.flatMap((a) => (a.subagents && !a.subagents.shared ? [a.subagents.dir] : [])));
+  assert.ok(!repoSubagentFolders().some((f) => f.dir === PI_AGENTS_DIR));
+  const gone = Object.fromEntries(repoSubagentFolders().map((f) => [subagentPath(f, { id: 'gone' }), 'x\n']));
+  const r = repo(gone);
+  const profile = r.profile();
+  const stale = sync(profile, false);
+  for (const rel of Object.keys(gone)) assert.ok(stale.includes(rel) && !existsSync(join(r.root, rel)), rel);
+  for (const f of repoSubagentFolders()) assert.equal(readFileSync(join(r.root, subagentPath(f, { id: 'explorer' })), 'utf8'), f.write(profile, role('explorer', profile)));
 });
 
 test('sync removes the Codex and Antigravity subagent files of a role that the repo does not have', () => {
