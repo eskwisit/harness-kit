@@ -5,22 +5,30 @@ import { generated, snapshot, type Check, type Profile, type Proof, type Step } 
 import { role as getRole } from '@eskwisit/core';
 
 export type { Proof, Step } from '@eskwisit/core';
-export type GateOptions = { role: string; base: string; ref?: string; scope?: string[]; commands?: boolean; cwd?: string; timeoutMin?: number; checks?: Record<string, Check>; allow?: string[] };
+export type GateOptions = { role: string; base: string; ref?: string; scope?: string[]; commands?: boolean; cwd?: string; timeoutMin?: number; checks?: Record<string, Check>; allow?: string[]; progress?: (line: string) => void };
 
 export function gate(profile: Profile, opts: GateOptions): Proof {
   const r = opts.role === 'all' ? null : getRole(opts.role, profile);
   const snap = snapshot(opts.cwd ?? profile.root, opts.base);
   const made = generated(profile, opts.base, snap.changes.map((c) => c.path));
   const allow = [...(r?.allow ?? []), ...(opts.allow ?? []), ...made, ...approvedPaths(opts.cwd ?? profile.root)];
+  const say = opts.progress ?? (() => {});
   const steps: Step[] = [checkStep(profile, snap, opts, allow.length ? allow : undefined)];
+  say(stepLine(opts.role, steps[0]!));
   const keys = r ? r.commands : ['format', 'style', 'lint', 'test', 'build'];
   for (const key of opts.commands === false ? [] : keys) {
     if (!steps.every((s) => s.ok)) break;
     const cmd = profile.commands[key];
-    if (cmd) steps.push(command(opts.cwd ?? profile.root, key, cmd.replaceAll('{base}', opts.ref ?? opts.base), opts.timeoutMin ?? 30));
+    if (!cmd) continue;
+    const run = cmd.replaceAll('{base}', opts.ref ?? opts.base);
+    say(`gate ${opts.role}: ${key} started at ${new Date().toTimeString().slice(0, 8)}: ${run}`);
+    steps.push(command(opts.cwd ?? profile.root, key, run, opts.timeoutMin ?? 30));
+    say(stepLine(opts.role, steps.at(-1)!));
   }
   return { role: opts.role, base: opts.base, tree: snap.tree, ok: steps.every((s) => s.ok), steps, at: new Date().toISOString() };
 }
+
+const stepLine = (role: string, s: Step) => `gate ${role}: ${s.name} ${s.ok ? 'pass' : 'fail'} in ${Math.round(s.ms / 1000)}s`;
 
 function checkStep(profile: Profile, snap: ReturnType<typeof snapshot>, opts: GateOptions, allow?: string[]): Step {
   const start = Date.now();

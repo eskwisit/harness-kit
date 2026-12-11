@@ -19,7 +19,8 @@ const gateCommand: Command = async (args, ctx) => {
   const role = ticket?.role ?? positionals[0] ?? 'all';
   const base = ticket?.base ?? resolveBase(profile.root, values.base ?? profile.base);
   const checks = Object.assign({}, ...(await loadPlugins(profile.root, profile.plugins)).map((p) => p.checks ?? {}));
-  const proof = gate(profile, { role, base, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'], checks });
+  const progress = (line: string) => void process.stderr.write(`${line}\n`);
+  const proof = gate(profile, { role, base, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'], checks, progress });
   if (values.json) ctx.out(JSON.stringify(proof));
   else {
     const failed = proof.steps.find((s) => !s.ok);

@@ -41,3 +41,13 @@ test('agentNews gives the events of the other sessions one time', () => {
   assert.deepEqual(withNews(null, news), { systemMessage: news });
   assert.equal(withNews(null, ''), null);
 });
+
+test('a PI-Desktop delegation ends when its wait result says completed', () => {
+  const { root } = repo();
+  agentStart(root, task('PreToolUse'));
+  const started = 'Delegation 3eb17b42-e2aa-4b39-8939-7d81a6211188 started: the explorer subagent is working in the background.';
+  agentNews(root, task('PostToolUse', { tool_response: started }));
+  assert.equal(agentsOf(agentEvents(root))[0]?.status, 'running');
+  const wait = { hook_event_name: 'PostToolUse', session_id: 's1', tool_name: 'TaskWait', tool_response: '## explorer (3eb17b42-e2aa-4b39-8939-7d81a6211188) — completed\nOK' };
+  assert.match(agentNews(root, wait), /✔ …123456 explorer \(haiku\) done/);
+});

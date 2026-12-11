@@ -14,7 +14,7 @@ export type AgentHookInput = {
 export const AGENT_TOOLS = new Set(['Task', 'Agent']);
 const WATCH_TOOLS = new Set(['TaskWait', 'TaskList', 'TaskStop', 'TaskOutput']);
 const BACKGROUND = /async_launched|background|delegationId|"state":\s*"running"/i;
-const ALIAS = /delegationId"?\s*[:=]\s*"?([\w-]{6,})/;
+const ALIAS = /(?:delegationId"?\s*[:=]\s*"?|\bDelegation\s+)([\w-]{6,})/;
 const END_WORD = /\b(completed|succeeded|done|failed|error|stopped|cancell?ed)\b/i;
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : v === undefined ? '' : JSON.stringify(v));
