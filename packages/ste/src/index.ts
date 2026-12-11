@@ -4,3 +4,4 @@ export { sentences, words, type Sentence } from './prose.ts';
 export { extract, parse } from './extract.ts';
 export { SOFTWARE_TERMS } from './software-terms.ts';
 export { hintLine, STE_HINTS } from './hints.ts';
+export { checkCode, isCodeFile } from './code.ts';
