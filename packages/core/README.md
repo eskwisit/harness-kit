@@ -15,9 +15,10 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 | Command | Result |
 | --- | --- |
 | `hk init` | Optional. Writes `harness.json` with the values that `hk` finds in the repo. |
+| `hk rules` | Shows the hk rules. The hooks give them to the agent at the start of each session. Use it in an agent that does not run `hk hook`. |
 | `hk roles` | Shows the agent roles. A role has a task, the paths that it can change and its gate commands. |
 | `hk context <paths> --role <role>` | Shows the rules for these paths and this role, then the context lines of each harness. |
-| `hk sync` | Writes the hk section of `AGENTS.md`, `CLAUDE.md` and the subagent files in `.claude/agents`. It also writes the PI-Desktop subagent files in `~/.agents/subagents`. The hooks do this at the start of each session. With `--check`, it only tells if the files are not current. |
+| `hk sync` | Writes the hk section of one line in `AGENTS.md`. A long hk section of an older release becomes this line. It also writes `CLAUDE.md` and the subagent files in `.claude/agents`. It also writes the PI-Desktop subagent files in `~/.agents/subagents`. The hooks do this at the start of each session. With `--check`, it only tells if the files are not current. |
 | `hk agents` | Shows the subagents of all sessions and of `hk run`: the role, the model, the status, the time and the task. With `--watch`, it shows them again each second. `hk agents start --role <role> --goal "<goal>"` and `hk agents end <id>` add a subagent to the list for an agent that does not run `hk hook`. |
 | `hk help` | Shows the commands of the core and of each installed harness. |
 
@@ -43,7 +44,7 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 - `deny` of a role has path globs. `hk gate <role>` flags each existing file in `deny` that the role changes. A new file is not flagged.
 - `thinking` sets the thinking level of the agents. The tier gives the default: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. Example: `"thinking": { "max": "medium", "roles": { "reviewer": "high" } }`. An agent does not use a level above `max`. With `"retry": true`, each new try of an `hk run` worker uses one level more, up to `max`.
 - `run` sets the defaults of `hk run`. `parallel` is the number of tickets in one wave (default 4). `retries` is the number of new tries after a failed gate (default 1). `timeout` is the time limit of a worker in minutes (default 30). The flags of `hk run` change these values.
-- `agents` sets the rules of the coding agents. hk writes them in `AGENTS.md`, the subagent files and `hk context`. The hooks of each agent apply them before a tool call:
+- `agents` sets the rules of the coding agents. The hooks give them to the agent at the start of each session. They are also in the subagent files and `hk context`. The hooks of each agent apply them before a tool call:
   - `shell.deny` has command patterns. In a pattern, `*` matches all text. The hook stops each command that a pattern matches.
   - `shell.allow` has command patterns. With a list, the hook gets the approval of the user before a command that no pattern matches. The `hk` commands are always permitted.
   - `commit` is `true` by default. With `false`, the hook gets the approval of the user before each `hk commit`.

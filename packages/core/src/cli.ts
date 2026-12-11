@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { agentsCommand } from './agents-command.ts';
 import { commandContext, type Command, type CommandContext } from './command-context.ts';
 import { context } from './context.ts';
+import { hkRules } from './hk-rules.ts';
 import { loadPlugins, type Plugin } from './plugin.ts';
 import { detect, load, PROFILE_FILE, serialize } from './profile.ts';
 import { roles } from './roles.ts';
@@ -21,6 +22,10 @@ const builtins: Record<string, Command> = {
   },
   roles: (_args, ctx) => {
     for (const r of roles(load(ctx.root()))) ctx.out(`${r.id}: ${r.does}${r.write.length ? '' : ' (read only)'}`);
+    return 0;
+  },
+  rules: (_args, ctx) => {
+    for (const line of hkRules(load(ctx.root()))) ctx.out(line);
     return 0;
   },
   context: async (args, ctx) => {

@@ -2,9 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { agentFiles } from './agent-files.ts';
-import { agentRules } from './agent-settings.ts';
 import { repoSubagentFolders } from './agent-registry.ts';
-import { docStyles } from './languages.ts';
 import type { Profile } from './profile.ts';
 import { AGENT_PREFIX, hkCommand, PI_AGENTS_DIR, piSubagents } from './subagents.ts';
 
@@ -17,7 +15,7 @@ export const BLOCK_END = '<!-- hk:end -->';
 const OLD_HEAD = 'hk sync writes this file. Do not edit it.';
 
 /**
- * Gives the hk section of AGENTS.md: the rules of hk for the agent of the repo.
+ * Gives the hk section of AGENTS.md. The section only tells where the rules are: hk gives them to the agent at the start of each session.
  * @param profile - The repo profile.
  * @returns The section, with its start and end lines.
  */
@@ -25,23 +23,7 @@ export function block(profile: Profile): string {
   const hk = hkCommand(profile);
   return [
     BLOCK_START,
-    'hk writes this section at the start of each session. Write your own text before or after it.',
-    '',
-    `- Before you change files, run: \`${hk} context <paths> --role <role>\`. Roles: \`${hk} roles\`.`,
-    `- Before you stop, run: \`${hk} gate <role>\`. Correct each finding. Do not bypass a check.`,
-    `- Commit only with: \`${hk} commit -m "<type>(<scope>): <summary>" -- <paths>\`.`,
-    `- For a request that changes files of more than one role, run: \`${hk} plan "<request>"\`, then \`${hk} run\`.`,
-    ...(profile.worktrees.exclude.includes('**')
-      ? [`- Work in this checkout. Do not make a git worktree. \`${hk} run\` does one ticket at a time here.`]
-      : []),
-    `- Give a specific task to the subagent \`hk-<role>\`. Roles: \`${hk} roles\`.`,
-    `- If your agent does not run \`${hk} hook\`, run \`${hk} agents start --role <role> --goal "<goal>"\` for each subagent, then \`${hk} agents end <id>\`. To see all agents, run: \`${hk} agents\`.`,
-    `- Write prose in ASD-STE100. Check it with: \`${hk} ste <files>\`.`,
-    '- Do not write comments in code.',
-    `- Write a doc comment on each exported declaration and public method: ${docStyles(profile)}. Do not write a doc comment on other code.`,
-    `- Found a trap: make it a test or a lint rule. Else run: \`${hk} notes add "<cause> -> <fix>" --path <file or folder>\`.`,
-    `- A gotcha is incorrect or expired: \`${hk} notes rm <file> "<words of the gotcha>"\`.`,
-    ...agentRules(profile.agents, hk).map((l) => `- ${l}`),
+    `hk gives its rules to the agent at the start of each session. If your agent does not run \`${hk} hook\`, get them with: \`${hk} rules\`.`,
     BLOCK_END,
     '',
   ].join('\n');

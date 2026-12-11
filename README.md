@@ -30,7 +30,7 @@ Small, deterministic harnesses for AI agents. They work in Claude Code, pi, PI-D
 
 At the start of each session, the hooks find the stack, the plugins and the roles of the repo. Then they write these files:
 
-- `AGENTS.md` gets the hk section, and `CLAUDE.md` gets the line `@AGENTS.md`. Your own text stays.
+- `AGENTS.md` gets a hk section of one line, and `CLAUDE.md` gets the line `@AGENTS.md`. Your own text stays. The hooks give the hk rules to the agent in the session.
 - `.claude/agents/hk-<role>.md`, `.codex/agents/hk-<role>.toml` and `.agents/agents/hk-<role>.md`: one subagent for each role, for Claude Code and Cursor, for Codex and for Antigravity.
 - `.codex/hooks.json`, `.cursor/hooks.json` and `.agents/hooks.json`: the hooks of Codex, Cursor and Antigravity. Each hook runs `hk hook --agent <agent>`. Your own hooks stay.
 

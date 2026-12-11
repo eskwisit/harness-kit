@@ -8,8 +8,10 @@ import hkExtension, { hkBin, hookInput } from '../src/pi-extension.ts';
 type Handler = (e: object, ctx: object) => unknown;
 
 const FAKE_HK = `#!/bin/sh
+[ "$1" = rules ] && { echo '- rule one'; exit 0; }
 input=$(cat)
 case "$input" in
+  *SessionStart*) echo '{"hookSpecificOutput":{"additionalContext":"news and rules"}}' ;;
   *PreToolUse*Task*) echo '{"systemMessage":"▶ c1 explorer running"}' ;;
   *PreToolUse*git\\ commit*) echo '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"use hk commit"}}' ;;
   *PostToolUse*) echo '{"hookSpecificOutput":{"additionalContext":"Gotchas for src"}}' ;;
@@ -26,11 +28,13 @@ function project(withHk: boolean): string {
   return root;
 }
 
-function fakePi() {
+function fakePi(custom = false) {
   const on = new Map<string, Handler>();
   const sent: string[] = [];
-  hkExtension({ on: (name, h) => on.set(name, h as Handler), sendUserMessage: (text) => sent.push(text) });
-  return { on, sent };
+  const shown: { customType: string; content: string; display: boolean }[] = [];
+  const sendMessage = (message: { customType: string; content: string; display: boolean }) => void shown.push(message);
+  hkExtension({ on: (name, h) => on.set(name, h as Handler), sendUserMessage: (text) => sent.push(text), ...(custom ? { sendMessage } : {}) });
+  return { on, sent, shown };
 }
 
 test('hookInput maps the tool names and the path of the desktop tools', () => {
@@ -54,6 +58,25 @@ test('the extension blocks a raw commit, adds gotchas and sends the findings at 
   assert.equal(result.content.at(-1)?.text, 'Gotchas for src');
   await on.get('agent_end')?.({}, { cwd });
   assert.deepEqual(sent, ['fix lint']);
+});
+
+test('the extension sends the findings as an hk message, not as a user message', async () => {
+  const cwd = project(true);
+  const { on, sent, shown } = fakePi(true);
+  await on.get('agent_end')?.({}, { cwd });
+  assert.deepEqual(sent, []);
+  assert.deepEqual(shown, [{ customType: 'hk', content: 'fix lint', display: true }]);
+  assert.equal(await on.get('before_agent_start')?.({ messageType: 'custom', systemPrompt: 'p' }, { cwd }), undefined);
+});
+
+test('the extension gives the session context in the first turn and the hk rules in each next turn', async () => {
+  const cwd = project(true);
+  const { on } = fakePi(true);
+  await on.get('session_start')?.({}, { cwd });
+  const turn = async (e: object = {}) => ((await on.get('before_agent_start')?.({ systemPrompt: 'p', ...e }, { cwd })) as { systemPrompt: string }).systemPrompt;
+  assert.equal(await turn(), 'p\n\nnews and rules');
+  assert.equal(await turn(), 'p\n\n- rule one');
+  assert.equal(await turn({ messageType: 'custom' }), 'p\n\n- rule one');
 });
 
 test('hookInput gives the tool call id and the result text, and the extension shows the agent line', async () => {

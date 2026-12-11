@@ -84,7 +84,10 @@ test('remember keeps the changes from before the session, the approved files and
   const profile = r.profile();
   const state: HookState = { folders: [], blocks: 0 };
   const post = (tool_name: string, tool_input: Record<string, unknown>) => ({ hook_event_name: 'PostToolUse', tool_name, tool_input });
-  remember(profile, { hook_event_name: 'UserPromptSubmit' }, state, () => ['CLAUDE.md']);
+  remember(profile, { hook_event_name: 'SessionStart' }, state, () => ['X.md']);
+  remember(profile, { hook_event_name: 'UserPromptSubmit' }, state, () => ['X.md']);
+  assert.equal(state.known, undefined);
+  remember(profile, { hook_event_name: 'PreToolUse', tool_name: 'Bash' }, state, () => ['CLAUDE.md']);
   remember(profile, post('Bash', { command: 'cat AGENTS.md' }), state, () => ['AGENTS.md']);
   assert.deepEqual(state.known, ['CLAUDE.md']);
   remember(profile, post('Edit', { file_path: `${r.root}/harness.json` }), state, () => []);
@@ -106,20 +109,38 @@ test('the Stop hook accepts the protected files from before the session and bloc
   assert.equal(await hook({ hook_event_name: 'Stop' }), null);
 });
 
-test('SessionStart writes the hk files, and the Stop checks accept them', async () => {
+test('the hook takes the protected baseline at the first change tool, not at the start of the session or at a read', async () => {
+  const r = repo({ 'harness.json': '{}\n' });
+  const session = `b-${process.pid}-${Date.now()}`;
+  const hook = (input: object) => claudeHook({ session_id: session, ...input }, r.root);
+  await hook({ hook_event_name: 'SessionStart' });
+  r.write({ 'CLAUDE.md': '# user\n' });
+  await hook({ hook_event_name: 'UserPromptSubmit' });
+  await hook({ hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path: `${r.root}/a.ts` } });
+  await hook({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'ls' } });
+  r.write({ 'harness.json': '{ "a": 1 }\n' });
+  const out = (await hook({ hook_event_name: 'Stop' })) as { reason: string };
+  assert.match(out.reason, /harness\.json protected/);
+  assert.doesNotMatch(out.reason, /CLAUDE\.md/);
+});
+
+test('SessionStart writes the hk files and gives the hk rules, and the Stop checks accept the files', async () => {
   const r = repo();
-  const hook = (input: object) => claudeHook({ session_id: `start-${Date.now()}`, ...input }, r.root);
+  const hook = (input: object) => claudeHook({ session_id: `start-${Date.now()}`, ...input }, r.root) as Promise<{ hookSpecificOutput: { additionalContext: string } }>;
   const session = { session_id: `start-${Date.now()}` };
   const out = (await claudeHook({ ...session, hook_event_name: 'SessionStart' }, r.root)) as { hookSpecificOutput: { additionalContext: string } };
   assert.match(out.hookSpecificOutput.additionalContext, /hk wrote AGENTS\.md, CLAUDE\.md, \.claude\/agents\/hk-explorer\.md/);
+  assert.match(out.hookSpecificOutput.additionalContext, /The rules of hk for this repo:\n- Before you change files/);
   assert.equal(await claudeHook({ ...session, hook_event_name: 'Stop' }, r.root), null);
-  assert.equal(await hook({ hook_event_name: 'SessionStart' }), null);
+  const again = (await hook({ hook_event_name: 'SessionStart' })).hookSpecificOutput.additionalContext;
+  assert.match(again, /^The rules of hk for this repo:\n/);
+  assert.doesNotMatch(again, /hk wrote/);
 });
 
 test('start starts jj in the repo when jj runs, and tells the agent', () => {
   const r = repo();
-  assert.doesNotMatch(start(r.profile(), [], () => false) ?? '', /jj/);
-  assert.match(start(repo().profile(), [], () => true) ?? '', /^hk started jj in this repo/);
+  assert.doesNotMatch(start(r.profile(), [], () => false), /jj/);
+  assert.match(start(repo().profile(), [], () => true), /^hk started jj in this repo/);
 });
 
 test('preTool asks the user before hk approve, and the gate accepts an approved file until it changes', () => {

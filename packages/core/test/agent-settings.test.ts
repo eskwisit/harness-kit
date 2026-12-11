@@ -5,7 +5,7 @@ import { AGENTS } from '../src/agent-registry.ts';
 import { context } from '../src/context.ts';
 import { load } from '../src/profile.ts';
 import { roles } from '../src/roles.ts';
-import { block } from '../src/sync.ts';
+import { hkRules } from '../src/hk-rules.ts';
 import { repo } from '../src/testing/repo.ts';
 
 const SETTINGS = { shell: { deny: ['curl *'] }, commit: false, push: false, voice: 'terse', ask: 'destructive', review: ['implementer'] };
@@ -31,10 +31,10 @@ test('agentRules gives no line for the defaults, and one line for each other set
   assert.match(lines.join('\n'), /`curl \*`[\s\S]*`ls`[\s\S]*`pnpm hk commit`[\s\S]*Do not push[\s\S]*rm -r[\s\S]*short replies/);
 });
 
-test('the rules of the agents block go to AGENTS.md, hk context and the subagent files of each agent', () => {
+test('the rules of the agents block go to the hk rules, hk context and the subagent files of each agent', () => {
   const { root } = repo({ 'harness.json': JSON.stringify({ agents: SETTINGS }), 'pnpm-lock.yaml': '' });
   const profile = load(root);
-  assert.match(block(profile), /Do not push\. The user pushes\./);
+  assert.match(hkRules(profile).join('\n'), /Do not push\. The user pushes\./);
   assert.match(context(profile, [], 'implementer'), /Do not push\. The user pushes\./);
   for (const agent of AGENTS) {
     if (!agent.subagents) continue;

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
-import { block, colocateJj, jjInstalled, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
+import { colocateJj, hkRules, jjInstalled, load, loadPlugins, resolveBase, snapshot, sync, type Plugin, type Profile } from '@eskwisit/core';
 import { approve } from './approvals.ts';
 import { editPrompt } from './approval-prompt.ts';
 import { shellDecision } from './shell-rules.ts';
@@ -23,10 +23,14 @@ export type HookInput = {
 /** What the hook keeps for one session: the folders with gotchas shown, the number of blocked stops in this turn, and the protected files that the Stop checks accept. */
 export type HookState = { folders: string[]; blocks: number; known?: string[] };
 
+const RULES_HEAD = 'The rules of hk for this repo:';
+
 /** The maximum number of times that the Stop hook sends the agent back in one turn. */
 export const MAX_BLOCKS = 2;
 
 const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
+const LATER = new Set(['SessionStart', 'UserPromptSubmit']);
+const CHANGE_TOOLS = new Set(['Bash', ...WRITE_TOOLS]);
 const READ_TOOLS = new Set(['Read', ...WRITE_TOOLS]);
 
 const filePaths = (input: HookInput) => paths(input.tool_input);
@@ -93,7 +97,7 @@ export function stop(state: HookState, findings: () => string, mail: () => strin
 }
 
 /**
- * Keeps the protected files that the agent did not change without the user: the changes from before the session,
+ * Keeps the protected files that the agent did not change without the user: the changes from before the first change tool of the session,
  * the files that the user approved, and the files that hk sync writes.
  * @param profile - The repo profile.
  * @param input - The hook input.
@@ -102,7 +106,7 @@ export function stop(state: HookState, findings: () => string, mail: () => strin
  */
 export function remember(profile: Profile, input: HookInput, state: HookState, changed: () => string[]): void {
   const add = (paths: string[]) => (state.known = [...new Set([...(state.known ?? []), ...paths])]);
-  if (!state.known) add(changed());
+  if (!state.known && !LATER.has(input.hook_event_name ?? '')) add(changed());
   if (input.hook_event_name !== 'PostToolUse') return;
   if (input.tool_name === 'Bash' && /\bhk\s+sync\b/.test(String(input.tool_input?.['command'] ?? ''))) add(changed());
   const rels = WRITE_TOOLS.has(input.tool_name ?? '') ? filePaths(input).flatMap((f) => relPath(profile.root, f) ?? []) : [];
@@ -111,19 +115,19 @@ export function remember(profile: Profile, input: HookInput, state: HookState, c
 }
 
 /**
- * Keeps the repo current at the start of a session: jj in the repo when jj runs, the start step of each plugin, then AGENTS.md, CLAUDE.md and the subagent files.
+ * Keeps the repo current at the start of a session: jj in the repo when jj runs, the start step of each plugin, then AGENTS.md, CLAUDE.md and the subagent files. Then gives the rules of hk.
  * @param profile - The repo profile.
  * @param plugins - The plugins of the repo.
  * @param hasJj - Tells if jj runs on this machine.
- * @returns The context text for the agent, or null when nothing changed.
+ * @returns The context text for the agent: the changes of hk, then the rules of hk.
  */
-export function start(profile: Profile, plugins: Plugin[], hasJj: () => boolean = jjInstalled): string | null {
+export function start(profile: Profile, plugins: Plugin[], hasJj: () => boolean = jjInstalled): string {
   const lines = colocateJj(profile.root, hasJj) ? ['hk started jj in this repo (jj git init --colocate). hk now records history with jj.'] : [];
   lines.push(...plugins.flatMap((p) => p.start?.(profile.root) ?? []));
   const written = sync(profile, false);
   if (written.some((p) => /^\.(claude|codex|cursor|agents\/agents)\//.test(p))) lines.push('The changed subagent files start in the next session.');
-  if (written.length) lines.push(`hk wrote ${written.join(', ')}. The rules of this repo:`, block(profile));
-  return lines.join('\n') || null;
+  if (written.length) lines.push(`hk wrote ${written.join(', ')}.`);
+  return [...lines, RULES_HEAD, ...hkRules(profile)].join('\n');
 }
 
 const contextOutput = (event: string, parts: (string | null)[]) => {
@@ -152,7 +156,10 @@ function writeState(session: string, state: HookState): void {
 export async function claudeHook(input: HookInput, root: string): Promise<object | null> {
   const profile = load(root);
   const event = input.hook_event_name ?? '';
-  if (event === 'PreToolUse') return preTool(profile, input) ?? agentStart(profile.root, input);
+  if (event === 'PreToolUse') {
+    baseline(profile, input);
+    return preTool(profile, input) ?? agentStart(profile.root, input);
+  }
   if (!['SessionStart', 'PostToolUse', 'UserPromptSubmit', 'Stop'].includes(event)) return null;
   const session = input.session_id ?? 'default';
   const state = readState(session);
@@ -170,6 +177,15 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
   }
   writeState(session, state);
   return out;
+}
+
+function baseline(profile: Profile, input: HookInput): void {
+  if (!CHANGE_TOOLS.has(input.tool_name ?? '')) return;
+  const session = input.session_id ?? 'default';
+  const state = readState(session);
+  if (state.known) return;
+  remember(profile, input, state, () => protectedChanges(profile));
+  writeState(session, state);
 }
 
 function checkFindings(profile: Profile, checks: Parameters<typeof gate>[1]['checks'], allow: string[]): string {

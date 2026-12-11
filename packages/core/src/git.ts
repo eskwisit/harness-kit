@@ -12,6 +12,7 @@ export const gitRaw = (cwd: string, args: string[], env?: NodeJS.ProcessEnv): st
     cwd,
     env: env ? { ...process.env, ...env } : process.env,
     encoding: 'utf8',
+    stdio: ['pipe', 'pipe', 'pipe'],
     maxBuffer: 256 * 1024 * 1024,
   });
 

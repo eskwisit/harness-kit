@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { context } from '../src/context.ts';
 import { docStyles, languageRules, languages } from '../src/languages.ts';
 import { detect } from '../src/profile.ts';
-import { block } from '../src/sync.ts';
+import { hkRules } from '../src/hk-rules.ts';
 import { repo } from '../src/testing/repo.ts';
 
 function stack(file: string, text: string) {
@@ -19,7 +19,7 @@ test('a Node repo gets the JSDoc rule only for its script files', () => {
   assert.deepEqual(languages(p).map((l) => l.id), ['ts']);
   assert.match(context(p, ['src/a.ts']), /Write one JSDoc/);
   assert.doesNotMatch(context(p, ['src/a.html']), /JSDoc/);
-  assert.match(block(p), /^- Write a doc comment on each exported declaration and public method: JSDoc in TypeScript and JavaScript\. Do not write a doc comment on other code\.$/m);
+  assert.match(hkRules(p).join('\n'), /^- Write a doc comment on each exported declaration and public method: JSDoc in TypeScript and JavaScript\. Do not write a doc comment on other code\.$/m);
 });
 
 test('a Rust repo gets rustdoc and the Rust bypass markers, not JSDoc', () => {

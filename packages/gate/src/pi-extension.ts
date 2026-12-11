@@ -4,13 +4,14 @@ import { join } from 'node:path';
 import { hookEnv } from './hook-env.ts';
 
 type Part = { type?: string; text?: string };
-type Event = { toolName?: string; toolCallId?: string; input?: Record<string, unknown>; content?: Part[]; systemPrompt?: string };
+type Event = { toolName?: string; toolCallId?: string; input?: Record<string, unknown>; content?: Part[]; systemPrompt?: string; messageType?: string };
 type Ui = { confirm?: (title: string, message: string) => Promise<boolean>; notify?: (text: string, kind: string) => void };
 type Ctx = { cwd?: string; ui?: Ui };
 type Output = { decision?: string; reason?: string; systemMessage?: string; hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string; additionalContext?: string } };
 type Pi = {
   on: (event: string, handler: (event: Event, ctx: Ctx) => unknown) => void;
   sendUserMessage?: (text: string, options?: { deliverAs?: string }) => unknown;
+  sendMessage?: (message: { customType: string; content: string; display: boolean }, options?: { triggerTurn?: boolean; deliverAs?: string }) => unknown;
   exec?: (command: string, args: string[], options?: { cwd?: string; timeout?: number }) => Promise<{ stdout: string; stderr: string; code: number }>;
   registerCommand?: (name: string, def: { description: string; handler: (args: string, ctx: Ctx) => Promise<void> }) => void;
 };
@@ -103,25 +104,30 @@ export default function hkExtension(pi: Pi): void {
   let session = `pi-${process.pid}-${Date.now()}`;
   let own = false;
   let started: Promise<string> = Promise.resolve('');
+  let rules: Promise<string> = Promise.resolve('');
   const root = (ctx?: Ctx) => ctx?.cwd ?? process.cwd();
   pi.on('session_start', (_e, ctx) => {
     session = `pi-${process.pid}-${Date.now()}`;
     started = runHook(root(ctx), hookInput('SessionStart', session), STOP_TIMEOUT).then(context);
+    rules = runHk(root(ctx), ['rules'], '', STOP_TIMEOUT).then((r) => (r && !r.code ? r.stdout.trim() : ''));
   });
   pi.on('tool_call', (e, ctx) => onToolCall(root(ctx), session, e, ctx));
   pi.on('tool_result', (e, ctx) => onToolResult(root(ctx), session, e, ctx));
   pi.on('before_agent_start', async (e, ctx) => {
-    if (own) return void (own = false);
+    const ours = own || e.messageType === 'custom';
+    own = false;
     const first = await started;
     started = Promise.resolve('');
-    const out = await runHook(root(ctx), hookInput('UserPromptSubmit', session), TOOL_TIMEOUT);
+    const out = ours ? null : await runHook(root(ctx), hookInput('UserPromptSubmit', session), TOOL_TIMEOUT);
     tell(ctx, out);
-    const text = [first, context(out)].filter(Boolean).join('\n');
+    const text = [first || (await rules), context(out)].filter(Boolean).join('\n');
     return text ? { systemPrompt: `${e.systemPrompt ?? ''}\n\n${text}` } : undefined;
   });
   pi.on('agent_end', async (_e, ctx) => {
     const out = await runHook(root(ctx), hookInput('Stop', session), STOP_TIMEOUT);
-    if (out?.decision !== 'block' || !out.reason || !pi.sendUserMessage) return;
+    if (out?.decision !== 'block' || !out.reason) return;
+    if (pi.sendMessage) return void pi.sendMessage({ customType: 'hk', content: out.reason, display: true }, { triggerTurn: true, deliverAs: 'followUp' });
+    if (!pi.sendUserMessage) return;
     own = true;
     pi.sendUserMessage(out.reason, { deliverAs: 'followUp' });
   });

@@ -1,6 +1,6 @@
 # Agent rules
 
-The `agents` block of `harness.json` sets the rules of the coding agents. The rules apply in each agent: Claude Code, pi, PI-Desktop, Codex, Cursor and Antigravity. hk writes them in `AGENTS.md`, in the subagent files and in the output of `hk context`. The hooks apply them before each tool call.
+The `agents` block of `harness.json` sets the rules of the coding agents. The rules apply in each agent: Claude Code, pi, PI-Desktop, Codex, Cursor and Antigravity. The hooks give them to the agent at the start of each session. They are also in the subagent files and in the output of `hk context`. The hooks apply them before each tool call.
 
 ```json
 {

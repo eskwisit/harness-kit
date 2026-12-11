@@ -28,6 +28,13 @@ function protectedWrite(agent: AgentEntry, root: string): RawInput {
   return make(root);
 }
 
+const sessionStarts: Record<string, (root: string) => RawInput> = {
+  claude: () => ({ hook_event_name: 'SessionStart', session_id: randomUUID() }),
+  codex: () => ({ hook_event_name: 'SessionStart', session_id: randomUUID() }),
+  cursor: (root) => ({ hook_event_name: 'sessionStart', conversation_id: randomUUID(), workspace_roots: [root] }),
+  antigravity: (root) => ({ hookEventName: 'SessionStart', conversationId: randomUUID(), workspacePaths: [root] }),
+};
+
 const decisionOf = (out: object | null): string | undefined => {
   const d = (out ?? {}) as Decision;
   return d.hookSpecificOutput?.permissionDecision ?? d.permission ?? d.decision;
@@ -78,5 +85,13 @@ for (const agent of AGENTS) {
     assert.equal(run.stderr, '');
     const out = JSON.parse(run.stdout) as object;
     assert.ok(['deny', 'ask'].includes(decisionOf(out) ?? ''), `${agent.id}: ${run.stdout}`);
+  });
+
+  test(`the hook of ${agent.id} gives the hk rules at the start of a session`, async () => {
+    const { root } = repo();
+    const make = sessionStarts[hookId(agent)];
+    assert.ok(make, `no session start input for the hook of ${agent.id}`);
+    const out = await agentHook(hookId(agent), make(root), root);
+    assert.match(JSON.stringify(out), /The rules of hk for this repo:/, agent.id);
   });
 }
