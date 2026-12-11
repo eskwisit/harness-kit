@@ -11,6 +11,7 @@
 
 ### 🩹 Fixes
 
+- **gate:** keep the Pi extension up when hk exits before it reads the input ([b8f80ae](https://github.com/eskwisit/harness-kit/commit/b8f80ae))
 - **mumble:** remove the caveman words from the ultra voice ([2566d43](https://github.com/eskwisit/harness-kit/commit/2566d43))
 
 ### ❤️ Thank You
