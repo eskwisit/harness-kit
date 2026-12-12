@@ -1,7 +1,6 @@
 import { matchesGlob } from 'node:path';
 import { attachHead, fileset, git, gitRaw, jj, jjSigning, usesJj } from '@eskwisit/core';
 import type { Profile } from '@eskwisit/core';
-import { defaultLexicon, rejection, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { commitlint, hasCommitlint } from './commitlint.ts';
 import { sortGroups } from './order.ts';
 
@@ -21,18 +20,16 @@ export function clean(message: string): string {
 /**
  * Checks a commit message. With a commitlint config in the repo, commitlint checks the format.
  * Without one, the Conventional Commits and Angular rules apply, with a header of 72 characters or fewer.
- * The STE and AI rules apply in the two cases.
+ * The AI rule applies in the two cases.
  * @param message - The commit message.
  * @param profile - The repo profile.
  * @returns The errors, or an empty list.
  */
 export function validate(message: string, profile: Profile): string[] {
   const text = clean(message);
-  const header = text.split('\n')[0] ?? '';
   const ai = AI.test(text) ? ['do not mention AI tools or AI authorship'] : [];
   if (hasCommitlint(profile.root)) {
-    const summary = HEADER.exec(header)?.groups?.['summary'] ?? header;
-    return [...commitlint(profile.root, text), ...ai, ...steErrors(summary, profile)];
+    return [...commitlint(profile.root, text), ...ai];
   }
   return [...ai, ...defaultErrors(text, profile)];
 }
@@ -50,7 +47,7 @@ function defaultErrors(text: string, profile: Profile): string[] {
   const bad = scopes.filter((s) => profile.commit.scopes.length && !profile.commit.scopes.includes(s));
   if (bad.length) errors.push(`scope "${bad.join(',')}" not in: ${profile.commit.scopes.join(', ')}`);
   if (header.length > MAX_HEADER) errors.push(`header has ${header.length} characters, max ${MAX_HEADER}`);
-  return [...errors, ...styleErrors(summary), ...steErrors(summary, profile)];
+  return [...errors, ...styleErrors(summary)];
 }
 
 function styleErrors(summary: string): string[] {
@@ -59,18 +56,6 @@ function styleErrors(summary: string): string[] {
   if (/^[A-Z]/.test(summary)) errors.push('start the summary with a lowercase letter');
   if (/[.!]$/.test(summary)) errors.push('do not end the summary with a period');
   if ((/(ed|ing)$/.test(first) && !IMPERATIVE_ED_ING.has(first)) || isThirdPerson(first)) errors.push(`use the imperative: "${first}" -> base form`);
-  return errors;
-}
-
-function steErrors(summary: string, profile: Profile): string[] {
-  const errors: string[] = [];
-  const lex = defaultLexicon((profile.ste as { dictionary?: string }).dictionary);
-  const terms = new Set([...SOFTWARE_TERMS, ...profile.ste.terms.map((t) => t.toLowerCase())]);
-  const list = summary.toLowerCase().match(/[a-z][a-z'-]*/g) ?? [];
-  list.forEach((w, i) => {
-    const alt = lex && !terms.has(w) ? rejection(lex, w, list[i - 1]) : null;
-    if (alt) errors.push(`"${w}" is not STE, use: ${alt.join(', ') || 'an approved word'}`);
-  });
   return errors;
 }
 

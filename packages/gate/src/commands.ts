@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { dirtyHashes, git, load, loadPlugins, PROFILE_FILE, readBaseline, resolveBase, splitByBaseline, type Command } from '@eskwisit/core';
-import { checkCode, checkProse, defaultLexicon, dictionaryPath, extract, isCodeFile, SOFTWARE_TERMS } from '@eskwisit/ste';
+import { checkProse, defaultLexicon, dictionaryPath, extract, isCodeFile, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { agentHook, type RawInput } from './adapters/index.ts';
 import { approve, commandKey, grant } from './approvals.ts';
 import { gate } from './gate.ts';
@@ -62,7 +62,8 @@ const steCommand: Command = async (args, ctx) => {
   const inputs = args.length ? args.map((f) => [f, readFileSync(f, 'utf8')]) : [['-', readFileSync(0, 'utf8')]];
   let issues = 0;
   for (const [file, text] of inputs) {
-    for (const i of (isCodeFile(file!) ? checkCode : checkProse)(text!, opts)) {
+    if (isCodeFile(file!)) continue;
+    for (const i of checkProse(text!, opts)) {
       issues++;
       ctx.out(`${file}:${i.line} ${i.message}`);
     }
@@ -101,7 +102,7 @@ const approveCommand: Command = async (args, ctx) => {
 /** The hk subcommands of the gate harness. */
 export const commands: Record<string, Command> = {
   gate: Object.assign(gateCommand, { help: 'hk gate [role] [files...]: Run the checks of the gate for a role. Give files to check only those files. Without files, the gate does not check the changes that existed when hk context --role started. Exit 1 if a check fails.' }),
-  ste: Object.assign(steCommand, { help: 'hk ste [files]: Check the text of files against the ASD-STE100 rules.' }),
+  ste: Object.assign(steCommand, { help: 'hk ste [files]: Check the prose of files against the ASD-STE100 rules. Code files are not checked.' }),
   hook: Object.assign(hookCommand, { help: 'hk hook: Run as an agent hook. Read the hook event from stdin.' }),
   approve: Object.assign(approveCommand, { help: 'hk approve <files> | --command "<command>": Accept a change to protected files, or one run of a command.' }),
 };

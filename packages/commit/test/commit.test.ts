@@ -37,7 +37,7 @@ test('rejects AI mentions, a bad body, bad type, scope and style', () => {
 
 const FAKE_COMMITLINT = '#!/bin/sh\ncase "$(cat)" in *Bad*) echo "✖   subject must be lower-case [subject-case]"; echo "✖   found 1 problems, 0 warnings"; exit 1;; esac\n';
 
-test('with a commitlint config, commitlint checks the format and the STE and AI rules stay', () => {
+test('with a commitlint config, commitlint checks the format and the AI rule stays', () => {
   const r = repo({ '.commitlintrc.json': '{}\n', 'node_modules/.bin/commitlint': FAKE_COMMITLINT });
   chmodSync(join(r.root, 'node_modules/.bin/commitlint'), 0o755);
   const p = r.profile({ commit: { types: ['feat'], scopes: [], sign: false } });
@@ -56,6 +56,10 @@ test('scope from path', () => {
   assert.equal(scopeOf('libraries/ui/a.ts', profile), 'ui');
   assert.equal(scopeOf('pnpm-lock.yaml', profile), 'deps');
   assert.equal(scopeOf('README.md', profile), 'workspace');
+});
+
+test('the summary is not checked for STE', () => {
+  assert.deepEqual(validate('fix(ui): utilize cursor position', profile), []);
 });
 
 test('no false positives on common words', () => {
