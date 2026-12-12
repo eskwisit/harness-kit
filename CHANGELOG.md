@@ -1,8 +1,9 @@
-## 0.9.11 (2026-12-12)
+## 0.9.12 (2026-12-12)
 
 ### 🩹 Fixes
 
-- **gate:** run hk sync for the harness files of an earlier hk version ([1dc487b](https://github.com/eskwisit/harness-kit/commit/1dc487b))
+- **gate:** accept note files in the scope of each role ([96d88c9](https://github.com/eskwisit/harness-kit/commit/96d88c9))
+- **gate:** check STE only on prose, not on code or commit messages ([817cc8c](https://github.com/eskwisit/harness-kit/commit/817cc8c))
 
 ### ❤️ Thank You
 
