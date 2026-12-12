@@ -32,10 +32,15 @@ function hasConfig(root: string, tool: string): boolean {
   return existsSync(pkg) && tool in (JSON.parse(readFileSync(pkg, 'utf8')) as object);
 }
 
+function stylelint(root: string, run: string): string {
+  const gitignore = existsSync(join(root, '.gitignore')) && !existsSync(join(root, '.stylelintignore'));
+  return `${run} stylelint "**/*.{css,scss}"${gitignore ? ' --ignore-path .gitignore' : ''}`;
+}
+
 function styleCommands(repo: NodeRepo, run: string): Record<string, string> {
   const has = (tool: string) => repo.deps.has(tool) && hasConfig(repo.root, tool);
   const format = repo.workspace === 'nx' ? `${run} nx format:check --base={base}` : `${run} prettier --check .`;
-  return { ...(has('prettier') ? { format } : {}), ...(has('stylelint') ? { style: `${run} stylelint "**/*.{css,scss}"` } : {}) };
+  return { ...(has('prettier') ? { format } : {}), ...(has('stylelint') ? { style: stylelint(repo.root, run) } : {}) };
 }
 
 /**

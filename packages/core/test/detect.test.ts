@@ -61,6 +61,12 @@ test('load gives a Stylelint style command only when the repo has a Stylelint co
   assert.equal(load(repo({ 'package.json': pkg(deps) }).root).commands['style'], undefined);
 });
 
+test('the style command skips the files of .gitignore, but not when the repo has a .stylelintignore', () => {
+  const files = { 'package.json': pkg({ devDependencies: { stylelint: '^16' } }), '.stylelintrc.json': '{}\n', '.gitignore': 'dist\n' };
+  assert.equal(load(repo(files).root).commands['style'], 'npx stylelint "**/*.{css,scss}" --ignore-path .gitignore');
+  assert.equal(load(repo({ ...files, '.stylelintignore': 'dist\n' }).root).commands['style'], 'npx stylelint "**/*.{css,scss}"');
+});
+
 test('a Python repo without package.json gets the python stack and its commands', () => {
   const r = repo({ 'pyproject.toml': '[tool.ruff]\n[dependency-groups]\ndev = ["pytest", "mypy"]\n', 'uv.lock': '' });
   rmSync(join(r.root, 'package.json'));
