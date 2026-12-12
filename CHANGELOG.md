@@ -1,8 +1,8 @@
-## 0.9.13 (2026-12-12)
+## 0.9.14 (2026-12-12)
 
 ### 🩹 Fixes
 
-- **core:** write the hk block of AGENTS.md in the format of prettier ([6fd371a](https://github.com/eskwisit/harness-kit/commit/6fd371a))
+- **core:** skip the files of .gitignore in the style command ([17515f7](https://github.com/eskwisit/harness-kit/commit/17515f7))
 
 ### ❤️ Thank You
 
