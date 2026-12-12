@@ -91,7 +91,7 @@ test('the hk rules send a request of more than one role to plan and run', () => 
 
 test('the hk section of AGENTS.md has the rules, and sync replaces the long section of an old release', () => {
   const profile = repo().profile();
-  assert.deepEqual(block(profile).trim().split('\n'), [BLOCK_START, 'Rules of hk. To print the current rules, run: `npx hk rules`.', ...hkRules(profile), BLOCK_END]);
+  assert.deepEqual(block(profile).trim().split('\n'), [BLOCK_START, '', 'Rules of hk. To print the current rules, run: `npx hk rules`.', '', ...hkRules(profile), BLOCK_END]);
   const old = `# Team\n\nOur rules.\n\n${BLOCK_START}\nhk writes this section.\n\n${hkRules(profile).join('\n')}\n${BLOCK_END}\n\nMore rules.\n`;
   const r = repo({ 'AGENTS.md': old });
   sync(r.profile(), false);

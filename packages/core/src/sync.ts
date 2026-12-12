@@ -26,7 +26,9 @@ export function block(profile: Profile): string {
   const hk = hkCommand(profile);
   return [
     BLOCK_START,
+    '',
     `Rules of hk. To print the current rules, run: \`${hk} rules\`.`,
+    '',
     ...hkRules(profile),
     BLOCK_END,
     '',

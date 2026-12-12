@@ -1,7 +1,9 @@
 # Agents
 
 <!-- hk:start -->
+
 Rules of hk. To print the current rules, run: `pnpm hk rules`.
+
 - Before you change files, run: `pnpm hk context <paths> --role <role>`. Roles: `pnpm hk roles`.
 - Before you stop, run: `pnpm hk gate <role>`. Correct each finding. Do not bypass a check.
 - Commit only with: `pnpm hk commit -m "<type>(<scope>): <summary>" -- <paths>`.
