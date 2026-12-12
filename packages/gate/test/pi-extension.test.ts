@@ -14,6 +14,7 @@ case "$input" in
   *SessionStart*) echo '{"hookSpecificOutput":{"additionalContext":"news and rules"}}' ;;
   *PreToolUse*Task*) echo '{"systemMessage":"▶ c1 explorer running"}' ;;
   *PreToolUse*git\\ commit*) echo '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"use hk commit"}}' ;;
+  *PreToolUse*touch\\ protected*) echo '{"hookSpecificOutput":{"permissionDecision":"ask","permissionDecisionReason":"ask me"}}' ;;
   *PostToolUse*) echo '{"hookSpecificOutput":{"additionalContext":"Gotchas for src"}}' ;;
   *Stop*) echo '{"decision":"block","reason":"fix lint"}' ;;
 esac
@@ -103,4 +104,18 @@ test('the extension stays up when hk exits before it reads the input', async () 
   await new Promise((wait) => setTimeout(wait, 100));
   process.off('uncaughtException', record);
   assert.deepEqual(errors, []);
+});
+
+test('the extension asks with a select card and falls back to confirm', async () => {
+  const cwd = project(true);
+  const { on } = fakePi();
+  const call = { toolName: 'bash', input: { command: 'touch protected' } };
+  const titles: string[] = [];
+  const pick = (answer: string | undefined) => ({ cwd, ui: { select: async (t: string, o: string[]) => (titles.push(t, ...o), answer) } });
+  assert.equal(await on.get('tool_call')?.(call, pick('Yes')), undefined);
+  assert.deepEqual(await on.get('tool_call')?.(call, pick('No')), { block: true, reason: 'ask me' });
+  assert.deepEqual(await on.get('tool_call')?.(call, pick(undefined)), { block: true, reason: 'ask me' });
+  assert.deepEqual(titles.slice(0, 3), ['ask me', 'Yes', 'No']);
+  assert.equal(await on.get('tool_call')?.(call, { cwd, ui: { confirm: async () => true } }), undefined);
+  assert.deepEqual(await on.get('tool_call')?.(call, { cwd, ui: { confirm: async () => false } }), { block: true, reason: 'ask me' });
 });

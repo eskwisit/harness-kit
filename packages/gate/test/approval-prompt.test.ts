@@ -21,13 +21,26 @@ test('each approval question is short ASD-STE100 text with no code and no comman
   for (const p of prompts) {
     assert.doesNotMatch(p, CODE, p);
     assert.ok(p.split(/\s+/).length <= 25, p);
-    assert.deepEqual(checkProse(`# Q\n\n${p.replace(/\S+\.(json|md)\b/g, 'file')}\n`, opts), [], p);
+    assert.deepEqual(checkProse(`# Q\n\n${p.replace(/\S+\.(json|md)\b/g, 'file').replace(/the (TypeScript|ESLint|Stylelint) config|the package manifest|the agent rules|the CI workflow/g, 'the file')}\n`, opts), [], p);
   }
 });
 
 test('the approval question names the files of the command', () => {
-  assert.equal(prompts[2], 'Let the agent change harness.json, AGENTS.md? These files must have your approval.');
-  assert.equal(prompts[0], 'Let the agent change harness.json? This file must have your approval.');
+  assert.equal(prompts[2], 'The agent wants to change harness.json and the agent rules. Do you agree?');
+  assert.equal(prompts[0], 'The agent wants to change harness.json. Do you agree?');
+});
+
+test('the approval question uses a human name for known files', () => {
+  assert.equal(editPrompt(['packages/a/tsconfig.json']), 'The agent wants to change the TypeScript config. Do you agree?');
+  assert.equal(editPrompt(['eslint.config.js', 'package.json']), 'The agent wants to change the ESLint config and the package manifest. Do you agree?');
+  assert.equal(editPrompt(['.github/workflows/ci.yml']), 'The agent wants to change the CI workflow. Do you agree?');
+  assert.equal(editPrompt(['stylelint.config.mjs']), 'The agent wants to change the Stylelint config. Do you agree?');
+});
+
+test('the approval question ignores redirect tokens', () => {
+  assert.equal(approvalPrompt('pnpm hk approve harness.json 2>&1'), prompts[0]);
+  assert.equal(approvalPrompt('hk approve harness.json >out.txt'), prompts[0]);
+  assert.equal(approvalPrompt('hk approve 2>&1'), prompts[4]);
 });
 
 test('the hook and the shell rules use the approval question', () => {

@@ -5,7 +5,7 @@ import { hookEnv } from './hook-env.ts';
 
 type Part = { type?: string; text?: string };
 type Event = { toolName?: string; toolCallId?: string; input?: Record<string, unknown>; content?: Part[]; systemPrompt?: string; messageType?: string };
-type Ui = { confirm?: (title: string, message: string) => Promise<boolean>; notify?: (text: string, kind: string) => void };
+type Ui = { select?: (title: string, options: string[], opts?: Record<string, unknown>) => Promise<string | undefined>; confirm?: (title: string, message: string) => Promise<boolean>; notify?: (text: string, kind: string) => void };
 type Ctx = { cwd?: string; ui?: Ui };
 type Output = { decision?: string; reason?: string; systemMessage?: string; hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string; additionalContext?: string } };
 type Pi = {
@@ -74,13 +74,19 @@ const context = (out: Output | null) => out?.hookSpecificOutput?.additionalConte
 
 const tell = (ctx: Ctx, out: Output | null) => void (out?.systemMessage && ctx.ui?.notify?.(out.systemMessage, 'info'));
 
+async function allowed(ctx: Ctx, question: string): Promise<boolean> {
+  const ui = ctx.ui;
+  if (ui?.select) return (await ui.select(question, ['Yes', 'No'])) === 'Yes';
+  return Boolean(await ui?.confirm?.('hk: approval', question));
+}
+
 async function onToolCall(root: string, session: string, e: Event, ctx: Ctx) {
   const res = await runHook(root, hookInput('PreToolUse', session, e), TOOL_TIMEOUT);
   tell(ctx, res);
   const out = res?.hookSpecificOutput;
   if (!out?.permissionDecision) return undefined;
   const reason = out.permissionDecisionReason ?? 'hk stopped this tool call.';
-  if (out.permissionDecision === 'ask' && (await ctx.ui?.confirm?.('hk: approval', reason))) return undefined;
+  if (out.permissionDecision === 'ask' && (await allowed(ctx, reason))) return undefined;
   return { block: true, reason };
 }
 
