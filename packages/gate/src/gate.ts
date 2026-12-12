@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { approvedPaths } from './approvals.ts';
 import { runChecks, type Finding } from './checks/index.ts';
 import { match } from './checks/scope.ts';
-import { finding, generated, hkCommand, outdated, snapshot, type Check, type Profile, type Proof, type Step } from '@eskwisit/core';
+import { generated, outdated, snapshot, sync, type Check, type Profile, type Proof, type Step } from '@eskwisit/core';
 import { role as getRole } from '@eskwisit/core';
 
 export type { Proof, Step } from '@eskwisit/core';
@@ -15,15 +15,19 @@ const only = (s: Snap, files?: string[]): Snap =>
 
 export function gate(profile: Profile, opts: GateOptions): Proof {
   const r = opts.role === 'all' ? null : getRole(opts.role, profile);
-  const full = snapshot(opts.cwd ?? profile.root, opts.base);
-  const snap = only(full, opts.files);
-  const made = generated(profile, opts.base, full.changes.map((c) => c.path));
-  const base = [...(r?.allow ?? []), ...(opts.allow ?? []), ...made, ...approvedPaths(opts.cwd ?? profile.root)];
-  const stale = staleHarness(profile, full, opts.base, base);
-  const allow = [...base, ...stale];
   const say = opts.progress ?? (() => {});
-  const checks = stale.length ? { ...opts.checks, sync: syncCheck(profile, stale) } : opts.checks;
-  const steps: Step[] = [checkStep(profile, snap, { ...opts, checks }, allow.length ? allow : undefined)];
+  const root = opts.cwd ?? profile.root;
+  const accepted = (made: string[]) => [...(r?.allow ?? []), ...(opts.allow ?? []), ...made, ...approvedPaths(root)];
+  const first = snapshot(root, opts.base);
+  const stale = staleHarness(profile, first, opts.base, accepted(generated(profile, opts.base, first.changes.map((c) => c.path))));
+  if (stale.length) {
+    sync(profile, false);
+    say(`gate ${opts.role}: hk sync updated ${stale.length} harness files that an earlier hk version wrote`);
+  }
+  const full = stale.length ? snapshot(root, opts.base) : first;
+  const snap = only(full, opts.files);
+  const allow = accepted(generated(profile, opts.base, full.changes.map((c) => c.path)));
+  const steps: Step[] = [checkStep(profile, snap, opts, allow.length ? allow : undefined)];
   say(stepLine(opts.role, steps[0]!));
   const keys = r ? r.commands : ['format', 'style', 'lint', 'test', 'build'];
   for (const key of opts.commands === false ? [] : keys) {
@@ -44,12 +48,6 @@ function staleHarness(profile: Profile, full: Snap, rev: string, allow: string[]
   const changed = full.changes.map((c) => c.path).filter((rel) => match(rel, profile.protected) && !match(rel, allow));
   return changed.length ? outdated(profile, rev, changed) : [];
 }
-
-const syncCheck = (profile: Profile, stale: string[]): Check => (input) =>
-  input.snap.changes
-    .filter((c) => stale.includes(c.path))
-    .map((c) => finding('sync', c.path, `hk did not write this content with the current version of hk. Run: ${hkCommand(profile)} sync. This file needs no approval of the user.`));
-
 function checkStep(profile: Profile, snap: ReturnType<typeof snapshot>, opts: GateOptions, allow?: string[]): Step {
   const start = Date.now();
   const scopes = [opts.scope ?? [], opts.role === 'all' ? [] : getRole(opts.role, profile).write].filter((g) => g.length);

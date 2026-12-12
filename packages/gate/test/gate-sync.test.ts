@@ -6,17 +6,19 @@ import { sync } from '@eskwisit/core';
 import { repo } from '@eskwisit/core/testing';
 import { gate } from '../src/gate.ts';
 
-const checks = (r: ReturnType<typeof repo>) => gate(r.profile(), { role: 'all', base: 'HEAD', commands: false }).steps[0]!.out;
+const run = (r: ReturnType<typeof repo>, lines: string[] = []) => gate(r.profile(), { role: 'all', base: 'HEAD', commands: false, progress: (l) => lines.push(l) });
+const checks = (r: ReturnType<typeof repo>) => run(r).steps[0]!.out;
 
-test('gate asks for hk sync, and not for an approval, when an earlier hk version wrote a harness file', () => {
+test('gate runs hk sync, without an approval, when an earlier hk version wrote a harness file', () => {
   const r = repo({ 'AGENTS.md': '# Team\n' });
   r.write({ '.claude/agents/hk-docs.md': 'old text of hk\n', 'AGENTS.md': '# Team\n\n<!-- hk:start -->\nold rules\n<!-- hk:end -->\n' });
-  const out = checks(r);
-  assert.match(out, /\.claude\/agents\/hk-docs\.md sync: .*Run: npx hk sync\. This file needs no approval/);
-  assert.match(out, /AGENTS\.md sync: /);
-  assert.doesNotMatch(out, /protected/);
-  sync(r.profile(), false);
-  assert.doesNotMatch(checks(r), /AGENTS\.md|hk-docs/);
+  const lines: string[] = [];
+  const proof = run(r, lines);
+  assert.equal(proof.steps[0]!.out, '');
+  assert.equal(proof.ok, true);
+  assert.match(lines[0]!, /hk sync updated 2 harness files/);
+  assert.doesNotMatch(readFileSync(join(r.root, 'AGENTS.md'), 'utf8'), /old rules/);
+  assert.notEqual(readFileSync(join(r.root, '.claude/agents/hk-docs.md'), 'utf8'), 'old text of hk\n');
 });
 
 test('gate still asks for an approval when the user text of a harness file changes', () => {
