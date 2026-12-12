@@ -3,7 +3,13 @@ import { finding, type Check } from './types.ts';
 
 const dotless = (s: string) => s.replace(/(^|\/)\.(?=[^/.*])/g, '$1');
 
-const match = (path: string, globs: string[]) =>
+/**
+ * Tells if a path matches one of some globs. A glob also matches the path without its leading dots.
+ * @param path - The path, relative to the repo root.
+ * @param globs - The globs.
+ * @returns A yes when one glob matches the path.
+ */
+export const match = (path: string, globs: string[]) =>
   globs.some((g) => matchesGlob(path, g) || matchesGlob(dotless(path), dotless(g)));
 
 export const protectedFiles: Check = (input) =>

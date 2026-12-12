@@ -21,7 +21,7 @@ export { findPlugins, mergePlugins } from './find-plugins.ts';
 export { detectE2e, type E2e } from './detect-e2e.ts';
 export { CORE, select, type Rule } from './rules.ts';
 export { docStyles, languageRules, languages, type Language } from './languages.ts';
-export { block, BLOCK_END, BLOCK_START, files as syncFiles, generated, mergeAgents, mergeClaude, sync, syncPi } from './sync.ts';
+export { block, BLOCK_END, BLOCK_START, files as syncFiles, generated, mergeAgents, mergeClaude, outdated, sync, syncPi } from './sync.ts';
 export { hkRules } from './hk-rules.ts';
 export { AGENT_PREFIX, AGENTS_DIR, antigravityAgent, ANTIGRAVITY_AGENTS_DIR, codexAgent, CODEX_AGENTS_DIR, hkCommand, PI_AGENTS_DIR, piSubagent, piSubagents, roleBody, subagent, subagents } from './subagents.ts';
 export { agentFiles, HOOK_FILES, HOOK_MARK, hookShell, mergeEvents, STOP_LOOPS } from './agent-files.ts';

@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { approvedPaths } from './approvals.ts';
 import { runChecks, type Finding } from './checks/index.ts';
-import { generated, snapshot, type Check, type Profile, type Proof, type Step } from '@eskwisit/core';
+import { match } from './checks/scope.ts';
+import { finding, generated, hkCommand, outdated, snapshot, type Check, type Profile, type Proof, type Step } from '@eskwisit/core';
 import { role as getRole } from '@eskwisit/core';
 
 export type { Proof, Step } from '@eskwisit/core';
@@ -17,9 +18,12 @@ export function gate(profile: Profile, opts: GateOptions): Proof {
   const full = snapshot(opts.cwd ?? profile.root, opts.base);
   const snap = only(full, opts.files);
   const made = generated(profile, opts.base, full.changes.map((c) => c.path));
-  const allow = [...(r?.allow ?? []), ...(opts.allow ?? []), ...made, ...approvedPaths(opts.cwd ?? profile.root)];
+  const base = [...(r?.allow ?? []), ...(opts.allow ?? []), ...made, ...approvedPaths(opts.cwd ?? profile.root)];
+  const stale = staleHarness(profile, full, opts.base, base);
+  const allow = [...base, ...stale];
   const say = opts.progress ?? (() => {});
-  const steps: Step[] = [checkStep(profile, snap, opts, allow.length ? allow : undefined)];
+  const checks = stale.length ? { ...opts.checks, sync: syncCheck(profile, stale) } : opts.checks;
+  const steps: Step[] = [checkStep(profile, snap, { ...opts, checks }, allow.length ? allow : undefined)];
   say(stepLine(opts.role, steps[0]!));
   const keys = r ? r.commands : ['format', 'style', 'lint', 'test', 'build'];
   for (const key of opts.commands === false ? [] : keys) {
@@ -35,6 +39,16 @@ export function gate(profile: Profile, opts: GateOptions): Proof {
 }
 
 const stepLine = (role: string, s: Step) => `gate ${role}: ${s.name} ${s.ok ? 'pass' : 'fail'} in ${Math.round(s.ms / 1000)}s`;
+
+function staleHarness(profile: Profile, full: Snap, rev: string, allow: string[]): string[] {
+  const changed = full.changes.map((c) => c.path).filter((rel) => match(rel, profile.protected) && !match(rel, allow));
+  return changed.length ? outdated(profile, rev, changed) : [];
+}
+
+const syncCheck = (profile: Profile, stale: string[]): Check => (input) =>
+  input.snap.changes
+    .filter((c) => stale.includes(c.path))
+    .map((c) => finding('sync', c.path, `hk did not write this content with the current version of hk. Run: ${hkCommand(profile)} sync. This file needs no approval of the user.`));
 
 function checkStep(profile: Profile, snap: ReturnType<typeof snapshot>, opts: GateOptions, allow?: string[]): Step {
   const start = Date.now();

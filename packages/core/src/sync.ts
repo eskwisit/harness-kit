@@ -102,6 +102,22 @@ export function generated(profile: Profile, base: string, changed: string[]): st
   return changed.filter((rel) => (rel in want ? now(rel) === want[rel] : hkFile(rel)));
 }
 
+/**
+ * Finds the changed files that an earlier version of hk wrote. For such a file, hk sync makes the same text as from the start version.
+ * The user text of such a file did not change. Thus hk sync corrects the file, and an approval of the user is not necessary.
+ * @param profile - The repo profile.
+ * @param base - The git revision of the start version.
+ * @param changed - The changed paths, relative to the repo root.
+ * @returns The changed paths that hk sync corrects.
+ */
+export function outdated(profile: Profile, base: string, changed: string[]): string[] {
+  const want = desired(profile, (rel) => atBase(profile.root, base, rel), readOwned(profile.root));
+  const cur = files(profile);
+  const gone = new Set(extra(profile, cur));
+  const now = (rel: string) => read(join(profile.root, rel));
+  return changed.filter((rel) => now(rel) !== (cur[rel] ?? null) && (rel in cur ? cur[rel] === want[rel] : gone.has(rel)));
+}
+
 function extra(profile: Profile, keep: Record<string, string>): string[] {
   return repoSubagentFolders().flatMap(({ dir: rel }) => {
     const dir = join(profile.root, rel);

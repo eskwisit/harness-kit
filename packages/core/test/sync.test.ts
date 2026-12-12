@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { block, BLOCK_END, BLOCK_START, generated, mergeAgents, mergeClaude, sync, syncPi } from '../src/sync.ts';
+import { block, BLOCK_END, BLOCK_START, generated, mergeAgents, mergeClaude, outdated, sync, syncPi } from '../src/sync.ts';
 import { hkRules } from '../src/hk-rules.ts';
 import { role } from '../src/roles.ts';
 import { AGENTS, repoSubagentFolders, subagentPath } from '../src/agent-registry.ts';
@@ -148,4 +148,13 @@ test('sync removes the Codex and Antigravity subagent files of a role that the r
   const stale = sync(r.profile(), false);
   assert.ok(stale.includes('.codex/agents/hk-gone.toml') && stale.includes('.agents/agents/hk-gone.md'));
   assert.equal(existsSync(join(r.root, '.agents/agents/mine.md')), true);
+});
+
+test('outdated finds the harness files of an earlier hk version, and not a change of the user text', () => {
+  const r = repo({ 'AGENTS.md': '# Team\n' });
+  r.write({ 'AGENTS.md': `# Team\n\n${BLOCK_START}\nold rules\n${BLOCK_END}\n`, '.claude/agents/hk-docs.md': 'old\n', '.claude/agents/hk-gone.md': 'old\n' });
+  const changed = ['AGENTS.md', '.claude/agents/hk-docs.md', '.claude/agents/hk-gone.md'];
+  assert.deepEqual(outdated(r.profile(), 'HEAD', changed), changed);
+  r.write({ 'AGENTS.md': '# Other\n' });
+  assert.deepEqual(outdated(r.profile(), 'HEAD', ['AGENTS.md']), []);
 });
