@@ -20,7 +20,8 @@
       "packages/notes/**": "notes",
       "packages/ste/**": "ste",
       "packages/mumble/**": "mumble",
-      "packages/ast/**": "ast"
+      "packages/ast/**": "ast",
+      "packages/skills/**": "skills"
     }
   },
   "limits": {
@@ -60,7 +61,7 @@
       "globs"
     ]
   },
-  "checks": ["protected", "bypass", "comments", "limits", "naming", "notes", "ste"],
+  "checks": ["protected", "bypass", "comments", "limits", "naming", "notes", "skills", "ste"],
   "ignore": {
     "bypass": [
       "packages/core/src/rules.ts",

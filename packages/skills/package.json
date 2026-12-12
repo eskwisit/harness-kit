@@ -1,0 +1,48 @@
+{
+  "name": "@eskwisit/skills",
+  "version": "0.9.15",
+  "description": "Skills as a harness: hk skills migrates SKILL.md files into harness.json, runs them and checks them.",
+  "keywords": [
+    "ai-agents",
+    "harness"
+  ],
+  "license": "MIT",
+  "author": "eskwisit",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eskwisit/harness-kit.git",
+    "directory": "packages/skills"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "hk-source": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./plugin": {
+      "hk-source": "./src/plugin.ts",
+      "default": "./dist/plugin.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist tsconfig.tsbuildinfo && tsc -p . && node ../../tools/bundle/bundle.ts",
+    "typecheck": "tsc -p . --noEmit",
+    "lint": "eslint .",
+    "test": "node --conditions=hk-source --test \"test/**/*.test.ts\""
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "peerDependencies": {
+    "@eskwisit/core": ">=0.2.0 <1.0.0"
+  },
+  "devDependencies": {
+    "@eskwisit/core": "workspace:^"
+  }
+}

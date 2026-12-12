@@ -32,6 +32,9 @@ importers:
       '@eskwisit/notes':
         specifier: workspace:*
         version: link:packages/notes
+      '@eskwisit/skills':
+        specifier: workspace:*
+        version: link:packages/skills
       '@eskwisit/ste':
         specifier: workspace:*
         version: link:packages/ste
@@ -126,6 +129,12 @@ importers:
         version: 0.28.2
 
   packages/notes:
+    devDependencies:
+      '@eskwisit/core':
+        specifier: workspace:^
+        version: link:../core
+
+  packages/skills:
     devDependencies:
       '@eskwisit/core':
         specifier: workspace:^

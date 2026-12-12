@@ -24,6 +24,7 @@ All six agents run the same hook core through one adapter for each agent. A cont
 | ✍️ `@eskwisit/commit` | `hk commit`: one commit with a checked subject. The hook stops a raw `git commit`. |
 | 👑 `@eskwisit/kingpin` | `hk plan` and `hk run`: tickets, one worker in each worktree, a proof from the gate, then the merge. |
 | 📝 `@eskwisit/notes` | Gotchas in `.agents/notes`. The agent gets the gotchas of a file before it changes that file. |
+| 🧩 `@eskwisit/skills` | Moves the deterministic parts of agent skills into `harness.json`. The code applies them, not the model. |
 | 🌳 `@eskwisit/ast` | Optional. Checks on the syntax tree of the code. |
 | 📖 `@eskwisit/ste` | The ASD-STE100 dictionary (Issue 9) and the prose check. |
 | 🗣️ `@eskwisit/mumble` | Optional. A short voice for replies (`ste`, `mumble`, `ultra`) and shorter tool output. |
