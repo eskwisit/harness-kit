@@ -17,9 +17,12 @@ export const protectedFiles: Check = (input) =>
     .filter((c) => match(c.path, input.profile.protected) && !match(c.path, input.allow ?? []))
     .map((c) => finding('protected', c.path, `protected file without the approval of the user. Run: hk approve ${c.path}. hk then asks the user in this session.`));
 
+/** Glob of the note files that hk notes writes. Each role may change them. */
+export const NOTES_GLOB = '.agents/notes/**';
+
 export const scope = (globs: string[]): Check => (input) =>
   input.snap.changes
-    .filter((c) => !match(c.path, globs))
+    .filter((c) => !match(c.path, globs) && !match(c.path, [NOTES_GLOB]))
     .map((c) => finding('scope', c.path, `outside the ticket scope: ${globs.join(', ')}`));
 
 /**
@@ -30,5 +33,5 @@ export const scope = (globs: string[]): Check => (input) =>
  */
 export const deny = (globs: string[], role: string): Check => (input) =>
   input.snap.changes
-    .filter((c) => c.status !== 'A' && match(c.path, globs))
+    .filter((c) => c.status !== 'A' && match(c.path, globs) && !match(c.path, [NOTES_GLOB]))
     .map((c) => finding('deny', c.path, `the ${role} role must not change this existing file: ${globs.join(', ')}`));

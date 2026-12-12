@@ -160,3 +160,10 @@ test('the checks of the plugins run without the checks list, and ! turns a check
   assert.deepEqual(names([]), ['site']);
   assert.deepEqual(names(['!site']), []);
 });
+
+test('scope and deny: note files are in the scope of each role', () => {
+  const r = repo();
+  r.write({ '.agents/notes/src/gotcha.md': '', 'src/a.ts': '' });
+  const f = runChecks(r.profile(), snapshot(r.root, 'HEAD'), { role: 'x', scopes: [['src/**']], deny: ['**/*.md'] });
+  assert.deepEqual(f.filter((x) => x.check === 'scope' || x.check === 'deny'), []);
+});
