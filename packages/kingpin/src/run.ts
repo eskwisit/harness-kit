@@ -13,6 +13,7 @@ import { land, prepare, remove, removeAll, shim } from './worktree.ts';
 import { logWorker } from './log-worker.ts';
 import { followUp } from './follow-up.ts';
 import { watchCancel } from './watch-cancel.ts';
+import { acquireRunLock } from './run-lock.ts';
 import { relative } from 'node:path';
 
 export type RunOptions = { host: Host; parallel: number; retries: number; timeoutMin: number; cli: string; log: (line: string) => void };
@@ -22,6 +23,15 @@ const PARKED = ['draft', 'cancelled'];
 const CANCELLED = 'cancelled by hk ticket cancel';
 
 export async function run(profile: Profile, opts: RunOptions): Promise<boolean> {
+  const release = await acquireRunLock(profile.root, { log: opts.log });
+  try {
+    return await locked(profile, opts);
+  } finally {
+    release();
+  }
+}
+
+async function locked(profile: Profile, opts: RunOptions): Promise<boolean> {
   const root = profile.root;
   const exclude = profile.worktrees.exclude;
   const bin = shim(root, opts.cli);
