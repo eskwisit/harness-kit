@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/commit",
-  "version": "0.9.10",
+  "version": "0.9.11",
   "description": "The commit rules of the agent harnesses: hk commit.",
   "keywords": [
     "ai-agents",

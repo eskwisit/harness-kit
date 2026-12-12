@@ -1,8 +1,8 @@
-## 0.9.10 (2026-12-12)
+## 0.9.11 (2026-12-12)
 
 ### 🩹 Fixes
 
-- **gate:** tell the agent to run hk sync for a harness file of an earlier hk version ([0fa8d75](https://github.com/eskwisit/harness-kit/commit/0fa8d75))
+- **gate:** run hk sync for the harness files of an earlier hk version ([1dc487b](https://github.com/eskwisit/harness-kit/commit/1dc487b))
 
 ### ❤️ Thank You
 
