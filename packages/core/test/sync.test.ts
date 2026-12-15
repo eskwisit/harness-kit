@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { block, BLOCK_END, BLOCK_START, generated, mergeAgents, mergeClaude, outdated, sync, syncPi } from '../src/sync.ts';
-import { hkRules } from '../src/hk-rules.ts';
-import { role } from '../src/roles.ts';
+import { hkRules, subagentRules } from '../src/hk-rules.ts';
+import { role, roles } from '../src/roles.ts';
 import { AGENTS, repoSubagentFolders, subagentPath } from '../src/agent-registry.ts';
 import { PI_AGENTS_DIR, piSubagent } from '../src/subagents.ts';
 import { repo } from '../src/testing/repo.ts';
@@ -89,13 +89,28 @@ test('the hk rules send a request of more than one role to plan and run', () => 
   assert.match(text, /more than one role, run: `.+ plan "<request>"`, then `.+ run`\./);
 });
 
-test('the hk section of AGENTS.md has the rules, and sync replaces the long section of an old release', () => {
+test('the hk section of AGENTS.md is one line, and sync replaces the long section of an old release', () => {
   const profile = repo().profile();
-  assert.deepEqual(block(profile).trim().split('\n'), [BLOCK_START, '', 'Rules of hk. To print the current rules, run: `npx hk rules`.', '', ...hkRules(profile), BLOCK_END]);
+  assert.deepEqual(block(profile).trim().split('\n'), [BLOCK_START, '', 'hk gives its rules to the agent at the start of each session. If your agent does not run `npx hk hook`, get them with: `npx hk rules`.', '', BLOCK_END]);
   const old = `# Team\n\nOur rules.\n\n${BLOCK_START}\nhk writes this section.\n\n${hkRules(profile).join('\n')}\n${BLOCK_END}\n\nMore rules.\n`;
   const r = repo({ 'AGENTS.md': old });
   sync(r.profile(), false);
   assert.equal(readFileSync(join(r.root, 'AGENTS.md'), 'utf8'), `# Team\n\nOur rules.\n\n${block(r.profile()).trimEnd()}\n\nMore rules.\n`);
+});
+
+test('each repo subagent file of each agent has the shared hk rules and no line of the coordinator', () => {
+  const profile = repo().profile();
+  const folders = AGENTS.flatMap((a) => (a.subagents ? [{ id: a.id, ...a.subagents }] : []));
+  assert.deepEqual(folders.filter((f) => !f.shared).map((f) => f.id), ['claude', 'codex', 'antigravity']);
+  for (const f of folders) {
+    const text = f.write(profile, roles(profile)[0]!);
+    if (f.shared) {
+      assert.doesNotMatch(text, /Commit only with|ASD-STE100|notes add/, f.id);
+      continue;
+    }
+    for (const rule of subagentRules(profile)) assert.ok(text.includes(rule), `${f.id}: ${rule}`);
+    assert.doesNotMatch(text, / plan "|Divide each request|agents start/, f.id);
+  }
 });
 
 test('a PI-Desktop subagent gets its first model and the next models as fallback models', () => {
