@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { load, role as getRole, type CommandContext } from '@eskwisit/core';
+import { queueMerge } from './merge.ts';
 import { add, clearGateFailed, get, list, save, type Ticket } from './store.ts';
 
 type Input = { values: Record<string, string | undefined>; ids: string[] };
@@ -19,6 +20,11 @@ const subs: Record<string, Sub> = {
     const profile = load(root);
     const t = add(root, { role: values['role'], goal: values['goal'], paths: csv(values['paths']), after: csv(values['after']) }, getRole(values['role'], profile).write.length > 0, profile);
     out(`${t.id} ${t.role}${t.after.length ? ` after ${t.after.join(',')}` : ''}`);
+  },
+  merge: (root, { values }, out) => {
+    if (!values['base'] || !values['tree'] || !values['goal']) throw new Error('give --base, --tree and --goal');
+    const t = queueMerge(load(root), { base: values['base'], tree: values['tree'], goal: values['goal'], paths: csv(values['paths']) });
+    out(t.id);
   },
   ls: (root, _input, out) => {
     for (const t of list(root)) out(`${t.id} ${t.role} ${t.status}${t.note ? `: ${t.note}` : ''} | ${t.goal}`);
@@ -47,7 +53,7 @@ const subs: Record<string, Sub> = {
 };
 
 /**
- * Runs `hk ticket <add|ls|show|reset|ok|cancel>`.
+ * Runs `hk ticket <add|merge|ls|show|reset|ok|cancel>`.
  * @param args - The subcommand and its arguments.
  * @param ctx - The command context.
  * @returns The exit code.
@@ -59,7 +65,7 @@ export function ticketCommand(args: string[], ctx: CommandContext): number {
   const { values, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
-    options: { role: { type: 'string' }, goal: { type: 'string' }, paths: { type: 'string' }, after: { type: 'string' } },
+    options: { role: { type: 'string' }, goal: { type: 'string' }, paths: { type: 'string' }, after: { type: 'string' }, base: { type: 'string' }, tree: { type: 'string' } },
   });
   run(ctx.root(), { values, ids: positionals }, ctx.out);
   return 0;

@@ -56,13 +56,13 @@ export async function resolveEnv(env: Env, login: () => Promise<string> = loginP
   return { ...env, PATH: [nodeWrapper(program), path].filter(Boolean).join(delimiter) };
 }
 
-let cached: Promise<Env> | undefined;
+let cachedPath: Promise<string | undefined> | undefined;
 
 /**
- * Gives the environment for hk one time for each process.
+ * Gives the current environment of this process for hk. It resolves the PATH one time for each process and reads the other variables at each call.
  * @returns The environment for hk.
  */
-export function hookEnv(): Promise<Env> {
-  cached ??= resolveEnv(process.env);
-  return cached;
+export async function hookEnv(): Promise<Env> {
+  cachedPath ??= resolveEnv(process.env).then((env) => env['PATH']);
+  return { ...process.env, PATH: await cachedPath };
 }

@@ -39,7 +39,7 @@ export const shortId = (id: string): string => (id.length > 10 ? `…${id.slice(
 export function statusSign(status: string, attempt = 1): string {
   if (DONE.has(status)) return '✔';
   if (FAILED.has(status)) return '✖';
-  if (status === 'blocked') return '⏸';
+  if (status === 'blocked' || status === 'merging') return '⏸';
   return attempt > 1 ? '↻' : '▶';
 }
 

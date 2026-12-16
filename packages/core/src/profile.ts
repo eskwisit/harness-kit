@@ -44,9 +44,10 @@ export type Profile = {
   thinking: Thinking;
   roles: Record<string, RoleOverride>;
   plugins: string[];
-  worktrees: { exclude: string[]; cleanup: boolean };
+  worktrees: { exclude: string[]; cleanup: boolean; sessions: boolean };
   run: RunDefaults;
   agents: AgentSettings;
+  mcp: boolean;
 };
 
 /** The defaults of hk run: the tickets in one wave, the retries after a failed gate, and the time limit of a worker in minutes. */
@@ -129,9 +130,10 @@ export function detect(root: string): Profile {
     thinking: {},
     roles: { 'e2e-tester': { write: e2e.write } },
     plugins: existsSync(root) ? findPlugins(root) : DEFAULT_PLUGINS,
-    worktrees: { exclude: [], cleanup: true },
+    worktrees: { exclude: [], cleanup: true, sessions: true },
     run: DEFAULT_RUN,
     agents: DEFAULT_AGENTS,
+    mcp: true,
   };
 }
 

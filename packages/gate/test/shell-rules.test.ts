@@ -90,3 +90,35 @@ test('shellDecision asks the user before hk ticket ok starts draft tickets', () 
   assert.equal(d({}, 'pnpm hk ticket ok T1 T2'), 'ask');
   assert.equal(d({}, 'pnpm hk ticket ls'), 'allow');
 });
+
+test('shellDecision blocks the real commit subcommands and --no-verify', () => {
+  const blocked = [
+    'git commit -m x',
+    'git -C sub commit -m x',
+    'git -c commit.gpgsign=false commit -m x',
+    'git --git-dir=.git commit',
+    'ls && git commit -am x',
+    'FOO=1 git commit',
+    'bash -c "git commit -m x"',
+    'jj commit -m x',
+    'jj describe -m x',
+    'jj -R x metaedit --update-author',
+    'jj ci -m x',
+    'git push --no-verify',
+  ];
+  for (const cmd of blocked) assert.equal(d({}, cmd), 'deny', cmd);
+});
+
+test('shellDecision allows a commit word in the arguments', () => {
+  const allowed = [
+    'git config --get commit.gpgsign',
+    'git config --bool --get commit.gpgsign',
+    'git log --format=%H commit',
+    'git show abc123 -- src/commit/a.ts',
+    'git log --oneline src/commit.ts',
+    'grep commit file',
+    'git status && grep -rn "git commit" docs',
+    'jj log -r commit',
+  ];
+  for (const cmd of allowed) assert.equal(d({}, cmd), 'allow', cmd);
+});

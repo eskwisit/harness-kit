@@ -11,3 +11,5 @@ export { catalog, listedModels, modelFacts, piProvider, type Model } from './cat
 export { launchWithFallback, modelFailed, type FallbackRun } from './fallback.ts';
 export { linkModules } from './link-modules.ts';
 export { inbox, MAX_INBOX, MAX_TEXT, me, messages, post, sessions, take, type Message } from './bus.ts';
+export { queueMerge } from './merge.ts';
+export { endSession, guardSession, landSession, session, startRun, startSession } from './session.ts';

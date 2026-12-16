@@ -14,6 +14,7 @@ import { drain, newPrompt, queue } from '../src/adapters/pending.ts';
 
 const ask = { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: 'Protected.' } };
 const context = { hookSpecificOutput: { additionalContext: 'Gotcha.' } };
+const FLAT = { 'harness.json': '{"worktrees":{"sessions":false}}\n' };
 const stop = { decision: 'block', reason: 'Run the gate.' };
 
 test('patchPaths gives each file of a Codex patch', () => {
@@ -106,7 +107,7 @@ test('pending keeps text until a drain, and newPrompt tells a changed prompt', (
 });
 
 test('agentHook denies a Codex patch of a protected file, and asks in Antigravity', async () => {
-  const { root } = repo();
+  const { root } = repo(FLAT);
   const patch = { hook_event_name: 'PreToolUse', session_id: randomUUID(), tool_name: 'apply_patch', tool_input: { command: '*** Update File: src/a.ts\n*** Update File: harness.json\n' } };
   const out = (await agentHook('codex', patch, root)) as { hookSpecificOutput: { permissionDecision: string } };
   assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
@@ -115,7 +116,7 @@ test('agentHook denies a Codex patch of a protected file, and asks in Antigravit
 });
 
 test('agentHook allows one Codex or Cursor change of a protected file after hk approve', async () => {
-  const { root } = repo();
+  const { root } = repo(FLAT);
   const patch = () => ({ hook_event_name: 'PreToolUse', session_id: randomUUID(), tool_name: 'apply_patch', tool_input: { command: '*** Update File: harness.json\n' } });
   const decision = async () => ((await agentHook('codex', patch(), root)) as { hookSpecificOutput?: { permissionDecision: string } } | null)?.hookSpecificOutput?.permissionDecision;
   grant(root, ['harness.json']);
@@ -146,4 +147,10 @@ test('HOOK_AGENTS gives the hook adapter id of each agent in the core registry',
   assert.deepEqual(HOOK_AGENTS, AGENTS.flatMap((a) => (a.hookAdapter ? [a.hookAdapter] : [])));
   assert.deepEqual([...HOOK_AGENTS].sort(),['antigravity', 'claude', 'codex', 'cursor']);
   for (const id of Object.keys(ADAPTERS)) assert.ok(HOOK_AGENTS.includes(id), id);
+});
+
+test('cursor and antigravity give no session id when the agent gives none', () => {
+  assert.equal('session_id' in cursor.input({ hook_event_name: 'stop' }).input, false);
+  assert.equal('session_id' in antigravity.input({ hookEventName: 'Stop' }).input, false);
+  assert.equal(cursor.input({ hook_event_name: 'stop', conversation_id: 'c1' }).input.session_id, 'c1');
 });

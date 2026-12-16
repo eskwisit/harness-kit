@@ -4,6 +4,7 @@ import { load, userSettings, type Command } from '@eskwisit/core';
 import { busCommand } from './bus-command.ts';
 import { plan } from './plan.ts';
 import { run } from './run.ts';
+import { sessionCommands } from './session-commands.ts';
 import { ticketCommand } from './ticket-command.ts';
 import { brief, cliSpeak } from './brief.ts';
 import type { Host } from './host.ts';
@@ -52,4 +53,4 @@ const runCommand: Command = async (args, ctx) => {
 };
 
 /** The hk subcommands of the kingpin harness. */
-export const commands: Record<string, Command> = { ticket: ticketCommand, brief: briefCommand, plan: planCommand, run: runCommand, bus: busCommand };
+export const commands: Record<string, Command> = { ticket: ticketCommand, brief: briefCommand, plan: planCommand, run: runCommand, bus: busCommand, session: sessionCommands };

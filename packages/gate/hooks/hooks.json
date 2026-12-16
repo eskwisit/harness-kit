@@ -4,6 +4,7 @@
     "PreToolUse": [{ "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|Task|Agent", "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\"" }] }],
     "PostToolUse": [{ "matcher": "Read|Edit|Write|MultiEdit|Bash|Task|Agent|TaskWait|TaskList|TaskStop|TaskOutput", "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\"" }] }],
     "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\"" }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\"", "timeout": 120 }] }],
     "Stop": [{ "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\"", "timeout": 120 }] }]
   }
 }

@@ -1,4 +1,5 @@
 import { AGENTS, repoSubagentFolders, subagentPath, type AgentId } from './agent-registry.ts';
+import { hookShell } from './hook-shell.ts';
 import type { Profile } from './profile.ts';
 import { roles } from './roles.ts';
 
@@ -13,13 +14,7 @@ export const STOP_LOOPS = 2;
 
 const STOP_TIMEOUT = 120;
 
-/**
- * Gives the shell command of the hk hook for one coding agent. Without hk in the repo, the command does nothing.
- * @param agent - The coding agent.
- * @returns The command.
- */
-export const hookShell = (agent: string): string =>
-  `cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && [ -x node_modules/.bin/hk ] && exec node_modules/.bin/hk hook --agent ${agent}; exit 0`;
+export { hookShell };
 
 type Events = Record<string, unknown[]>;
 
@@ -67,6 +62,7 @@ function cursorHooks(current: string | null): string | null {
   const command = hookShell('cursor');
   const add = {
     sessionStart: [{ command }],
+    sessionEnd: [{ command }],
     preToolUse: [{ command, matcher: 'Shell|Write|Edit|Delete|Task' }],
     beforeShellExecution: [{ command }],
     postToolUse: [{ command }],

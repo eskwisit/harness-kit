@@ -5,7 +5,7 @@ import { join } from 'node:path';
 export type NodeRepo = { root: string; workspace: string; pm: string; scripts: Record<string, string>; deps: Set<string> };
 
 function nxCommands(run: string): Record<string, string> {
-  const affected = (t: string) => `${run} nx affected -t ${t} --base={base}`;
+  const affected = (t: string) => `${run} nx affected -t ${t} {scope}`;
   return { lint: affected('lint'), test: affected('test'), build: affected('build') };
 }
 

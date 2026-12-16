@@ -15,6 +15,6 @@ export type WorkerFields = { model?: string; where?: string; attempt?: number; n
 export function logWorker(root: string, kind: AgentKind, t: Ticket, fields: WorkerFields = {}): string {
   const defined = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined && v !== ''));
   const goal = kind === 'start' ? { goal: t.goal.split('\n')[0] } : {};
-  const ev = logAgent(root, { kind, id: t.id, session: process.env['HK_SESSION'] || 'hk run', by: 'hk run', status: t.status, role: t.role, ...goal, ...defined });
+  const ev = logAgent(root, { kind, id: t.id, session: `hk run ${t.id}`, by: 'hk run', status: t.status, role: t.role, ...goal, ...defined });
   return agentLine(ev);
 }

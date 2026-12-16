@@ -6,9 +6,9 @@
   "prefix": "hk",
   "base": "HEAD",
   "commands": {
-    "lint": "pnpm nx run-many -t typecheck lint",
-    "test": "pnpm nx run-many -t test",
-    "build": "pnpm nx run-many -t build"
+    "lint": "pnpm nx affected -t typecheck lint {scope}",
+    "test": "pnpm nx affected -t test {scope}",
+    "build": "pnpm nx affected -t build {scope}"
   },
   "commit": {
     "types": ["build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "test"],

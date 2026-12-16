@@ -9,6 +9,7 @@ export default defineConfig(
     '**/bundle/',
     '**/node_modules/',
     '**/coverage/',
+    '.hk-sessions/',
     '**/*.d.ts',
     '.nx/',
   ]),

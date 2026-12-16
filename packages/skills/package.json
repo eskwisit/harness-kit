@@ -34,7 +34,7 @@
     "build": "rm -rf dist tsconfig.tsbuildinfo && tsc -p . && node ../../tools/bundle/bundle.ts",
     "typecheck": "tsc -p . --noEmit",
     "lint": "eslint .",
-    "test": "node --conditions=hk-source --test \"test/**/*.test.ts\""
+    "test": "node --conditions=hk-source --test --test-timeout=60000 \"test/**/*.test.ts\""
   },
   "engines": {
     "node": ">=24"

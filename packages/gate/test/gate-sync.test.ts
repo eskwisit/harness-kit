@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { sync } from '@eskwisit/core';
 import { repo } from '@eskwisit/core/testing';
-import { gate } from '../src/gate.ts';
+import { checkGate } from '../src/gate.ts';
 
-const run = (r: ReturnType<typeof repo>, lines: string[] = []) => gate(r.profile(), { role: 'all', base: 'HEAD', commands: false, progress: (l) => lines.push(l) });
+const run = (r: ReturnType<typeof repo>, lines: string[] = []) => checkGate(r.profile(), { role: 'all', base: 'HEAD', commands: false, progress: (l) => lines.push(l) });
 const checks = (r: ReturnType<typeof repo>) => run(r).steps[0]!.out;
 
 test('gate runs hk sync, without an approval, when an earlier hk version wrote a harness file', () => {

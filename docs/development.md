@@ -12,7 +12,7 @@ When `jj` is installed, the hooks make the repo a colocated jj repo at the start
 
 - `hk commit` runs `jj commit` with the given paths. The subject check stays the same.
 - `hk run` puts each ticket in one jj change, with the ticket id in the description. Then it starts a new empty change for your work.
-- The workers stay in git worktrees, because each worker must have its own folder. Bookmarks do not give a folder.
+- Each worker and each session works in a jj workspace, because each one needs its own folder. A workspace starts on a frozen copy of your working change. Your uncommitted work is in it. hk moves a finished change into your working change with `jj squash`. If the change cannot go in, your files stay clean. hk keeps the change apart. It adds a merger ticket for it. Without jj, the workers stay in git worktrees.
 - A worktree does not install packages. It links the `node_modules` folders of the main checkout. The workspace packages link to the sources of the worktree.
 - After a jj operation, git HEAD is not on a branch. After `hk commit`, `hk commit describe` and `hk run`, hk moves the nearest bookmark to `@-` and puts git back on that branch. When two bookmarks are nearest, HEAD stays off the branches.
 - At the start of a session, the hooks do the same step when git HEAD is not on a branch. A `jj new` moves `@-` and HEAD goes off the branch again.

@@ -1,6 +1,7 @@
 import { matchesGlob } from 'node:path';
 import { attachHead, fileset, git, gitRaw, jj, jjSigning, usesJj } from '@eskwisit/core';
 import type { Profile } from '@eskwisit/core';
+import { fillAuthor } from './fill-author.ts';
 import { commitlint, hasCommitlint } from './commitlint.ts';
 import { sortGroups } from './order.ts';
 
@@ -118,6 +119,7 @@ function gitCommit(root: string, message: string, paths: string[], sign: boolean
 function jjCommit(root: string, message: string, paths: string[], sign: boolean): string {
   const set = fileset(paths);
   if (!jj(root, ['diff', '--name-only', '-r', '@', set])) throw new Error(`no change in: ${paths.join(', ')}`);
+  fillAuthor(root, '@');
   jj(root, [...(sign ? jjSigning(root) : []), 'commit', '-m', message, set]);
   const line = jj(root, ['log', '--no-graph', '-r', '@-', '-T', 'change_id.short() ++ " " ++ description.first_line()']);
   attachHead(root);

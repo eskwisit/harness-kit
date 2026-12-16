@@ -1,0 +1,146 @@
+import { spawn } from 'node:child_process';
+import { existsSync, openSync } from 'node:fs';
+import { join } from 'node:path';
+import { git, sessionDir, SESSIONS_DIR, writeTree, type Profile, type SessionCall, type SessionHooks } from '@eskwisit/core';
+import { guardMessage } from './guard-message.ts';
+import { acquireLandLock, withLandLock } from './land-lock.ts';
+import { isMainCheckout } from './is-main-checkout.ts';
+import { dropSession, readSession, sessionIds, writeSession, type SessionState } from './session-state.ts';
+import { hkDir } from './store.ts';
+import { currentBranch, returnToBranch } from './session-branch.ts';
+import { backendFor, backendOf } from './tree-backend.ts';
+import { withoutSession } from './without-session.ts';
+
+const STALE_MS = 7 * 24 * 3600 * 1000;
+
+/**
+ * Starts `hk run` in the background. A running `hk run` holds the run lock and starts new todo tickets itself, so a second one waits for the lock and then finds nothing to do.
+ * @param root The main checkout.
+ */
+export function startRun(root: string): void {
+  const log = openSync(join(hkDir(root), 'session-run.log'), 'a');
+  spawn(process.execPath, [...process.execArgv, process.argv[1] ?? 'hk', 'run'], { cwd: root, detached: true, env: withoutSession(process.env), stdio: ['ignore', log, log] }).unref();
+}
+
+const where = (dir: string) => `Your checkout is ${dir}. Run every command in ${dir}. Read and edit files only in ${dir}.`;
+
+type Opened = { dir: string; warnings: string[] };
+
+function open(profile: Profile, id: string): Opened | null {
+  const root = profile.root;
+  const dir = sessionDir(root, id);
+  const backend = backendFor(profile);
+  const branch = currentBranch(profile);
+  const fresh = (base: string): SessionState => ({ dir, base, touched: Date.now(), backend: backend.name, ...(branch ? { branch } : {}), ...(backend.name === 'git' ? { baseCommit: git(root, ['rev-parse', 'HEAD']) } : {}) });
+  try {
+    return withLandLock(root, () => {
+      if (readSession(root, id) && existsSync(dir)) return { dir, warnings: [] };
+      if (backend.isTree(root, dir)) {
+        writeSession(root, id, fresh(backend.adopt(root)));
+        return { dir, warnings: [] };
+      }
+      backend.remove(root, dir);
+      const tree = backend.create(root, dir, [`/${SESSIONS_DIR}/`]);
+      writeSession(root, id, fresh(tree.base));
+      return { dir, warnings: tree.warnings ?? [] };
+    });
+  } catch {
+    return null;
+  }
+}
+
+function close(profile: Profile, id: string): void {
+  const state = readSession(profile.root, id);
+  (state ? backendOf(profile, state) : backendFor(profile)).remove(profile.root, sessionDir(profile.root, id));
+  dropSession(profile.root, id);
+}
+
+const landInto = (profile: Profile, id: string, run: (root: string) => void): string[] =>
+  isMainCheckout(profile.root) ? withLandLock(profile.root, () => landLocked(profile, id, run)) : [];
+
+function landLocked(profile: Profile, id: string, run: (root: string) => void): string[] {
+  const state = readSession(profile.root, id);
+  if (!state || !existsSync(state.dir)) return [];
+  const backend = backendOf(profile, state);
+  const before = backend.name === 'git' && writeTree(state.dir) !== state.base ? returnToBranch(profile, state, 'git') : [];
+  const landing = backend.landSession(profile, state, run);
+  if (!landing.base) return [...before, ...landing.lines];
+  writeSession(profile.root, id, { ...state, base: landing.base, touched: Date.now(), ...(landing.baseCommit ? { baseCommit: landing.baseCommit } : {}) });
+  const after = backend.name === 'jj' ? returnToBranch(profile, state, 'jj') : [];
+  return [...before, ...landing.lines, ...after];
+}
+
+function sweep(profile: Profile, keep: string): void {
+  if (!isMainCheckout(profile.root)) return;
+  for (const id of sessionIds(profile.root).filter((i) => i !== keep)) {
+    const state = readSession(profile.root, id);
+    if (!state || Date.now() - state.touched < STALE_MS) continue;
+    landInto(profile, id, startRun);
+    close(profile, id);
+  }
+}
+
+/**
+ * Makes the worktree of a session, at the state of the main checkout. A session that has a worktree lands its change first.
+ * @param profile The profile of the main checkout.
+ * @param id The session id.
+ * @returns The lines for the agent that tell the checkout of the session. No lines when hk cannot make a worktree.
+ */
+export function startSession(profile: Profile, id: string): string[] {
+  if (!isMainCheckout(profile.root)) return [];
+  const opened = open(profile, id);
+  if (!opened) return [];
+  const lines = landInto(profile, id, startRun);
+  sweep(profile, id);
+  return [where(opened.dir), ...opened.warnings.map((w) => `Warning: ${w}`), 'hk lands your change in the main checkout at the end of each turn and merges conflicts itself. Do not merge and do not tell the user to merge.', ...lines];
+}
+
+/**
+ * Lands the change of a session worktree into the main checkout with a three-way merge, and pulls the other changes of the main checkout into the worktree.
+ * On a conflict, the change goes to a merger ticket and `hk run` starts in the background.
+ * @param profile The profile of the main checkout.
+ * @param id The session id.
+ * @param run Starts `hk run` in the background.
+ * @returns The lines for the agent, empty when the change landed and nothing else changed.
+ */
+export const landSession = (profile: Profile, id: string, run: (root: string) => void = startRun): string[] => landInto(profile, id, run);
+
+/**
+ * Lands the change of a session and removes its worktree.
+ * @param profile The profile of the main checkout.
+ * @param id The session id.
+ * @param run Starts `hk run` in the background.
+ */
+export function endSession(profile: Profile, id: string, run: (root: string) => void = startRun): void {
+  if (!isMainCheckout(profile.root)) return;
+  withLandLock(profile.root, () => {
+    landInto(profile, id, run);
+    close(profile, id);
+  });
+}
+
+/**
+ * Checks a tool call of a session. The first call that names a file of the main checkout makes the worktree when the session start did not.
+ * @param profile The profile of the main checkout.
+ * @param id The session id.
+ * @param call The tool call.
+ * @returns The message that denies the call, or null when the call can run.
+ */
+export function guardSession(profile: Profile, id: string, call: SessionCall): string | null {
+  if (!isMainCheckout(profile.root)) return null;
+  const state = readSession(profile.root, id);
+  const dir = state && existsSync(state.dir) ? state.dir : sessionDir(profile.root, id);
+  if (!guardMessage(profile.root, dir, call)) return null;
+  const mine = state && existsSync(state.dir) ? dir : open(profile, id)?.dir;
+  return mine ? guardMessage(profile.root, mine, call) : null;
+}
+
+/**
+ * Holds the land lock of the repo, so that a writer to the main checkout waits for a session landing.
+ * @param profile The profile of the main checkout.
+ * @returns The function that releases the lock.
+ */
+export const lockLanding = (profile: Profile): (() => void) => acquireLandLock(profile.root);
+
+/** The session hooks of the kingpin harness. */
+export const session: SessionHooks = { start: startSession, guard: guardSession, lock: lockLanding, land: (p, id) => landSession(p, id), end: (p, id) => endSession(p, id) };

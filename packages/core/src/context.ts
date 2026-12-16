@@ -9,6 +9,7 @@ import { role as getRole, type Role } from './roles.ts';
 import { agentRules } from './agent-settings.ts';
 import { hasMumble } from './has-mumble.ts';
 import { hkCommand } from './subagents.ts';
+import { profileMcpLines } from './mcp/profile-mcp-lines.ts';
 
 export function context(profile: Profile, paths: string[], roleId?: string): string {
   const r = roleId ? getRole(roleId, profile) : null;
@@ -22,7 +23,7 @@ export function context(profile: Profile, paths: string[], roleId?: string): str
   ].filter(Boolean);
   const rules = select([...CORE, ...languageRules(profile), ...pluginRules(profile)], paths, roleId).map((x) => `- ${x.text}`);
   const agent = agentRules(profile.agents, hkCommand(profile), hasMumble(profile.root)).map((l) => `- ${l}`);
-  return [...head, ...rules, ...agent, ...catalogs(profile, roleId)].join('\n');
+  return [...head, ...rules, ...agent, ...profileMcpLines(profile, roleId, true).map((l) => `- ${l}`), ...catalogs(profile, roleId)].join('\n');
 }
 
 function catalogs(profile: Profile, roleId?: string): string[] {

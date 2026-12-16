@@ -5,8 +5,16 @@ import { approvalPrompt } from './approval-prompt.ts';
 /** The decision of hk on one shell command: run it, ask the user first, or block it. */
 export type ShellDecision = { decision: 'allow' } | { decision: 'ask' | 'deny'; reason: string };
 
-/** The commands that make a commit outside hk commit or skip the hooks. */
-export const RAW_COMMIT = [/\bgit\b[^|;&]*\bcommit\b/, /\bjj\b[^|;&]*\b(commit|describe|ci)\b/, /--no-verify\b/];
+const START = String.raw`^(?:\w+=\S*\s+)*(?:(?:sudo|command|env|time|nohup|exec)\s+)*(?:(?:(?:ba|z)?sh\s+-c|eval)\s+)?['"]?`;
+const GIT_OPTIONS = String.raw`(?:\s+(?:-[cC]\s+\S+|--(?:git-dir|work-tree|namespace|exec-path)\s+\S+|-\S+))*`;
+const JJ_OPTIONS = String.raw`(?:\s+(?:(?:-R|--repository|--config|--config-toml|--at-op|--at-operation|--color)\s+\S+|-\S+))*`;
+
+/** The patterns of one simple command that makes a commit outside hk commit or skips the hooks. They match the subcommand, not a word in the arguments. */
+export const RAW_COMMIT = [
+  new RegExp(`${START}git${GIT_OPTIONS}\\s+commit\\b`),
+  new RegExp(`${START}jj${JJ_OPTIONS}\\s+(commit|describe|desc|ci|metaedit)\\b`),
+  /--no-verify\b/,
+];
 
 const HK_COMMIT = /\bhk\s+commit\b/;
 const TICKET_OK = /\bhk\s+ticket\s+ok\b/;
@@ -31,7 +39,7 @@ export function shellDecision(profile: Profile, cmd: string): ShellDecision {
   if (denied) return deny(`harness.json denies this command: ${denied}. Do not run it.`);
   if (!a.push && PUSH.test(cmd)) return deny('harness.json does not let the agents push. The user pushes.');
   const hkCommit = HK_COMMIT.test(cmd);
-  if (!hkCommit && RAW_COMMIT.some((r) => r.test(cmd))) {
+  if (!hkCommit && parts.some((p) => RAW_COMMIT.some((r) => r.test(p)))) {
     return deny(`Do not commit with git or jj, and do not skip the hooks. Commit with: ${runner(profile.pm)} hk commit -m "<type>(<scope>): <summary>" -- <paths>. Change the message of a jj commit with: ${runner(profile.pm)} hk commit describe <rev> -m "<type>(<scope>): <summary>"`);
   }
   if (hkCommit && !a.commit) return ask(`The agent wants to commit: ${cmd}`);

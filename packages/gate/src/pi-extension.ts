@@ -2,6 +2,8 @@ import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { hookEnv } from './hook-env.ts';
+import { failureWarning, missingWarning } from './install-hint.ts';
+import { pickSession } from './pick-session.ts';
 
 type Part = { type?: string; text?: string };
 type Event = { toolName?: string; toolCallId?: string; input?: Record<string, unknown>; content?: Part[]; systemPrompt?: string; messageType?: string };
@@ -25,15 +27,16 @@ const TOOL_TIMEOUT = 10_000;
  * @param event - The hook event name of `hk hook`.
  * @param session - The session id.
  * @param e - The tool event.
+ * @param cwd - The folder where the tools of the agent run.
  * @returns The hook input.
  */
-export function hookInput(event: string, session: string, e: Event = {}): Record<string, unknown> {
+export function hookInput(event: string, session: string, e: Event = {}, cwd?: string): Record<string, unknown> {
   const name = String(e.toolName ?? '');
   const input = { ...e.input };
   const file = input['file_path'] ?? input['path'];
   if (file !== undefined) input['file_path'] = file;
   const response = e.content?.map((p) => p.text ?? '').join('\n');
-  return { hook_event_name: event, session_id: session, tool_name: TOOL_NAMES[name] ?? name, tool_input: input, ...(e.toolCallId ? { tool_use_id: e.toolCallId } : {}), ...(response ? { tool_response: response } : {}) };
+  return { hook_event_name: event, session_id: session, ...(cwd ? { cwd } : {}), tool_name: TOOL_NAMES[name] ?? name, tool_input: input, ...(e.toolCallId ? { tool_use_id: e.toolCallId } : {}), ...(response ? { tool_response: response } : {}) };
 }
 
 /**
@@ -47,6 +50,7 @@ export function hkBin(root: string): string | null {
 }
 
 type Run = { stdout: string; stderr: string; code: number };
+type Warn = (text: string) => void;
 
 async function runHk(root: string, args: string[], stdin: string, timeout: number): Promise<Run | null> {
   const bin = hkBin(root);
@@ -54,18 +58,30 @@ async function runHk(root: string, args: string[], stdin: string, timeout: numbe
   const env = await hookEnv();
   return new Promise((done) => {
     const child = execFile(bin, args, { cwd: root, env, timeout, maxBuffer: 1 << 20 }, (err, stdout, stderr) => {
-      done({ stdout, stderr, code: err ? Number(err.code) || 1 : 0 });
+      done({ stdout, stderr: err?.killed ? `timed out after ${timeout / 1000}s` : stderr, code: err ? Number(err.code) || 1 : 0 });
     });
     child.stdin?.on('error', () => undefined);
     child.stdin?.end(stdin);
   });
 }
 
-async function runHook(root: string, input: Record<string, unknown>, timeout: number): Promise<Output | null> {
-  const out = (await runHk(root, ['hook'], JSON.stringify(input), timeout))?.stdout.trim();
+const firstLine = (text: string) => text.trim().split('\n')[0] ?? '';
+
+async function runHook(root: string, input: Record<string, unknown>, timeout: number, warn: Warn): Promise<Output | null> {
+  const run = await runHk(root, ['hook'], JSON.stringify(input), timeout);
+  if (!run) {
+    if (existsSync(join(root, 'harness.json'))) warn(missingWarning(root));
+    return null;
+  }
+  const out = run.stdout.trim();
+  if (!out) {
+    if (run.code) warn(failureWarning(root, firstLine(run.stderr) || `exit code ${run.code}`));
+    return null;
+  }
   try {
-    return out ? (JSON.parse(out) as Output) : null;
+    return JSON.parse(out) as Output;
   } catch {
+    warn(failureWarning(root, `the output is not JSON: ${firstLine(out)}`));
     return null;
   }
 }
@@ -80,8 +96,8 @@ async function allowed(ctx: Ctx, question: string): Promise<boolean> {
   return Boolean(await ui?.confirm?.('hk: approval', question));
 }
 
-async function onToolCall(root: string, session: string, e: Event, ctx: Ctx) {
-  const res = await runHook(root, hookInput('PreToolUse', session, e), TOOL_TIMEOUT);
+async function onToolCall(root: string, session: string, e: Event, ctx: Ctx, warn: Warn) {
+  const res = await runHook(root, hookInput('PreToolUse', session, e, root), TOOL_TIMEOUT, warn);
   tell(ctx, res);
   const out = res?.hookSpecificOutput;
   if (!out?.permissionDecision) return undefined;
@@ -90,8 +106,8 @@ async function onToolCall(root: string, session: string, e: Event, ctx: Ctx) {
   return { block: true, reason };
 }
 
-async function onToolResult(root: string, session: string, e: Event, ctx: Ctx) {
-  const res = await runHook(root, hookInput('PostToolUse', session, e), TOOL_TIMEOUT);
+async function onToolResult(root: string, session: string, e: Event, ctx: Ctx, warn: Warn) {
+  const res = await runHook(root, hookInput('PostToolUse', session, e, root), TOOL_TIMEOUT, warn);
   tell(ctx, res);
   const text = context(res);
   return text ? { content: [...(e.content ?? []), { type: 'text', text }] } : undefined;
@@ -99,44 +115,67 @@ async function onToolResult(root: string, session: string, e: Event, ctx: Ctx) {
 
 async function onCommand(root: string, args: string, ctx: Ctx) {
   const r = await runHk(root, args.trim().split(/\s+/).filter(Boolean), '', 300_000);
-  if (!r) return void ctx.ui?.notify?.('hk: this project has no node_modules/.bin/hk.', 'warning');
+  if (!r) return void ctx.ui?.notify?.(missingWarning(root), 'warning');
   ctx.ui?.notify?.(`${r.stdout}${r.stderr}`.trim().slice(-1500) || `hk exited with code ${r.code}`, r.code ? 'error' : 'info');
+}
+
+function warner(): { warn: (ctx: Ctx) => Warn; reset: () => void } {
+  let warned = false;
+  return {
+    reset: () => void (warned = false),
+    warn: (ctx) => (text) => {
+      if (warned) return;
+      warned = true;
+      if (ctx.ui?.notify) ctx.ui.notify(text, 'warning');
+      else process.stderr.write(`${text}\n`);
+    },
+  };
 }
 
 /**
  * The agent extension of hk for the desktop app and the pi CLI: it runs `hk hook` of the repo at the start of a session, and at each tool call, tool result, request and end of turn.
+ * When hk is missing or fails, it never blocks a tool call: it tells the user once for each session.
+ * A subagent process that pi starts directly shares the session of its parent, so its edits go to the worktree of the parent. It only runs the guard before tool calls.
+ * Other processes with HK_SESSION in their environment get their own session.
  * @param pi - The pi ExtensionAPI.
  */
 export default function hkExtension(pi: Pi): void {
-  let session = `pi-${process.pid}-${Date.now()}`;
+  let current = pickSession();
   let own = false;
+  const once = warner();
   let started: Promise<string> = Promise.resolve('');
   let rules: Promise<string> = Promise.resolve('');
   const root = (ctx?: Ctx) => ctx?.cwd ?? process.cwd();
+  const warn = once.warn;
   pi.on('session_start', (_e, ctx) => {
-    session = `pi-${process.pid}-${Date.now()}`;
-    started = runHook(root(ctx), hookInput('SessionStart', session), STOP_TIMEOUT).then(context);
+    current = pickSession();
+    once.reset();
+    started = current.shared ? Promise.resolve('') : runHook(root(ctx), hookInput('SessionStart', current.id), STOP_TIMEOUT, warn(ctx)).then(context);
     rules = runHk(root(ctx), ['rules'], '', STOP_TIMEOUT).then((r) => (r && !r.code ? r.stdout.trim() : ''));
   });
-  pi.on('tool_call', (e, ctx) => onToolCall(root(ctx), session, e, ctx));
-  pi.on('tool_result', (e, ctx) => onToolResult(root(ctx), session, e, ctx));
+  pi.on('tool_call', (e, ctx) => onToolCall(root(ctx), current.id, e, ctx, warn(ctx)));
+  pi.on('tool_result', (e, ctx) => current.shared ? undefined : onToolResult(root(ctx), current.id, e, ctx, warn(ctx)));
   pi.on('before_agent_start', async (e, ctx) => {
     const ours = own || e.messageType === 'custom';
     own = false;
     const first = await started;
     started = Promise.resolve('');
-    const out = ours ? null : await runHook(root(ctx), hookInput('UserPromptSubmit', session), TOOL_TIMEOUT);
+    const out = ours || current.shared ? null : await runHook(root(ctx), hookInput('UserPromptSubmit', current.id), TOOL_TIMEOUT, warn(ctx));
     tell(ctx, out);
     const text = [first || (await rules), context(out)].filter(Boolean).join('\n');
     return text ? { systemPrompt: `${e.systemPrompt ?? ''}\n\n${text}` } : undefined;
   });
   pi.on('agent_end', async (_e, ctx) => {
-    const out = await runHook(root(ctx), hookInput('Stop', session), STOP_TIMEOUT);
+    if (current.shared) return;
+    const out = await runHook(root(ctx), hookInput('Stop', current.id), STOP_TIMEOUT, warn(ctx));
     if (out?.decision !== 'block' || !out.reason) return;
     if (pi.sendMessage) return void pi.sendMessage({ customType: 'hk', content: out.reason, display: false }, { triggerTurn: true, deliverAs: 'followUp' });
     if (!pi.sendUserMessage) return;
     own = true;
     pi.sendUserMessage(out.reason, { deliverAs: 'followUp' });
+  });
+  pi.on('session_shutdown', async (_e, ctx) => {
+    if (!current.shared) await runHook(root(ctx), hookInput('SessionEnd', current.id), STOP_TIMEOUT, warn(ctx));
   });
   pi.registerCommand?.('hk', { description: 'Run hk in this project, for example: /hk gate all', handler: (args, ctx) => onCommand(root(ctx), args, ctx) });
 }

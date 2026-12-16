@@ -22,5 +22,5 @@ test('removeAll removes the worktrees of hk run and the hk shim', () => {
 test('worktrees.cleanup is true by default and harness.json can turn it off', () => {
   assert.equal(load(repo().root).worktrees.cleanup, true);
   const off = load(repo({ 'harness.json': '{"worktrees":{"cleanup":false}}' }).root).worktrees;
-  assert.deepEqual(off, { exclude: [], cleanup: false });
+  assert.deepEqual(off, { exclude: [], cleanup: false, sessions: true });
 });

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import ts from 'typescript';
+import type ts from 'typescript';
+import { loadTypescript, type TypeScript } from './load-typescript.ts';
 
 const resolveModule = (from: string, spec: string): string | null => {
   const base = resolve(dirname(from), spec);
@@ -8,14 +9,21 @@ const resolveModule = (from: string, spec: string): string | null => {
   return candidates.find((c) => existsSync(c) && statSync(c).isFile()) ?? null;
 };
 
+/**
+ * Lists the names that a TypeScript file exports, with the names of its relative `export *` files.
+ * @param file - The absolute path of the file.
+ * @param seen - The files that were read already.
+ * @returns The exported names, each one time.
+ */
 export function exportNames(file: string, seen = new Set<string>()): string[] {
   if (seen.has(file) || !existsSync(file)) return [];
   seen.add(file);
+  const ts = loadTypescript();
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-  return [...new Set(source.statements.flatMap((s) => namesOf(file, s, seen)))];
+  return [...new Set(source.statements.flatMap((s) => namesOf(ts, file, s, seen)))];
 }
 
-function namesOf(file: string, s: ts.Statement, seen: Set<string>): string[] {
+function namesOf(ts: TypeScript, file: string, s: ts.Statement, seen: Set<string>): string[] {
   if (ts.isExportDeclaration(s)) {
     if (s.exportClause && ts.isNamedExports(s.exportClause)) return s.exportClause.elements.map((e) => e.name.text);
     const spec = s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) ? s.moduleSpecifier.text : null;

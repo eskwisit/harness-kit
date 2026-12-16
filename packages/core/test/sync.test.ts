@@ -84,6 +84,12 @@ test('with worktrees.exclude **, the hk rules forbid a worktree', () => {
   assert.match(text, /plan "<request>"/);
 });
 
+test('the hk rules tell the agent to work in its session checkout, and never to merge', () => {
+  const p = repo().profile();
+  assert.match(hkRules(p).join('\n'), /Work in the session checkout that hk gave at the start of the session.*lands your change.*do not tell the user to merge/);
+  assert.doesNotMatch(hkRules({ ...p, worktrees: { ...p.worktrees, sessions: false } }).join('\n'), /session checkout/);
+});
+
 test('the hk rules send a request of more than one role to plan and run', () => {
   const text = hkRules(repo().profile()).join('\n');
   assert.match(text, /more than one role, run: `.+ plan "<request>"`, then `.+ run`\./);

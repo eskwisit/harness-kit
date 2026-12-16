@@ -10,6 +10,12 @@ const WRITER = [
   'When information is missing, stop and reply BLOCKED: <reason>.',
 ];
 
+const MERGER = [
+  'The change of this ticket was applied with a three-way merge. Conflict markers (<<<<<<<, =======, >>>>>>>) are in the files.',
+  'Resolve every conflict marker. Keep the intent of both sides. Do not drop a change. Leave no marker in any file.',
+  'When git rejected hunks, .rej files are left and the goal holds the full patch: apply it by hand and delete every .rej file.',
+];
+
 const READER = [
   'Do not change files.',
   'Write only facts that you read. Cite each fact as path:line.',
@@ -22,7 +28,7 @@ export function system(role: Role, ticket: Ticket): string {
   return [
     `You are the ${role.id} worker: ${role.does}. You do one ticket, then you stop.`,
     ...role.lines,
-    ...(writes ? [`Change only files that match: ${scope}.`, ...WRITER] : READER),
+    ...(writes ? [`Change only files that match: ${scope}.`, ...WRITER, ...(ticket.merge ? MERGER : [])] : READER),
     ...(writes ? [`Run "hk gate --ticket ${ticket.id}" until it passes. Only the gate proves that the work is done.`] : []),
     ...(writes ? ['If the gate failed and you corrected it, add one line: GOTCHA: <cause> -> <fix>. Write it only for a trap that the next worker can fall into again.'] : []),
     writes ? 'Reply with one line: DONE, or BLOCKED: <reason>.' : 'Reply with the facts, one per line. End with DONE.',
@@ -33,6 +39,7 @@ export function message(ticket: Ticket, context: string, feedback?: string): str
   return [
     `Ticket ${ticket.id}: ${ticket.goal}`,
     ticket.paths.length ? `Paths: ${ticket.paths.join(', ')}` : '',
+    ticket.merge ? 'Find the files with conflict markers: git grep -n "^<<<<<<<". Resolve each one.' : '',
     'Context:',
     context,
     feedback ? `The gate failed. Fix this:\n${feedback}` : '',

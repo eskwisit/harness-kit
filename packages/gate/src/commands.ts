@@ -1,36 +1,56 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { dirtyHashes, git, load, loadPlugins, PROFILE_FILE, readBaseline, resolveBase, splitByBaseline, type Command } from '@eskwisit/core';
+import { dirtyHashes, git, hkCommand, load, loadPlugins, PROFILE_FILE, readBaseline, resolveBase, snapshot, splitByBaseline, type Command } from '@eskwisit/core';
 import { checkProse, defaultLexicon, dictionaryPath, extract, isCodeFile, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { agentHook, type RawInput } from './adapters/index.ts';
 import { approve, commandKey, grant } from './approvals.ts';
+import { failureOutput } from './hook-warning.ts';
+import { failureWarning } from './install-hint.ts';
 import { gate } from './gate.ts';
+import { startJob, waitJob } from './gate-job.ts';
+import { withGateLock } from './gate-lock.ts';
+import { learnFromGate } from './learn-from-gate.ts';
+import { psCommand } from './ps-command.ts';
 
 const gateCommand: Command = async (args, ctx) => {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { ticket: { type: 'string' }, base: { type: 'string' }, 'no-commands': { type: 'boolean' }, json: { type: 'boolean' } },
+    options: { ticket: { type: 'string' }, base: { type: 'string' }, 'no-commands': { type: 'boolean' }, json: { type: 'boolean' }, background: { type: 'boolean' }, wait: { type: 'string' } },
   });
+  if (values.wait) return waitJob(ctx.root(), values.wait, hkCommand(load(ctx.root())), ctx.out);
   const profile = load(ctx.root());
+  if (values.background) return background(profile.root, args, ctx.out, hkCommand(profile));
   const ticketId = values.ticket ?? process.env['HK_TICKET'];
   const ticket = ticketId ? readTicket(profile.root, ticketId) : null;
   const role = ticket?.role ?? positionals[0] ?? 'all';
   const base = ticket?.base ?? resolveBase(profile.root, values.base ?? profile.base);
-  const checks = Object.assign({}, ...(await loadPlugins(profile.root, profile.plugins)).map((p) => p.checks ?? {}));
+  const plugins = await loadPlugins(profile.root, profile.plugins);
+  const checks = Object.assign({}, ...plugins.map((p) => p.checks ?? {}));
   const progress = (line: string) => void process.stderr.write(`${line}\n`);
   const files = ticket ? undefined : gateFiles(profile.root, role, base, positionals.slice(1), ctx.out);
-  const proof = gate(profile, { role, base, files, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'], checks, progress });
+  const run = () => gate(profile, { role, base, files, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'], checks, progress });
+  const proof = ticket ? await run() : await withGateLock(profile.root, role, () => snapshot(profile.root, base).tree, run, ctx.out);
   if (values.json) ctx.out(JSON.stringify(proof));
   else {
     const failed = proof.steps.find((s) => !s.ok);
     ctx.out(`gate ${role}: ${proof.ok ? 'pass' : `fail at ${failed?.name}`} (${proof.steps.map((s) => s.name).join(', ')})`);
     if (failed?.out) ctx.out(failed.out);
   }
+  const changed = proof.ok ? [] : (files ?? snapshot(profile.root, base).changes.map((c) => c.path));
+  const learn = { root: profile.root, role, session: process.env['HK_SESSION'] || 'cli', worker: Boolean(ticketId), hk: hkCommand(profile), changed, plugins };
+  const show = values.json ? (line: string) => void process.stderr.write(`${line}\n`) : ctx.out;
+  learnFromGate(proof, learn).forEach(show);
   if (ticketId && !proof.ok) writeFileSync(ticketFile(profile.root, `${ticketId}.failed`), `${proof.steps.find((s) => !s.ok)?.out ?? ''}\n`);
   return proof.ok ? 0 : 1;
 };
+
+function background(root: string, args: string[], out: (line: string) => void, cli: string): number {
+  const id = startJob(root, args.filter((a) => a !== '--background'));
+  out(`gate job ${id} started. Wait with: ${cli} gate --wait ${id}`);
+  return 0;
+}
 
 function gateFiles(root: string, role: string, base: string, given: string[], out: (line: string) => void): string[] | undefined {
   if (given.length) return given.map((f) => relative(root, resolve(f)));
@@ -73,12 +93,16 @@ const steCommand: Command = async (args, ctx) => {
 
 const hookCommand: Command = async (args, ctx) => {
   const { values } = parseArgs({ args, options: { agent: { type: 'string' } } });
+  const agent = values.agent ?? 'claude';
   const text = readFileSync(0, 'utf8').trim();
   try {
-    const out = await agentHook(values.agent ?? 'claude', (text ? JSON.parse(text) : {}) as RawInput, ctx.root());
+    const out = await agentHook(agent, (text ? JSON.parse(text) : {}) as RawInput, ctx.root());
     if (out) ctx.out(JSON.stringify(out));
   } catch (e) {
-    process.stderr.write(`hk hook: ${e instanceof Error ? e.message : String(e)}\n`);
+    const reason = e instanceof Error ? e.message : String(e);
+    process.stderr.write(`hk hook: ${reason}\n`);
+    const warning = failureOutput(agent, text, failureWarning(ctx.root(), reason.split('\n')[0] ?? reason));
+    if (warning) ctx.out(JSON.stringify(warning));
   }
   return 0;
 };
@@ -101,7 +125,8 @@ const approveCommand: Command = async (args, ctx) => {
 
 /** The hk subcommands of the gate harness. */
 export const commands: Record<string, Command> = {
-  gate: Object.assign(gateCommand, { help: 'hk gate [role] [files...]: Run the checks of the gate for a role. Give files to check only those files. Without files, the gate does not check the changes that existed when hk context --role started. Exit 1 if a check fails.' }),
+  gate: Object.assign(gateCommand, { help: 'hk gate [role] [files...] [--background]: Run the checks of the gate for a role. Give files to check only those files. Without files, the gate does not check the changes that existed when hk context --role started. Exit 1 if a check fails. --background starts a job and returns at once. hk gate --wait <id> waits at most 40 s; exit 75 means the job still runs.' }),
+  ps: Object.assign(psCommand, { help: 'hk ps [--json] [--kill <pid>]: List the processes that hk started for this repo. --kill stops one of them.' }),
   ste: Object.assign(steCommand, { help: 'hk ste [files]: Check the prose of files against the ASD-STE100 rules. Code files are not checked.' }),
   hook: Object.assign(hookCommand, { help: 'hk hook: Run as an agent hook. Read the hook event from stdin.' }),
   approve: Object.assign(approveCommand, { help: 'hk approve <files> | --command "<command>": Accept a change to protected files, or one run of a command.' }),

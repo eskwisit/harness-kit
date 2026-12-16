@@ -3,6 +3,7 @@ import { parts, str, type Adapter, type RawInput } from './types.ts';
 
 const EVENTS: Record<string, string> = {
   sessionStart: 'SessionStart',
+  sessionEnd: 'SessionEnd',
   preToolUse: 'PreToolUse',
   beforeShellExecution: 'PreToolUse',
   postToolUse: 'PostToolUse',
@@ -12,7 +13,8 @@ const EVENTS: Record<string, string> = {
 };
 const TOOLS: Record<string, string> = { Shell: 'Bash', Read: 'Read', Write: 'Write', Edit: 'Edit', Delete: 'Write', Task: 'Task' };
 
-const session = (raw: RawInput) => str(raw, 'conversation_id', 'session_id') ?? 'default';
+const known = (raw: RawInput) => str(raw, 'conversation_id', 'session_id');
+const session = (raw: RawInput) => known(raw) ?? 'default';
 const roots = (raw: RawInput) => (Array.isArray(raw['workspace_roots']) ? (raw['workspace_roots'] as unknown[]).map(String) : []);
 
 function tool(raw: RawInput): Record<string, unknown> {
@@ -31,8 +33,9 @@ export const cursor: Adapter = {
     const root = roots(raw)[0] ?? str(raw, 'cwd');
     const input = {
       hook_event_name: EVENTS[str(raw, 'hook_event_name') ?? ''] ?? str(raw, 'hook_event_name'),
-      session_id: session(raw),
+      ...(known(raw) ? { session_id: known(raw) } : {}),
       ...tool(raw),
+      ...(str(raw, 'cwd') ? { cwd: str(raw, 'cwd') } : {}),
       ...(str(raw, 'tool_use_id') ? { tool_use_id: str(raw, 'tool_use_id') } : {}),
       ...(raw['tool_output'] !== undefined ? { tool_response: raw['tool_output'] } : {}),
       stop_hook_active: Number(raw['loop_count'] ?? 0) > 0,

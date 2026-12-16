@@ -4,7 +4,7 @@ import type { Proof } from '@eskwisit/core';
 import { git } from '@eskwisit/core';
 import { role, type Profile } from '@eskwisit/core';
 
-export type Status = 'draft' | 'todo' | 'running' | 'proved' | 'done' | 'failed' | 'blocked' | 'landed' | 'conflict' | 'cancelled';
+export type Status = 'draft' | 'todo' | 'running' | 'proved' | 'done' | 'failed' | 'blocked' | 'landed' | 'conflict' | 'merging' | 'cancelled';
 
 export type Ticket = {
   id: string;
@@ -22,6 +22,8 @@ export type Ticket = {
   costUsd?: number;
   reviewOf?: string;
   fixOf?: string;
+  merge?: { base: string; tree: string; change?: string };
+  mergeOf?: string;
 };
 
 export const hkDir = (root: string) => join(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'hk');
@@ -88,14 +90,16 @@ export function overlaps(a: string[], b: string[]): boolean {
 }
 
 const OPEN: Status[] = ['draft', 'todo', 'running', 'proved', 'conflict'];
+const MERGER_WAITS_FOR: Status[] = ['running', 'proved'];
 
-type NewTicket = Pick<Ticket, 'role' | 'goal' | 'paths' | 'reviewOf' | 'fixOf'> & { after?: string[]; draft?: boolean };
+type NewTicket = Pick<Ticket, 'role' | 'goal' | 'paths' | 'reviewOf' | 'fixOf' | 'merge' | 'mergeOf'> & { after?: string[]; draft?: boolean };
 
 export function add(root: string, input: NewTicket, writes: boolean, profile?: Profile): Ticket {
   const all = list(root).filter((t) => role(t.role, profile).write.length > 0);
   const id = `T${list(root).reduce((n, t) => Math.max(n, Number(t.id.slice(1))), 0) + 1}`;
-  const clash = writes ? all.filter((t) => OPEN.includes(t.status) && overlaps(t.paths, input.paths)).map((t) => t.id) : [];
-  const after = [...new Set([...(input.after ?? []), ...clash])];
-  const link = { ...(input.reviewOf ? { reviewOf: input.reviewOf } : {}), ...(input.fixOf ? { fixOf: input.fixOf } : {}) };
+  const waits = input.merge ? MERGER_WAITS_FOR : OPEN;
+  const clash = writes ? all.filter((t) => waits.includes(t.status) && t.id !== input.mergeOf && overlaps(t.paths, input.paths)).map((t) => t.id) : [];
+  const after = [...new Set([...(input.merge ? [] : (input.after ?? [])), ...clash])];
+  const link = { ...(input.reviewOf ? { reviewOf: input.reviewOf } : {}), ...(input.fixOf ? { fixOf: input.fixOf } : {}), ...(input.merge ? { merge: input.merge } : {}), ...(input.mergeOf ? { mergeOf: input.mergeOf } : {}) };
   return save(root, { id, role: input.role, goal: input.goal, paths: input.paths, after, status: input.draft ? 'draft' : 'todo', attempts: 0, ...link });
 }

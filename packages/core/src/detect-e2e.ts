@@ -43,6 +43,6 @@ export function detectE2e(root: string, run: string, nx: boolean): E2e {
     }
   }
   const first = found[0] && TOOLS[found[0]];
-  const command = nx ? `${run} nx affected -t e2e --base={base}` : first ? `${run} ${first.run}` : undefined;
+  const command = nx ? `${run} nx affected -t e2e {scope}` : first ? `${run} ${first.run}` : undefined;
   return { write: [...write], ...(command ? { command } : {}) };
 }

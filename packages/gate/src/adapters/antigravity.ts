@@ -3,7 +3,8 @@ import { parts, str, type Adapter, type RawInput } from './types.ts';
 
 const TOOLS: Record<string, string> = { run_command: 'Bash', read_file: 'Read', edit_file: 'Edit', write_file: 'Write', invoke_subagent: 'Task' };
 
-const session = (raw: RawInput) => str(raw, 'conversationId') ?? 'default';
+const known = (raw: RawInput) => str(raw, 'conversationId');
+const session = (raw: RawInput) => known(raw) ?? 'default';
 
 function toolInput(name: string, args: Record<string, unknown>): Record<string, unknown> {
   if (name === 'run_command') return { ...args, command: str(args, 'CommandLine') ?? '' };
@@ -30,7 +31,7 @@ export const antigravity: Adapter = {
     const root = paths[0] ?? str(raw, 'cwd');
     const input = {
       hook_event_name: event(raw),
-      session_id: session(raw),
+      ...(known(raw) ? { session_id: known(raw) } : {}),
       ...(call.name ? { tool_name: TOOLS[call.name] ?? call.name, tool_input: toolInput(call.name, call.args ?? {}) } : {}),
       ...(call.id ? { tool_use_id: call.id } : {}),
       ...(str(raw, 'error') ? { tool_response: { error: str(raw, 'error') } } : {}),

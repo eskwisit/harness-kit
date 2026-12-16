@@ -14,3 +14,15 @@ test('logWorker logs the start, the retry and the end of a worker', () => {
   const [a] = agentsOf(agentEvents(root));
   assert.deepEqual([a?.status, a?.model, a?.by, a?.costUsd], ['done', 'haiku', 'hk run', 0.5]);
 });
+
+test('logWorker records the ticket worker, not an inherited session', () => {
+  const { root } = repo();
+  const t = { id: 'T3', role: 'unit-tester', goal: 'x', status: 'running', paths: [], after: [] } as unknown as Ticket;
+  process.env['HK_SESSION'] = 'pi-parent';
+  try {
+    logWorker(root, 'start', t);
+  } finally {
+    delete process.env['HK_SESSION'];
+  }
+  assert.equal(agentEvents(root).at(-1)?.session, 'hk run T3');
+});

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -118,4 +118,136 @@ test('the extension asks with a select card and falls back to confirm', async ()
   assert.deepEqual(titles.slice(0, 3), ['ask me', 'Yes', 'No']);
   assert.equal(await on.get('tool_call')?.(call, { cwd, ui: { confirm: async () => true } }), undefined);
   assert.deepEqual(await on.get('tool_call')?.(call, { cwd, ui: { confirm: async () => false } }), { block: true, reason: 'ask me' });
+});
+
+function broken(script: string, harness = true): string {
+  const cwd = mkdtempSync(join(tmpdir(), 'hk-pi-'));
+  if (harness) writeFileSync(join(cwd, 'harness.json'), '{}');
+  mkdirSync(join(cwd, 'node_modules/.bin'), { recursive: true });
+  writeFileSync(join(cwd, 'node_modules/.bin/hk'), script);
+  chmodSync(join(cwd, 'node_modules/.bin/hk'), 0o755);
+  return cwd;
+}
+
+async function warnings(cwd: string): Promise<{ notes: string[]; decision: unknown }> {
+  const { on } = fakePi();
+  const notes: string[] = [];
+  const ctx = { cwd, ui: { notify: (t: string, level: string) => notes.push(`${level}:${t}`) } };
+  await on.get('session_start')?.({}, ctx);
+  const call = { toolName: 'bash', input: { command: 'ls' } };
+  const decision = await on.get('tool_call')?.(call, ctx);
+  await on.get('tool_call')?.(call, ctx);
+  await on.get('tool_result')?.({ ...call, content: [] }, ctx);
+  return { notes, decision };
+}
+
+test('the extension warns once and allows the tool call when hk is missing', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'hk-pi-'));
+  writeFileSync(join(cwd, 'harness.json'), '{}');
+  const { notes, decision } = await warnings(cwd);
+  assert.equal(decision, undefined);
+  assert.equal(notes.length, 1);
+  assert.match(notes[0] ?? '', /^warning:hk is not installed.*npm install/);
+});
+
+test('the extension warns once and allows the tool call when hk crashes or prints no JSON', async () => {
+  const crash = await warnings(broken('#!/bin/sh\necho "Error [ERR_MODULE_NOT_FOUND]: x" >&2\nexit 1\n'));
+  assert.equal(crash.decision, undefined);
+  assert.equal(crash.notes.length, 1);
+  assert.match(crash.notes[0] ?? '', /^warning:hk hook failed: Error \[ERR_MODULE_NOT_FOUND\]/);
+  const text = await warnings(broken('#!/bin/sh\ncat >/dev/null\necho oops\n'));
+  assert.equal(text.decision, undefined);
+  assert.equal(text.notes.length, 1);
+  assert.match(text.notes[0] ?? '', /not JSON: oops/);
+});
+
+test('the extension stays quiet in a project without hk', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'hk-pi-'));
+  const { notes } = await warnings(cwd);
+  assert.deepEqual(notes, []);
+});
+
+function setEnv(key: string, value: string | undefined): void {
+  if (value === undefined) delete process.env[key];
+  else process.env[key] = value;
+}
+
+const SESSION_VARS = ['HK_SESSION', 'HK_PARENT_SESSION', 'HK_PARENT_PID'];
+
+async function withSession(env: Record<string, string | undefined>, run: () => Promise<void>): Promise<void> {
+  const saved = SESSION_VARS.map((k) => [k, process.env[k]] as const);
+  for (const k of SESSION_VARS) setEnv(k, undefined);
+  for (const [k, v] of Object.entries(env)) setEnv(k, v);
+  try {
+    await run();
+  } finally {
+    for (const [k, v] of saved) setEnv(k, v);
+  }
+}
+
+const SEEN = `#!/bin/sh\ncat >> "$(dirname "$0")/seen"\n`;
+
+function seenEvents(cwd: string): string {
+  const file = join(cwd, 'node_modules/.bin/seen');
+  return existsSync(file) ? readFileSync(file, 'utf8') : '';
+}
+
+const CALL = { toolName: 'bash', input: { command: 'ls' } };
+
+test('the extension exports its own session for its children and keeps HK_SESSION', async () => {
+  const cwd = broken(SEEN);
+  await withSession({}, async () => {
+    const { on } = fakePi();
+    const id = process.env['HK_SESSION'] ?? '';
+    assert.match(id, new RegExp(`^pi-${process.pid}-`));
+    assert.equal(process.env['HK_PARENT_SESSION'], id);
+    assert.equal(process.env['HK_PARENT_PID'], String(process.pid));
+    await on.get('tool_call')?.(CALL, { cwd });
+    assert.match(seenEvents(cwd), new RegExp(`"session_id":"${id}"`));
+    await on.get('session_start')?.({}, { cwd });
+    assert.notEqual(process.env['HK_SESSION'], id);
+    assert.equal(process.env['HK_PARENT_SESSION'], process.env['HK_SESSION']);
+  });
+});
+
+test('a direct child of the parent shares its session and only runs the guard', async () => {
+  const cwd = broken(SEEN);
+  await withSession({ HK_SESSION: 'parent-1', HK_PARENT_SESSION: 'parent-1', HK_PARENT_PID: String(process.ppid) }, async () => {
+    const { on } = fakePi();
+    await on.get('session_start')?.({}, { cwd });
+    await on.get('session_start')?.({}, { cwd });
+    await on.get('before_agent_start')?.({ systemPrompt: 'p' }, { cwd });
+    await on.get('tool_call')?.(CALL, { cwd });
+    await on.get('tool_result')?.({ ...CALL, content: [] }, { cwd });
+    await on.get('agent_end')?.({}, { cwd });
+    await on.get('session_shutdown')?.({}, { cwd });
+    assert.equal(process.env['HK_SESSION'], 'parent-1');
+    const seen = seenEvents(cwd);
+    assert.match(seen, /"session_id":"parent-1"/);
+    assert.match(seen, /"hook_event_name":"PreToolUse"/);
+    assert.doesNotMatch(seen, /"hook_event_name":"(SessionStart|UserPromptSubmit|PostToolUse|Stop|SessionEnd)"/);
+  });
+});
+
+test('a process that only inherits the variables gets its own session', async () => {
+  const cwd = broken(SEEN);
+  const cases = [
+    { HK_SESSION: 'user-1' },
+    { HK_SESSION: 'user-1', HK_PARENT_SESSION: 'user-1', HK_PARENT_PID: String(process.ppid + 100_000) },
+    { HK_SESSION: 'user-1', HK_PARENT_SESSION: 'user-1', HK_PARENT_PID: String(process.pid) },
+  ];
+  for (const env of cases) {
+    await withSession(env, async () => {
+      const { on } = fakePi();
+      await on.get('agent_end')?.({}, { cwd });
+      assert.match(process.env['HK_SESSION'] ?? '', new RegExp(`^pi-${process.pid}-`));
+    });
+  }
+  assert.match(seenEvents(cwd), /"hook_event_name":"Stop"/);
+  assert.doesNotMatch(seenEvents(cwd), /"session_id":"user-1"/);
+});
+
+test('the extension does not warn when hk writes to stderr and exits 0 without output', async () => {
+  const quiet = await warnings(broken('#!/bin/sh\ncat >/dev/null\necho "(node:1) ExperimentalWarning" >&2\nexit 0\n'));
+  assert.deepEqual(quiet.notes, []);
 });

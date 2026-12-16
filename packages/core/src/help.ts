@@ -7,6 +7,7 @@ export const coreHelp: Record<string, string> = {
   rules: 'hk rules: Show the rules for the agent.',
   context: 'hk context [paths] [--role <id>]: Show the rules and the notes for the paths, for one role.',
   sync: 'hk sync [--check]: Write the agent files. --check only tells which files are old.',
+  mcp: 'hk mcp [--json]: List the MCP servers of your coding agents and the roles that each server serves.',
   agents: 'hk agents [--all] [--watch] | start --role <id> --goal "<goal>" | end <id>: Show the subagent runs. --all also shows the old runs.',
 };
 

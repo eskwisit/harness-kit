@@ -6,7 +6,9 @@ import { repo } from '@eskwisit/core/testing';
 import { checkNotes } from '../src/check.ts';
 import { migrateOld } from '../src/migrate.ts';
 import { plugin } from '../src/plugin.ts';
-import { add, commonScope, learn, list, MAX_GOTCHAS, remove, select, serialize, typeOf } from '../src/notes.ts';
+import { MAX_GOTCHAS, serialize, typeOf } from '../src/gotcha.ts';
+import { add, commonScope, learn, remove, select } from '../src/notes.ts';
+import { list } from '../src/store.ts';
 
 test('the type of a file: spec, extension or any', () => {
   assert.equal(typeOf('libs/ui/a.component.spec.ts'), 'spec');
@@ -16,7 +18,7 @@ test('the type of a file: spec, extension or any', () => {
 });
 
 test('the file title names the file type, or all files for the type any', () => {
-  const g = [{ scope: 'libs', type: 'any', text: 'a -> b', date: '2026-01-01' }];
+  const g = [{ scope: 'libs', type: 'any', text: 'a -> b', date: '2026-01-01', seen: 1 }];
   assert.match(serialize(g, 'libs', 'any'), /^# Gotchas for all files in libs\n/);
   assert.match(serialize(g, '', 'ts'), /^# Gotchas for ts files in the repo root\n/);
 });

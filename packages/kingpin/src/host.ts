@@ -23,22 +23,23 @@ export function effortArgs(host: Host, effort?: Effort): string[] {
 
 /**
  * Makes the command of one isolated worker. The worker gets only the tools of its role, only the system prompt and the message of the harness,
- * no project instructions, no user settings, no MCP servers and no saved session. Its context ends with the process.
+ * no project instructions, no user settings, only the MCP servers of its config file and no saved session. Its context ends with the process.
  * @param host - The agent CLI.
  * @param role - The role of the worker. A role without write paths gets read tools only.
  * @param system - The system prompt.
  * @param prompt - The message: the ticket and its context.
  * @param m - The model argument, or undefined for the default model of the agent CLI.
  * @param effort - The thinking level.
+ * @param mcpConfig - The path of the MCP config file of the worker. Only Claude workers use it.
  * @returns The command and its arguments.
  */
-export function argv(host: Host, role: Role, system: string, prompt: string, m: string | undefined, effort?: Effort): string[] {
+export function argv(host: Host, role: Role, system: string, prompt: string, m: string | undefined, effort?: Effort, mcpConfig?: string): string[] {
   const writes = role.write.length > 0;
   const model = m ? ['--model', m] : [];
   if (host === 'claude') {
     const tools = writes ? WRITE_TOOLS : READ_TOOLS;
     const allow = writes ? [...READ_ALLOW, ...WRITE_ALLOW] : READ_ALLOW;
-    return ['claude', '-p', ...model, ...effortArgs(host, effort), '--system-prompt', system, '--tools', tools.join(','), '--allowedTools', allow.join(','), '--permission-mode', 'dontAsk', '--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json', prompt];
+    return ['claude', '-p', ...model, ...effortArgs(host, effort), '--system-prompt', system, '--tools', tools.join(','), '--allowedTools', allow.join(','), '--permission-mode', 'dontAsk', '--setting-sources', '', ...(mcpConfig ? ['--mcp-config', mcpConfig] : []), '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--output-format', 'json', prompt];
   }
   const tools = writes ? 'read,bash,edit,write,grep,find,ls' : 'read,grep,find,ls,bash';
   return ['pi', '--no-session', '--no-context-files', '--no-skills', '--no-prompt-templates', '--no-extensions', ...model, ...effortArgs(host, effort), '--system-prompt', system, '--tools', tools, '--mode', 'json', prompt];

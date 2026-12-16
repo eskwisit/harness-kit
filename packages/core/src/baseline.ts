@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { git, resolveBase, snapshot } from './git.ts';
+import { git, hashFiles, resolveBase, snapshot } from './git.ts';
 
 /** The dirty files of a worktree when a role started: each path with its content hash, or null when the file is deleted. */
 export type Baseline = { base: string; at: string; files: Record<string, string | null> };
@@ -36,7 +36,9 @@ export function baselineFile(root: string, key: string): string {
  */
 export function dirtyHashes(root: string, base: string): Record<string, string | null> {
   const files: Record<string, string | null> = {};
-  for (const c of snapshot(root, base).changes) files[c.path] = existsSync(join(root, c.path)) ? git(root, ['hash-object', '--', c.path]) : null;
+  const changes = snapshot(root, base).changes;
+  const hashes = hashFiles(root, changes.map((c) => c.path));
+  for (const c of changes) files[c.path] = hashes.get(c.path) ?? null;
   return files;
 }
 

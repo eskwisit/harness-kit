@@ -1,13 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, isAbsolute, join } from 'node:path';
-import { hkRules, jjInstalled, load, loadPlugins, resolveBase, snapshot, sync, userSettings, type Plugin, type Profile } from '@eskwisit/core';
+import { hkRules, jjInstalled, load, loadPlugins, mainRoot, resolveBase, snapshot, sync, userSettings, type Check, type Plugin, type Profile } from '@eskwisit/core';
 import { approve } from './approvals.ts';
 import { editPrompt } from './approval-prompt.ts';
 import { jjAfterShell, jjStart } from './jj-start.ts';
 import { shellDecision } from './shell-rules.ts';
 import { checkFindings, editFindings } from './edit-check.ts';
 import { filePaths as paths, isProtected, relPath } from './paths.ts';
+import { readState, writeState, type HookState } from './hook-state.ts';
+import { postTool } from './post-tool.ts';
+import { openSession, sessionEnd, sessionGuard, sessionLand, sessionStart, takeSessionNews, workProfile } from './session-hook.ts';
+import { CHANGE_TOOLS, WRITE_TOOLS } from './tool-sets.ts';
 import { agentNews, agentStart, withNews } from './agent-hook.ts';
 import { delegateHint } from './delegate-hint.ts';
 import { delegateGuard } from './delegate-guard.ts';
@@ -21,20 +22,17 @@ export type HookInput = {
   stop_hook_active?: boolean;
   tool_use_id?: string;
   tool_response?: unknown;
+  cwd?: string;
 };
 
-/** What the hook keeps for one session: the folders with gotchas shown, the number of blocked stops in this turn, and the protected files that the Stop checks accept. */
-export type HookState = { folders: string[]; blocks: number; known?: string[] };
+export { postTool, type HookState };
 
 const RULES_HEAD = 'The rules of hk for this repo:';
 
 /** The maximum number of times that the Stop hook sends the agent back in one turn. */
 export const MAX_BLOCKS = 2;
 
-const WRITE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const LATER = new Set(['SessionStart', 'UserPromptSubmit']);
-const CHANGE_TOOLS = new Set(['Bash', ...WRITE_TOOLS]);
-const READ_TOOLS = new Set(['Read', ...WRITE_TOOLS]);
 
 const filePaths = (input: HookInput) => paths(input.tool_input);
 
@@ -57,30 +55,6 @@ export function preTool(profile: Profile, input: HookInput): object | null {
   const rels = filePaths(input).map((f) => relPath(profile.root, f)).filter((r): r is string => !!r && isProtected(profile, r));
   if (!rels.length) return null;
   return pre('ask', editPrompt(rels));
-}
-
-function toolPaths(root: string, input: HookInput): string[] {
-  if (input.tool_name !== 'Bash') return READ_TOOLS.has(input.tool_name ?? '') ? filePaths(input) : [];
-  const words = String(input.tool_input?.['command'] ?? '').split(/[\s;|&<>()'"`=]+/);
-  return words.filter((w) => /[\w.-]/.test(w) && !w.startsWith('-') && existsSync(isAbsolute(w) ? w : join(root, w)));
-}
-
-/**
- * Gives the gotchas of the folders of the files that the agent reads or changes, one time for each folder in a session.
- * For a Bash call, the files are the words of the command that are files of the repo.
- * @param profile - The repo profile.
- * @param input - The hook input.
- * @param state - The session state. The new folders are added to it.
- * @param gotchas - Gives the context lines of the plugins for some paths.
- * @returns The context text, or null when there is no new gotcha.
- */
-export function postTool(profile: Profile, input: HookInput, state: HookState, gotchas: (paths: string[]) => string[]): string | null {
-  const rels = toolPaths(profile.root, input).flatMap((p) => relPath(profile.root, p) ?? []);
-  const fresh = rels.filter((r, i) => !state.folders.includes(dirname(r)) && rels.findIndex((o) => dirname(o) === dirname(r)) === i);
-  if (!fresh.length) return null;
-  state.folders.push(...fresh.map((r) => dirname(r)));
-  const lines = [...new Set(gotchas(fresh))];
-  return lines.length ? `Gotchas for ${fresh.map((r) => dirname(r)).join(', ')}:\n${lines.join('\n')}` : null;
 }
 
 /**
@@ -138,52 +112,59 @@ const contextOutput = (event: string, parts: (string | null)[]) => {
   return text ? { hookSpecificOutput: { hookEventName: event, additionalContext: text } } : null;
 };
 
-const stateFile = (session: string) => join(tmpdir(), 'hk-hook', `${session.replace(/[^\w-]/g, '_')}.json`);
-
-function readState(session: string): HookState {
-  const file = stateFile(session);
-  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as HookState) : { folders: [], blocks: 0 };
-}
-
-function writeState(session: string, state: HookState): void {
-  mkdirSync(dirname(stateFile(session)), { recursive: true, mode: 0o700 });
-  writeFileSync(stateFile(session), JSON.stringify(state));
-}
-
 /**
- * Handles one Claude Code hook event for the repo: SessionStart, PreToolUse, PostToolUse, UserPromptSubmit or Stop.
+ * Handles one Claude Code hook event for the repo: SessionStart, PreToolUse, PostToolUse, UserPromptSubmit, Stop or SessionEnd.
+ * With session worktrees, the agent works in the worktree of its session: the checks run there, a tool call outside it is denied,
+ * the Stop event lands its change into the main checkout and SessionEnd removes it.
  * @param input - The hook input.
- * @param root - The repo root.
+ * @param root - The repo root. In a session worktree, the main checkout is used.
  * @returns The JSON output for Claude Code, or null for no output.
  */
 export async function claudeHook(input: HookInput, root: string): Promise<object | null> {
-  const profile = load(root, userSettings());
+  const user = userSettings();
+  const main = load(mainRoot(root), user);
+  const plugins = await loadPlugins(main.root, main.plugins);
+  const sess = openSession(main, plugins, input);
   const event = input.hook_event_name ?? '';
+  if (event === 'SessionEnd') {
+    sessionEnd(sess);
+    return null;
+  }
+  const profile = workProfile(sess, main, user);
   if (event === 'PreToolUse') {
     baseline(profile, input);
-    return preTool(profile, input) ?? delegateGuard(profile, input) ?? agentStart(profile.root, input);
+    return sessionGuard(sess, input) ?? preTool(profile, input) ?? delegateGuard(profile, input) ?? agentStart(profile.root, input);
   }
   if (!['SessionStart', 'PostToolUse', 'UserPromptSubmit', 'Stop'].includes(event)) return null;
   const session = input.session_id ?? 'default';
   const state = readState(session);
-  const plugins = await loadPlugins(profile.root, profile.plugins);
   const mail = () => plugins.map((p) => p.inbox?.(profile.root) ?? '').filter(Boolean).join('\n');
   const checks = Object.assign({}, ...plugins.map((p) => p.checks ?? {}));
   let out: object | null;
   remember(profile, input, state, () => protectedChanges(profile));
-  if (event === 'Stop') out = stop(state, () => checkFindings(profile, checks, state.known ?? []), mail);
-  else if (event === 'SessionStart') out = contextOutput(event, [start(profile, plugins)]);
+  if (event === 'Stop') {
+    out = stop(state, () => checkFindings(profile, checks, state.known ?? []), mail);
+    if (!out) sessionLand(sess, state);
+  } else if (event === 'SessionStart') out = contextOutput(event, [start(main, plugins), sessionStart(sess).join('\n')]);
   else {
     if (event === 'UserPromptSubmit') state.blocks = 0;
-    const lines = (paths: string[]) => plugins.flatMap((p) => p.context?.(profile.root, paths) ?? []);
-    const news = agentNews(profile.root, input);
-    const jj = event === 'PostToolUse' && input.tool_name === 'Bash' ? jjAfterShell(profile.root, String(input.tool_input?.['command'] ?? ''), jjInstalled) : null;
-    const edit = event === 'PostToolUse' && WRITE_TOOLS.has(input.tool_name ?? '') ? editFindings(profile, filePaths(input).flatMap((f) => relPath(profile.root, f) ?? []), checks, state.known ?? []) : null;
-    const hint = event === 'UserPromptSubmit' ? delegateHint(profile) : null;
-    out = withNews(contextOutput(event, [hint, jj, event === 'PostToolUse' ? postTool(profile, input, state, lines) : null, edit, mail(), news]), news);
+    out = context(profile, plugins, input, state, checks);
   }
   writeState(session, state);
   return out;
+}
+
+function context(profile: Profile, plugins: Plugin[], input: HookInput, state: HookState, checks: Record<string, Check>): object | null {
+  const event = input.hook_event_name ?? '';
+  const post = event === 'PostToolUse';
+  const lines = (paths: string[]) => plugins.flatMap((p) => p.context?.(profile.root, paths) ?? []);
+  const news = agentNews(profile.root, input);
+  const mail = plugins.map((p) => p.inbox?.(profile.root) ?? '').filter(Boolean).join('\n');
+  const jj = post && input.tool_name === 'Bash' ? jjAfterShell(profile.root, String(input.tool_input?.['command'] ?? ''), jjInstalled) : null;
+  const edit = post && WRITE_TOOLS.has(input.tool_name ?? '') ? editFindings(profile, filePaths(input).flatMap((f) => relPath(profile.root, f) ?? []), checks, state.known ?? []) : null;
+  const prompt = event === 'UserPromptSubmit';
+  const parts = [prompt ? delegateHint(profile) : null, prompt ? takeSessionNews(state) : null, jj, post ? postTool(profile, input, state, lines) : null, edit, mail, news];
+  return withNews(contextOutput(event, parts), news);
 }
 
 function baseline(profile: Profile, input: HookInput): void {

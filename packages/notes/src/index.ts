@@ -1,4 +1,8 @@
-export { add, commonScope, fileOf, format, learn, list, MAX_CONTEXT, MAX_GOTCHAS, NOTES_DIR, parse, remove, select, serialize, typeOf, type Gotcha } from './notes.ts';
+export { add, commonScope, format, learn, MAX_CONTEXT, remove, select } from './notes.ts';
+export { causeOf, evictIndex, fileOf, MAX_GOTCHAS, NOTES_DIR, parse, PROMOTE_AT, serialize, typeOf, type Gotcha } from './gotcha.ts';
+export { list } from './store.ts';
+export { link, recallGotcha, SIGNATURES_FILE } from './signatures.ts';
+export { candidates, MAX_PROMOTE_LINES, promoteLine, promoteLines } from './promote.ts';
 export { migrateMemory, migrateOld } from './migrate.ts';
 export { checkNotes, type NoteIssue } from './check.ts';
 export { commands, notesCommand } from './commands.ts';

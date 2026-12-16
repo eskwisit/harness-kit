@@ -6,3 +6,4 @@ dist
 .nx/
 packages/*/bundle/
 tools/bench/results/traces/
+.hk-sessions/

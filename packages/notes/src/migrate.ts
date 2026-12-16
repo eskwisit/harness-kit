@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { add, NOTES_DIR, type Gotcha } from './notes.ts';
+import { NOTES_DIR, type Gotcha } from './gotcha.ts';
+import { add } from './notes.ts';
 
 const OLD = ['gotchas', 'decisions'];
 

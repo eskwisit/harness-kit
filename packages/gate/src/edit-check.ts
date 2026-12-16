@@ -1,5 +1,5 @@
 import { resolveBase, type Profile } from '@eskwisit/core';
-import { gate, type GateOptions } from './gate.ts';
+import { checkGate, type GateOptions } from './gate.ts';
 
 type Checks = GateOptions['checks'];
 
@@ -14,7 +14,7 @@ const EDIT_HEAD = 'The hk checks found problems in the files that you changed. C
  * @returns The findings of the first failed step as text, empty when clean.
  */
 export function checkFindings(profile: Profile, checks: Checks, allow: string[], files?: string[]): string {
-  const proof = gate(profile, { role: 'all', base: resolveBase(profile.root, profile.base), commands: false, checks, allow, files });
+  const proof = checkGate(profile, { role: 'all', base: resolveBase(profile.root, profile.base), commands: false, checks, allow, files });
   return proof.steps.find((s) => !s.ok)?.out ?? '';
 }
 

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { load, sync } from '@eskwisit/core';
 import { repo } from '@eskwisit/core/testing';
 import { approve } from '../src/approvals.ts';
-import { gate } from '../src/gate.ts';
+import { checkGate } from '../src/gate.ts';
 import { claudeHook, MAX_BLOCKS, postTool, preTool, remember, start, stop, type HookState } from '../src/claude-hook.ts';
 
 const bash = (command: string) => ({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } });
@@ -111,7 +111,7 @@ test('the Stop hook accepts the protected files from before the session and bloc
 });
 
 test('the hook takes the protected baseline at the first change tool, not at the start of the session or at a read', async () => {
-  const r = repo({ 'harness.json': '{}\n' });
+  const r = repo({ 'harness.json': '{"worktrees":{"sessions":false}}\n' });
   const session = `b-${process.pid}-${Date.now()}`;
   const hook = (input: object) => claudeHook({ session_id: session, ...input }, r.root);
   await hook({ hook_event_name: 'SessionStart' });
@@ -147,7 +147,7 @@ test('start starts jj in the repo when jj runs, and tells the agent', () => {
 test('preTool asks the user before hk approve, and the gate accepts an approved file until it changes', () => {
   const r = repo({ 'harness.json': '{}\n' });
   const profile = r.profile();
-  const failed = () => gate(profile, { role: 'all', base: 'HEAD', commands: false }).steps[0]?.out ?? '';
+  const failed = () => checkGate(profile, { role: 'all', base: 'HEAD', commands: false }).steps[0]?.out ?? '';
   assert.equal(decision(preTool(profile, bash('pnpm hk approve harness.json'))), 'ask');
   writeFileSync(join(r.root, 'harness.json'), '{ "a": 1 }\n');
   assert.match(failed(), /harness\.json protected: .*Run: hk approve harness\.json\. hk then asks the user in this session/);

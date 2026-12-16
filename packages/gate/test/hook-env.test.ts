@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
-import { hasNode, resolveEnv } from '../src/hook-env.ts';
+import { hasNode, hookEnv, resolveEnv } from '../src/hook-env.ts';
 
 function folder(withNode: boolean): string {
   const dir = mkdtempSync(join(tmpdir(), 'hk-env-'));
@@ -34,4 +34,12 @@ test('resolveEnv adds a node wrapper around the program when no PATH has node', 
   assert.ok(hasNode(path));
   const wrapper = join(path.split(delimiter)[0] ?? '', 'node');
   assert.equal(execFileSync(wrapper, ['cli.js', 'hook'], { encoding: 'utf8' }).trim(), '1 cli.js hook');
+});
+
+test('hookEnv reads the variables of the process at each call', async () => {
+  process.env['HK_TEST_FRESH'] = 'one';
+  assert.equal((await hookEnv())['HK_TEST_FRESH'], 'one');
+  process.env['HK_TEST_FRESH'] = 'two';
+  assert.equal((await hookEnv())['HK_TEST_FRESH'], 'two');
+  delete process.env['HK_TEST_FRESH'];
 });

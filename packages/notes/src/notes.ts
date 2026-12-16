@@ -1,88 +1,8 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join, posix } from 'node:path';
-
-/** The root of the gotcha tree, relative to the repo root. */
-export const NOTES_DIR = '.agents/notes';
-
-/** The maximum number of gotchas in one file of the tree. */
-export const MAX_GOTCHAS = 12;
-
-/** One gotcha: a trap in the files of one folder and one type, and its fix. */
-export type Gotcha = { scope: string; type: string; text: string; date: string };
-
-const LINE = /^- (.+?) \((\d{4}-\d{2}-\d{2})\)$/;
-
-/**
- * Gives the type of a file for the gotcha tree.
- * @param path - A file path.
- * @returns `spec` for a test file, else the file extension, else `any`.
- */
-export function typeOf(path: string): string {
-  const name = basename(path);
-  if (/\.(spec|test)\.[^.]+$/.test(name)) return 'spec';
-  return extname(name).slice(1).toLowerCase() || 'any';
-}
-
-/**
- * Gives the file of the tree that holds the gotchas of one folder and one type.
- * @param scope - The folder, relative to the repo root. An empty text is the repo root.
- * @param type - The file type.
- * @returns The path of the file, relative to the repo root.
- */
-export const fileOf = (scope: string, type: string) => posix.join(NOTES_DIR, scope, `${type}.md`);
-
-/**
- * Reads the gotchas of one file of the tree.
- * @param text - The file text.
- * @param scope - The folder of the file.
- * @param type - The type of the file.
- * @returns The gotchas, in file sequence.
- */
-export function parse(text: string, scope: string, type: string): Gotcha[] {
-  return text.split('\n').flatMap((l) => {
-    const m = LINE.exec(l.trim());
-    return m?.[1] && m[2] ? [{ scope, type, text: m[1], date: m[2] }] : [];
-  });
-}
-
-/**
- * Writes the gotchas of one file of the tree.
- * @param gotchas - The gotchas of one folder and one type.
- * @param scope - The folder.
- * @param type - The type.
- * @returns The file text.
- */
-export function serialize(gotchas: Gotcha[], scope: string, type: string): string {
-  const files = type === 'any' ? 'all files' : `${type} files`;
-  return `# Gotchas for ${files} in ${scope || 'the repo root'}\n\n${gotchas.map((g) => `- ${g.text} (${g.date})`).join('\n')}\n`;
-}
-
-function read(root: string, scope: string, type: string): Gotcha[] {
-  const file = join(root, fileOf(scope, type));
-  return existsSync(file) ? parse(readFileSync(file, 'utf8'), scope, type) : [];
-}
-
-function write(root: string, scope: string, type: string, gotchas: Gotcha[]): void {
-  const file = join(root, fileOf(scope, type));
-  if (!gotchas.length) {
-    rmSync(file, { force: true });
-    return;
-  }
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, serialize(gotchas, scope, type));
-}
-
-/**
- * Reads the full gotcha tree of a repo.
- * @param root - The repo root.
- * @returns All gotchas, sorted by folder and type.
- */
-export function list(root: string): Gotcha[] {
-  const base = join(root, NOTES_DIR);
-  if (!existsSync(base)) return [];
-  const files = readdirSync(base, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.md')).sort();
-  return files.flatMap((f) => read(root, dirname(f) === '.' ? '' : dirname(f).split('\\').join('/'), basename(f, '.md')));
-}
+import { existsSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { causeOf, evictIndex, locate, MAX_GOTCHAS, NOTES_DIR, typeOf, type Gotcha } from './gotcha.ts';
+import { link } from './signatures.ts';
+import { read, write } from './store.ts';
 
 function scopes(path: string): string[] {
   const parts = dirname(path).split('/').filter((p) => p && p !== '.');
@@ -117,13 +37,13 @@ export function select(root: string, paths: string[], limit = MAX_CONTEXT): Gotc
 }
 
 /**
- * Adds a gotcha to the tree. When the file has the same text, the gotcha moves to the end with the date of today.
- * When the file has {@link MAX_GOTCHAS} gotchas, the gotcha that was not added for the longest time goes out.
+ * Adds a gotcha to the tree. When the file has a gotcha with the same cause, no line is new: the gotcha moves to the end with the date of today, the new fix text and 1 more seen count.
+ * When the file has {@link MAX_GOTCHAS} gotchas, the gotcha with the lowest seen count goes out, the oldest first.
  * @param root - The repo root.
- * @param input - The text `<cause> -> <fix>`, a file or folder of the repo, an optional type and `folder` when the path is a folder that does not exist.
- * @returns The gotcha, the gotcha that went out, if any, and `refreshed` when the text was in the file.
+ * @param input - The text `<cause> -> <fix>`, a file or folder of the repo, an optional type, an optional gate error signature and `folder` when the path is a folder that does not exist.
+ * @returns The gotcha, the gotcha that went out, if any, and `refreshed` when the cause was in the file.
  */
-export function add(root: string, input: { text: string; path: string; type?: string; folder?: boolean }): { gotcha: Gotcha; dropped?: Gotcha; refreshed?: boolean } {
+export function add(root: string, input: { text: string; path: string; type?: string; folder?: boolean; sig?: string }): { gotcha: Gotcha; dropped?: Gotcha; refreshed?: boolean } {
   const text = input.text.replace(/\s+/g, ' ').trim();
   if (!/\S\s*->\s*\S/.test(text)) throw new Error('write the gotcha as "<cause> -> <fix>"');
   const path = input.path.replace(/^\.\/?/, '').replace(/\/$/, '');
@@ -131,12 +51,13 @@ export function add(root: string, input: { text: string; path: string; type?: st
   const scope = folder ? path : dirname(path) === '.' ? '' : dirname(path);
   const type = input.type ?? (folder ? 'any' : typeOf(path));
   const now = read(root, scope, type);
-  const gotcha: Gotcha = { scope, type, text, date: new Date().toISOString().slice(0, 10) };
-  const refreshed = now.some((g) => g.text === text);
-  const next = [...now.filter((g) => g.text !== text), gotcha];
-  const dropped = next.length > MAX_GOTCHAS ? next.shift() : undefined;
+  const same = now.find((g) => causeOf(g.text) === causeOf(text));
+  const gotcha: Gotcha = { scope, type, text, date: new Date().toISOString().slice(0, 10), seen: (same?.seen ?? 0) + 1 };
+  const next = [...now.filter((g) => g !== same), gotcha];
+  const dropped = next.length > MAX_GOTCHAS ? next.splice(evictIndex(next.slice(0, -1)), 1)[0] : undefined;
   write(root, scope, type, next);
-  return { gotcha, ...(dropped ? { dropped } : {}), ...(refreshed ? { refreshed } : {}) };
+  if (input.sig) link(root, input.sig, gotcha);
+  return { gotcha, ...(dropped ? { dropped } : {}), ...(same ? { refreshed: true } : {}) };
 }
 
 /**
@@ -147,9 +68,7 @@ export function add(root: string, input: { text: string; path: string; type?: st
  * @returns The number of removed gotchas.
  */
 export function remove(root: string, file: string, words: string): number {
-  const rel = file.startsWith(NOTES_DIR) ? posix.relative(NOTES_DIR, file) : file;
-  const scope = dirname(rel) === '.' ? '' : dirname(rel);
-  const type = basename(rel, '.md');
+  const { scope, type } = locate(file);
   const now = read(root, scope, type);
   const next = now.filter((g) => !g.text.includes(words));
   write(root, scope, type, next);
@@ -170,13 +89,13 @@ export function commonScope(paths: string[]): string {
 /**
  * Stores the lesson of a worker: one gotcha for each type of the changed files, in their common folder.
  * @param root - The repo root.
- * @param lesson - The changed files and the text `<cause> -> <fix>`.
+ * @param lesson - The changed files, the text `<cause> -> <fix>` and an optional gate error signature.
  * @returns The new gotchas.
  */
-export function learn(root: string, lesson: { paths: string[]; text: string }): Gotcha[] {
+export function learn(root: string, lesson: { paths: string[]; text: string; sig?: string }): Gotcha[] {
   const byType = new Map<string, string[]>();
   for (const p of lesson.paths.filter((x) => !x.startsWith(`${NOTES_DIR}/`))) byType.set(typeOf(p), [...(byType.get(typeOf(p)) ?? []), p]);
-  return [...byType].map(([type, files]) => add(root, { text: lesson.text, path: commonScope(files), type, folder: true }).gotcha);
+  return [...byType].map(([type, files], i) => add(root, { text: lesson.text, path: commonScope(files), type, folder: true, ...(lesson.sig && i === 0 ? { sig: lesson.sig } : {}) }).gotcha);
 }
 
 /**
