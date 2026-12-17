@@ -1,6 +1,7 @@
 import { matchesGlob } from 'node:path';
 import { inRange } from './in-range.ts';
 import { installedVersion } from './installed-version.ts';
+import { withOverrides } from './with-overrides.ts';
 
 export type Rule = {
   id: string;
@@ -26,8 +27,17 @@ const touches = (rule: Rule, paths: string[]) =>
 
 const forRole = (rule: Rule, role?: string) => !rule.roles || !role || rule.roles.includes(role);
 
-export function select(rules: Rule[], paths: string[], role?: string): Rule[] {
-  return rules.filter((r) => touches(r, paths) && forRole(r, role));
+/**
+ * Selects the rules for some files and a role. With a root, the `rules.md` notes replace or turn off rules by id.
+ * @param rules - The rules.
+ * @param paths - The files of the task.
+ * @param role - The role id, if any.
+ * @param root - The repo root that holds the notes tree, if any.
+ * @returns The rules that apply.
+ */
+export function select(rules: Rule[], paths: string[], role?: string, root?: string): Rule[] {
+  const chosen = rules.filter((r) => touches(r, paths) && forRole(r, role));
+  return root ? withOverrides(chosen, root, paths) : chosen;
 }
 
 /**

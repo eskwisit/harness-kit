@@ -7,6 +7,7 @@ import { saveBaseline } from './baseline.ts';
 import { context } from './context.ts';
 import { commandUsage, overview, wantsHelp } from './help.ts';
 import { hkRules } from './hk-rules.ts';
+import { ruleIdLines } from './rule-id-lines.ts';
 import { listedPlugins } from './listed-plugins.ts';
 import { KNOWN_COMMANDS, unavailableCommandMessage } from './known-commands.ts';
 import { missingPackage, missingPackageMessage } from './missing-package.ts';
@@ -30,8 +31,9 @@ const builtins: Record<string, Command> = {
     for (const r of roles(load(ctx.root()))) ctx.out(`${r.id}: ${r.does}${r.write.length ? '' : ' (read only)'}`);
     return 0;
   },
-  rules: (_args, ctx) => {
-    for (const line of hkRules(load(ctx.root(), userSettings()))) ctx.out(line);
+  rules: (args, ctx) => {
+    const profile = load(ctx.root(), userSettings());
+    for (const line of args.includes('--ids') ? ruleIdLines(profile) : hkRules(profile)) ctx.out(line);
     return 0;
   },
   context: async (args, ctx) => {
