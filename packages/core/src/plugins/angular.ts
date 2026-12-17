@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { dependsOn } from '../depends-on.ts';
 import type { Plugin } from '../plugin.ts';
+import type { Upstream } from '../upstream.ts';
 import type { Role } from '../roles.ts';
 import type { Rule } from '../rules.ts';
 
@@ -45,5 +46,7 @@ const roles: Role[] = [
   { id: 'styles', does: 'SCSS, tokens, Tailwind classes', write: ['**/*.scss', '**/*.css', '**/*.html'], tier: 'small', commands: ['format', 'style', 'lint'], lines: ['Use tokens. Do not write raw colors or fonts.'] },
 ];
 
+const upstream: Upstream = { title: 'Angular', when: 'Upstream best practices for Angular. Use this skill before you write or review Angular code.', llms: 'https://angular.dev/llms.txt', docs: ['https://angular.dev/style-guide', 'https://angular.dev/best-practices'], mcp: { server: 'angular-cli', tool: 'get_best_practices' }, context7: '/angular/angular' };
+
 /** The Angular plugin. It plugs in when the repo has angular.json or depends on @angular/core. */
-export const angular: Plugin = { id: 'angular', detect: (root) => existsSync(join(root, 'angular.json')) || dependsOn(root, '@angular/core'), rules, roles };
+export const angular: Plugin = { id: 'angular', detect: (root) => existsSync(join(root, 'angular.json')) || dependsOn(root, '@angular/core'), rules, roles, upstream };

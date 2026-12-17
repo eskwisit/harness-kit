@@ -25,6 +25,9 @@ export { docStyles, languageRules, languages, type Language } from './languages.
 export { block, BLOCK_END, BLOCK_START, files as syncFiles, generated, mergeAgents, mergeClaude, outdated, sync, syncPi } from './sync.ts';
 export { hkRules, subagentRules } from './hk-rules.ts';
 export { AGENT_PREFIX, AGENTS_DIR, antigravityAgent, ANTIGRAVITY_AGENTS_DIR, codexAgent, CODEX_AGENTS_DIR, hkCommand, PI_AGENTS_DIR, piSubagent, piSubagents, roleBody, subagent, subagents } from './subagents.ts';
+export { SKILL_DIRS, staleSkills, upstreamFiles } from './upstream-files.ts';
+export { upstreamSkill } from './upstream-skill.ts';
+export type { Upstream } from './upstream.ts';
 export { agentFiles, HOOK_FILES, HOOK_MARK, hookShell, mergeEvents, STOP_LOOPS } from './agent-files.ts';
 export { agentPermissions, claudeEntries, CLAUDE_SETTINGS, CODEX_RULES, codexRules, CURSOR_CLI, cursorEntries, DESTRUCTIVE_STARTS, mergePermissions, shellTiers, type ShellTiers } from './agent-permissions.ts';
 export { readOwned, recordOwned, type OwnedSettings } from './owned-settings.ts';

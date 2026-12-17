@@ -1,5 +1,6 @@
 import { dependsOn } from '../depends-on.ts';
 import type { Plugin } from '../plugin.ts';
+import type { Upstream } from '../upstream.ts';
 import type { Rule } from '../rules.ts';
 
 const SIGNALS = '@ngrx/signals';
@@ -25,5 +26,7 @@ const rules: Rule[] = [
   rule('pure', 'Keep reducers pure. Put side effects in effects or rxMethod.'),
 ];
 
+const upstream: Upstream = { title: 'NgRx', when: 'Upstream best practices for NgRx. Use this skill before you write or review NgRx signal stores or stores.', docs: ['https://ngrx.io/guide/signals', 'https://ngrx.io/guide/store'] };
+
 /** The NgRx plugin. It plugs in when the repo depends on @ngrx/signals or @ngrx/store. */
-export const ngrx: Plugin = { id: 'ngrx', detect: (root) => dependsOn(root, SIGNALS) || dependsOn(root, STORE), rules };
+export const ngrx: Plugin = { id: 'ngrx', detect: (root) => dependsOn(root, SIGNALS) || dependsOn(root, STORE), rules, upstream };

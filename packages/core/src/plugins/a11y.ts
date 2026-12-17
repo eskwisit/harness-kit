@@ -28,5 +28,6 @@ const rules: Rule[] = [
 export const a11y: Plugin = {
   id: 'a11y',
   rules,
+  upstream: { title: 'WAI-ARIA Authoring Practices', when: 'Upstream best practices for accessible widgets. Use this skill before you write or review ARIA roles, keyboard handling or focus.', docs: ['https://www.w3.org/WAI/ARIA/apg/'] },
   roles: [{ id: 'a11y', does: 'WAI-ARIA, keyboard and contrast repairs', write: VIEW, tier: 'mid', commands: ['lint', 'test'], lines: ['Follow WAI-ARIA Authoring Practices.', 'Change only the behavior or layout that the repair makes necessary.'] }],
 };

@@ -1,5 +1,6 @@
 import { dependsOn } from '../depends-on.ts';
 import type { Plugin } from '../plugin.ts';
+import type { Upstream } from '../upstream.ts';
 import type { Rule } from '../rules.ts';
 
 const GLOBS = ['**/*.css', '**/*.scss', '**/*.html', '**/*.ts'];
@@ -15,5 +16,7 @@ const rules: Rule[] = [
   rule('apply', 'Use @apply only in shared base styles, not in each component.'),
 ];
 
+const upstream: Upstream = { title: 'Tailwind CSS', when: 'Upstream best practices for Tailwind CSS. Use this skill before you write or review Tailwind classes or config.', docs: ['https://tailwindcss.com/docs'] };
+
 /** The Tailwind plugin. It plugs in when the repo depends on tailwindcss. */
-export const tailwind: Plugin = { id: 'tailwind', detect: (root) => dependsOn(root, 'tailwindcss'), rules };
+export const tailwind: Plugin = { id: 'tailwind', detect: (root) => dependsOn(root, 'tailwindcss'), rules, upstream };

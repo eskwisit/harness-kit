@@ -29,3 +29,14 @@ These stack plugins start when `package.json` names their package:
 | `echarts` | `echarts` or `ngx-echarts` |
 
 To turn off a plugin, add `"!<id>"` to `plugins` in `harness.json`. For example, `"!tailwind"`.
+
+## Upstream skills
+
+Some stack plugins know where the library authors publish their best practices. For each such plugin that the repo uses, `hk sync` writes an Agent Skill. The skill follows the [Agent Skills specification](https://agentskills.io/specification).
+
+- The skill is `hk-<id>/SKILL.md`. hk writes it to `.agents/skills` for all agents, and to `.claude/skills` for Claude Code.
+- The agent loads only the short description at first. It reads the steps of the skill when the task is about the library.
+- The steps name the MCP tool, the `llms.txt` file, the Context7 library and the documentation pages of the authors.
+- The repo rules from `hk context` come first, before the advice of the authors.
+- The skill has `generator: hk` in its metadata. When a plugin is not in use, `hk sync` removes its skill. `hk sync` does not change a skill that you wrote.
+- A plugin gives its sources in the `upstream` field of `Plugin`.

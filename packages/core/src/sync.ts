@@ -6,6 +6,7 @@ import { agentPermissions } from './agent-permissions.ts';
 import { repoSubagentFolders } from './agent-registry.ts';
 import { readOwned, recordOwned, type OwnedSettings } from './owned-settings.ts';
 import type { Profile } from './profile.ts';
+import { staleSkills, upstreamFiles } from './upstream-files.ts';
 import { AGENT_PREFIX, hkCommand, PI_AGENTS_DIR, piSubagents } from './subagents.ts';
 
 /** The first line of the hk section in AGENTS.md. */
@@ -75,6 +76,7 @@ function desired(profile: Profile, before: (rel: string) => string | null, owned
     'CLAUDE.md': mergeClaude(before('CLAUDE.md')),
     ...agentFiles(profile, before),
     ...agentPermissions(profile.agents, before, owned).files,
+    ...upstreamFiles(profile),
   };
 }
 
@@ -122,7 +124,7 @@ function extra(profile: Profile, keep: Record<string, string>): string[] {
   return repoSubagentFolders().flatMap(({ dir: rel }) => {
     const dir = join(profile.root, rel);
     return existsSync(dir) ? readdirSync(dir).map((f) => `${rel}/${f}`) : [];
-  }).filter((rel) => isAgentFile(rel) && !(rel in keep));
+  }).filter((rel) => isAgentFile(rel) && !(rel in keep)).concat(staleSkills(profile.root, keep));
 }
 
 /**

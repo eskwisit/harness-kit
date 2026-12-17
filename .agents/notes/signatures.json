@@ -1,6 +1,14 @@
 {
+  "454935ab1cea": {
+    "file": ".agents/notes/any.md",
+    "cause": "edit of harness.json without approval"
+  },
   "87bbf3b07158": {
     "file": ".agents/notes/any.md",
     "cause": "gate test step ran run-many over all projects and hit the 10 min timeout under host load"
+  },
+  "b8efc6e9fab1": {
+    "file": ".agents/notes/any.md",
+    "cause": "dead store before reassign (no-useless-assignment)"
   }
 }

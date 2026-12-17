@@ -9,6 +9,7 @@ import type { Profile } from './profile.ts';
 import type { Role } from './roles.ts';
 import { forVersions, type Rule } from './rules.ts';
 import type { SessionHooks } from './session.ts';
+import type { Upstream } from './upstream.ts';
 
 /** A lesson from a worker: a trap in some files and its fix. */
 export type Lesson = { paths: string[]; text: string; sig?: string };
@@ -16,7 +17,7 @@ export type Lesson = { paths: string[]; text: string; sig?: string };
 /** The agent programs that hk writes subagents for. */
 export type AgentHost = 'claude' | 'pi';
 
-/** What one harness gives to hk: an id, a stack test, agent rules, roles, subcommands, gate checks, context lines, a store for the lessons of the workers, a recall of the gotchas of a gate error signature, new messages for the session, a step at the start of a session, the worktree of an agent session and the models of a role. */
+/** What one harness gives to hk: an id, a stack test, agent rules, roles, subcommands, gate checks, context lines, a store for the lessons of the workers, a recall of the gotchas of a gate error signature, new messages for the session, a step at the start of a session, the worktree of an agent session and the models of a role and the upstream best practices of the library. */
 export type Plugin = {
   id?: string;
   detect?: (root: string) => boolean;
@@ -31,6 +32,7 @@ export type Plugin = {
   start?: (root: string) => string[];
   session?: SessionHooks;
   models?: (profile: Profile, role: Role, host: AgentHost) => string[];
+  upstream?: Upstream;
 };
 
 /** The harnesses that hk always tries to load. */
