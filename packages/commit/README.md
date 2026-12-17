@@ -15,6 +15,7 @@ pnpm add -D @eskwisit/core @eskwisit/ste @eskwisit/commit
 | `hk commit -m "<subject>" -- <paths>` | Checks the subject, then makes one commit with only these paths. If the paths are in more than one scope group, it makes one commit for each group, in the `commit.order` sequence. Each commit has the scope of its group (only if the scope list has it) and the same summary. The type is `test` for test files only and `docs` for Markdown files only. In a session checkout, hk then puts the commits on the branch where the session started. |
 | `hk commit describe <rev> -m "<subject>"` | Checks the subject, then gives it to an existing jj commit. jj does not change an immutable commit. |
 | `hk commit check <file>` | Checks the subject in the file. hk does not add itself to the git hooks. |
+| `hk commit --single -m "<subject>" -- <paths>` | Makes one commit with all the paths, also when they are in more than one scope group. Use it for a release commit. |
 | `hk commit plan` | Shows the changed files in groups, one group for each scope, in commit sequence. Set the sequence with `"commit": { "order": ["deps", "data", "*", "app-*"] }`. `*` is the position of the other scopes. |
 
 ## Message rules
