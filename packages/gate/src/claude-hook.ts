@@ -12,6 +12,7 @@ import { CHANGE_TOOLS, WRITE_TOOLS } from './tool-sets.ts';
 import { agentNews, agentStart, withNews } from './agent-hook.ts';
 import { delegateHint } from './delegate-hint.ts';
 import { delegateGuard } from './delegate-guard.ts';
+import { contextGuard, contextSeen } from './context-guard.ts';
 
 /** The JSON that Claude Code sends to a command hook on stdin. */
 export type HookInput = {
@@ -133,7 +134,9 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
   const profile = workProfile(sess, main, user);
   if (event === 'PreToolUse') {
     baseline(profile, input);
-    return sessionGuard(sess, input) ?? preTool(profile, input) ?? delegateGuard(profile, input) ?? agentStart(profile.root, input);
+    const out = sessionGuard(sess, input) ?? contextGuard(profile, input) ?? preTool(profile, input) ?? delegateGuard(profile, input);
+    if (!out) contextSeen(input);
+    return out ?? agentStart(profile.root, input);
   }
   if (!['SessionStart', 'PostToolUse', 'UserPromptSubmit', 'Stop'].includes(event)) return null;
   const session = input.session_id ?? 'default';

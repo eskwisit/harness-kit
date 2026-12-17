@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { git } from '@eskwisit/core';
+import { git, llmMarkdown } from '@eskwisit/core';
 import type { Limits } from '@eskwisit/core';
 import { finding, live, type Check, type Finding } from './types.ts';
 
@@ -9,6 +9,7 @@ export function kindOf(path: string): keyof Limits | null {
   if (/\.(c|m)?[jt]sx?$/.test(path)) return 'ts';
   if (path.endsWith('.html')) return 'html';
   if (/\.s?css$/.test(path)) return 'scss';
+  if (llmMarkdown(path)) return 'llm';
   if (path.endsWith('.md')) return 'md';
   return null;
 }

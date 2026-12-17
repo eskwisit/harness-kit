@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-/** What the hook keeps for one session: the folders with gotchas shown, the number of blocked stops in this turn, the protected files that the Stop checks accept, and the lines for the agent that wait for its next prompt. */
-export type HookState = { folders: string[]; blocks: number; known?: string[]; news?: string[] };
+/** What the hook keeps for one session: the folders with gotchas shown, the number of blocked stops in this turn, the protected files that the Stop checks accept, the lines for the agent that wait for its next prompt, and whether the session ran `hk context`. */
+export type HookState = { folders: string[]; blocks: number; known?: string[]; news?: string[]; context?: boolean };
 
 const stateFile = (session: string) => join(tmpdir(), 'hk-hook', `${session.replace(/[^\w-]/g, '_')}.json`);
 

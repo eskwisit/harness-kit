@@ -31,14 +31,14 @@ test('agentRules gives no line for the defaults, and one line for each other set
   assert.match(lines.join('\n'), /`curl \*`[\s\S]*`ls`[\s\S]*`pnpm exec hk commit`[\s\S]*Do not push[\s\S]*rm -r[\s\S]*short replies/);
 });
 
-test('the rules of the agents block go to the hk rules, hk context and the subagent files of each agent', () => {
+test('the rules of the agents block go to the hk rules and hk context, and each subagent file points to hk context', () => {
   const { root } = repo({ 'harness.json': JSON.stringify({ agents: SETTINGS }), 'pnpm-lock.yaml': '' });
   const profile = load(root);
   assert.match(hkRules(profile).join('\n'), /Do not push\. The user pushes\./);
   assert.match(context(profile, [], 'implementer'), /Do not push\. The user pushes\./);
   for (const agent of AGENTS) {
     if (!agent.subagents) continue;
-    const rule = agent.subagents.shared ? /hk context/ : /Do not push\. The user pushes\./;
+    const rule = /hk context/;
     for (const role of roles(profile)) assert.match(agent.subagents.write(profile, role), rule, `${agent.id}: ${role.id}`);
   }
 });

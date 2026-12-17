@@ -41,6 +41,15 @@ test('limits: file and function length', () => {
   assert.equal(f.length, 2);
 });
 
+test('limits: markdown for the llm has the llm limit, other markdown the md limit', () => {
+  const r = repo();
+  const text = `${'line\n'.repeat(50)}`;
+  r.write({ '.claude/skills/x/SKILL.md': text, 'AGENTS.md': text, 'docs/guide.md': text });
+  const f = run(r, ['limits'], { limits: { ts: 30, fn: 40, html: 80, scss: 120, spec: 300, md: 60, llm: 40 } });
+  assert.deepEqual(f.map((x) => x.file).sort(), ['.claude/skills/x/SKILL.md', 'AGENTS.md']);
+  assert.match(f[0]!.message, /50 lines, max 40 for llm: split it/);
+});
+
 test('naming: kebab of class, no dot suffix, no Component suffix', () => {
   const r = repo();
   r.write({

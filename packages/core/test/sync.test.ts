@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { block, BLOCK_END, BLOCK_START, generated, mergeAgents, mergeClaude, outdated, sync, syncPi } from '../src/sync.ts';
+import { context } from '../src/context.ts';
 import { hkRules, subagentRules } from '../src/hk-rules.ts';
 import { role, roles } from '../src/roles.ts';
 import { AGENTS, repoSubagentFolders, subagentPath } from '../src/agent-registry.ts';
@@ -104,7 +105,7 @@ test('the hk section of AGENTS.md is one line, and sync replaces the long sectio
   assert.equal(readFileSync(join(r.root, 'AGENTS.md'), 'utf8'), `# Team\n\nOur rules.\n\n${block(r.profile()).trimEnd()}\n\nMore rules.\n`);
 });
 
-test('each repo subagent file of each agent has the shared hk rules and no line of the coordinator', () => {
+test('no subagent file has a shared rule line, and hk context gives each of them once', () => {
   const profile = repo().profile();
   const folders = AGENTS.flatMap((a) => (a.subagents ? [{ id: a.id, ...a.subagents }] : []));
   assert.deepEqual(folders.filter((f) => !f.shared).map((f) => f.id), ['claude', 'codex', 'antigravity']);
@@ -114,9 +115,12 @@ test('each repo subagent file of each agent has the shared hk rules and no line 
       assert.doesNotMatch(text, /Commit only with|ASD-STE100|notes add/, f.id);
       continue;
     }
-    for (const rule of subagentRules(profile)) assert.ok(text.includes(rule), `${f.id}: ${rule}`);
-    assert.doesNotMatch(text, / plan "|Divide each request|agents start/, f.id);
+    for (const rule of subagentRules(profile)) assert.ok(!text.includes(rule), `${f.id}: ${rule}`);
+    assert.match(text, /hk context <paths> --role explorer`\. It gives the rules of the repo/, f.id);
   }
+  const out = context(profile, [], 'explorer').split('\n');
+  for (const rule of subagentRules(profile)) assert.equal(out.filter((l) => l === `- ${rule}`).length, 1, rule);
+  assert.equal(out.filter((l) => l === 'Rules:').length, 1);
 });
 
 test('a PI-Desktop subagent gets its first model and the next models as fallback models', () => {

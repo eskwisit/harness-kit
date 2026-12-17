@@ -7,6 +7,10 @@
     "file": ".agents/notes/any.md",
     "cause": "gate test step ran run-many over all projects and hit the 10 min timeout under host load"
   },
+  "92de231d479b": {
+    "file": ".agents/notes/packages/skills/any.md",
+    "cause": "\"covers\" is not ste"
+  },
   "b8efc6e9fab1": {
     "file": ".agents/notes/any.md",
     "cause": "dead store before reassign (no-useless-assignment)"

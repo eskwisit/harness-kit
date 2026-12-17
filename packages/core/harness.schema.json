@@ -50,7 +50,8 @@
         "html": { "$ref": "#/$defs/limit" },
         "scss": { "$ref": "#/$defs/limit" },
         "spec": { "$ref": "#/$defs/limit" },
-        "md": { "$ref": "#/$defs/limit" }
+        "md": { "$ref": "#/$defs/limit" },
+        "llm": { "$ref": "#/$defs/limit", "description": "Max lines of a markdown file that an LLM reads: SKILL.md and skill references, notes, subagent files, AGENTS.md, CLAUDE.md. Other markdown uses md." }
       }
     },
     "ste": {

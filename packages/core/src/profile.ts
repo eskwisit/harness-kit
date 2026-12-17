@@ -19,6 +19,7 @@ export type Limits = {
   scss: number;
   spec: number;
   md: number;
+  llm: number;
 };
 
 export type Profile = {
@@ -63,7 +64,7 @@ export const PROFILE_SCHEMA = './node_modules/@eskwisit/core/harness.schema.json
 
 export const DEFAULT_CHECKS = ['protected', 'bypass', 'comments', 'docs', 'limits', 'notes', 'ste'];
 
-export const DEFAULT_LIMITS: Limits = { ts: 200, fn: 40, html: 80, scss: 120, spec: 300, md: 60 };
+export const DEFAULT_LIMITS: Limits = { ts: 200, fn: 40, html: 80, scss: 120, spec: 300, md: 60, llm: 40 };
 
 export const COMMIT_TYPES = ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test'];
 

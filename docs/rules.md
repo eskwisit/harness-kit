@@ -40,3 +40,9 @@ Some stack plugins know where the library authors publish their best practices. 
 - The repo rules from `hk context` come first, before the advice of the authors.
 - The skill has `generator: hk` in its metadata. When a plugin is not in use, `hk sync` removes its skill. `hk sync` does not change a skill that you wrote.
 - A plugin gives its sources in the `upstream` field of `Plugin`.
+
+## Limits for files that an LLM reads
+
+The `llm` limit in `limits` is the maximum number of lines of a markdown file that an LLM reads. The default is 40. These files use it: `SKILL.md`, the files of a skill, notes, subagent files, `AGENTS.md` and `CLAUDE.md`. Other markdown files use `md`.
+
+A subagent file has only the lines of its role. It tells the agent to run `hk context <paths> --role <id>`. This command gives the shared rules, one time.

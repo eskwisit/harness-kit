@@ -6,6 +6,7 @@ import { pluginRules } from './plugin.ts';
 import { languageRules } from './languages.ts';
 import { CORE, select } from './rules.ts';
 import { role as getRole, type Role } from './roles.ts';
+import { subagentRules } from './hk-rules.ts';
 import { agentRules } from './agent-settings.ts';
 import { hasMumble } from './has-mumble.ts';
 import { hkCommand } from './subagents.ts';
@@ -22,8 +23,13 @@ export function context(profile: Profile, paths: string[], roleId?: string): str
     ...(r ? roleLimits(r) : []),
   ].filter(Boolean);
   const rules = select([...CORE, ...languageRules(profile), ...pluginRules(profile)], paths, roleId).map((x) => `- ${x.text}`);
-  const agent = agentRules(profile.agents, hkCommand(profile), hasMumble(profile.root)).map((l) => `- ${l}`);
-  return [...head, ...rules, ...agent, ...profileMcpLines(profile, roleId, true).map((l) => `- ${l}`), ...catalogs(profile, roleId)].join('\n');
+  return [...head, ...rules, ...sharedRules(profile, roleId), ...catalogs(profile, roleId)].join('\n');
+}
+
+function sharedRules(profile: Profile, roleId?: string): string[] {
+  const hk = hkCommand(profile);
+  const lines = [...(roleId ? subagentRules(profile) : []), ...agentRules(profile.agents, hk, hasMumble(profile.root)), ...profileMcpLines(profile, roleId, true)];
+  return lines.length ? ['Rules:', ...[...new Set(lines)].map((l) => `- ${l}`)] : [];
 }
 
 function catalogs(profile: Profile, roleId?: string): string[] {

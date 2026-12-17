@@ -52,9 +52,8 @@ test('compatibility has a limit of 500 chars', () => {
   has(specProblems(FILE, doc('name: my-skill', 'description: D.', `compatibility: ${'c'.repeat(501)}`)), /compatibility has 501/);
 });
 
-test('a long body gives a warning', () => {
-  const text = `${MIN}${'line\n'.repeat(500)}`;
-  has(specProblems(FILE, text), /move detail to references\//);
+test('a long body gives no problem: the llm limit of the hk gate covers the length', () => {
+  assert.deepEqual(specProblems(FILE, `${MIN}${'line\n'.repeat(600)}`), []);
 });
 
 test('migrate output passes specProblems, with unknown keys under metadata', () => {

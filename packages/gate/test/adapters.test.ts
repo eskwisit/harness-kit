@@ -108,21 +108,29 @@ test('pending keeps text until a drain, and newPrompt tells a changed prompt', (
 
 test('agentHook denies a Codex patch of a protected file, and asks in Antigravity', async () => {
   const { root } = repo(FLAT);
-  const patch = { hook_event_name: 'PreToolUse', session_id: randomUUID(), tool_name: 'apply_patch', tool_input: { command: '*** Update File: src/a.ts\n*** Update File: harness.json\n' } };
+  const session = randomUUID();
+  await agentHook('codex', { hook_event_name: 'PreToolUse', session_id: session, tool_name: 'Bash', tool_input: { command: 'hk context src' } }, root);
+  const patch = { hook_event_name: 'PreToolUse', session_id: session, tool_name: 'apply_patch', tool_input: { command: '*** Update File: src/a.ts\n*** Update File: harness.json\n' } };
   const out = (await agentHook('codex', patch, root)) as { hookSpecificOutput: { permissionDecision: string } };
   assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
-  const write = { hookEventName: 'PreToolUse', conversationId: randomUUID(), workspacePaths: [root], toolCall: { name: 'write_file', args: { Path: `${root}/harness.json` } } };
+  const conversationId = randomUUID();
+  await agentHook('antigravity', { hookEventName: 'PreToolUse', conversationId, workspacePaths: [root], toolCall: { name: 'run_command', args: { CommandLine: 'hk context src' } } }, root);
+  const write = { hookEventName: 'PreToolUse', conversationId, workspacePaths: [root], toolCall: { name: 'write_file', args: { Path: `${root}/harness.json` } } };
   assert.deepEqual(((await agentHook('antigravity', write, '/elsewhere')) as { decision: string }).decision, 'ask');
 });
 
 test('agentHook allows one Codex or Cursor change of a protected file after hk approve', async () => {
   const { root } = repo(FLAT);
-  const patch = () => ({ hook_event_name: 'PreToolUse', session_id: randomUUID(), tool_name: 'apply_patch', tool_input: { command: '*** Update File: harness.json\n' } });
+  const session = randomUUID();
+  await agentHook('codex', { hook_event_name: 'PreToolUse', session_id: session, tool_name: 'Bash', tool_input: { command: 'hk context src' } }, root);
+  const patch = () => ({ hook_event_name: 'PreToolUse', session_id: session, tool_name: 'apply_patch', tool_input: { command: '*** Update File: harness.json\n' } });
   const decision = async () => ((await agentHook('codex', patch(), root)) as { hookSpecificOutput?: { permissionDecision: string } } | null)?.hookSpecificOutput?.permissionDecision;
   grant(root, ['harness.json']);
   assert.equal(await decision(), undefined);
   assert.equal(await decision(), 'deny');
-  const write = { hook_event_name: 'preToolUse', conversation_id: randomUUID(), workspace_roots: [root], tool_name: 'Write', tool_input: { path: 'harness.json' } };
+  const conversation = randomUUID();
+  await agentHook('cursor', { hook_event_name: 'beforeShellExecution', conversation_id: conversation, workspace_roots: [root], command: 'hk context src' }, root);
+  const write = { hook_event_name: 'preToolUse', conversation_id: conversation, workspace_roots: [root], tool_name: 'Write', tool_input: { path: 'harness.json' } };
   grant(root, ['harness.json']);
   assert.deepEqual(await agentHook('cursor', write, root), { permission: 'allow' });
   assert.equal(((await agentHook('cursor', write, root)) as { permission: string }).permission, 'deny');

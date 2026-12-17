@@ -47,7 +47,7 @@ Migrate writes a YAML header that is correct for the Agent Skills spec. It puts 
 - `name` has 1 to 64 characters of `a-z`, `0-9` and `-`. It has no leading or trailing hyphen and no `--`. It is the same as the folder name.
 - `description` is not empty and has 1024 characters or fewer.
 - `compatibility` has 500 characters or fewer.
-- A body of more than 500 lines gives a warning. Put the long text in `references/`.
+- The hk gate `llm` limit controls the length of SKILL.md and of each file in `references/`.
 
 The check reports the spec problems first. It reports the `harness.json` problems after them.
 

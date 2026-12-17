@@ -1,7 +1,6 @@
 import { basename, dirname } from 'node:path';
 
 const ALLOWED = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools']);
-const MAX_BODY_LINES = 500;
 
 type Field = { value: string; empty: boolean };
 
@@ -63,7 +62,5 @@ export function specProblems(file: string, text: string): string[] {
   if (end < 0) return [`${file}: the front matter has no closing --- line; add it`];
   const fields = parseFields(lines.slice(1, end));
   if (!fields) return [`${file}: the front matter must be key: value pairs; fix the lines that are not`];
-  const body = lines.slice(end + 1);
-  const long = body.length > MAX_BODY_LINES ? [`${file}: warning: the body has ${body.length} lines; move detail to references/ to keep it under ${MAX_BODY_LINES}`] : [];
-  return [...fieldProblems(file, fields), ...long];
+  return fieldProblems(file, fields);
 }
