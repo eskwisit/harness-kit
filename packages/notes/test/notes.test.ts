@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { repo } from '@eskwisit/core/testing';
@@ -88,4 +88,13 @@ test('check: file name, gotcha form and maximum', () => {
   assert.deepEqual(checkNotes(['.agents/notes/x/ts.md'], read), []);
   assert.match(checkNotes(['.agents/notes/bad.md'], read)[0]?.message ?? '', /cause/);
   assert.match(checkNotes(['.agents/notes/Ts.md'], read)[0]?.message ?? '', /name the file/);
+});
+
+test('rules type adds an override line by rule id', () => {
+  const { root } = repo({});
+  const r = add(root, { text: 'a11y.name: off', path: 'src', type: 'rules', folder: true });
+  assert.equal(r.gotcha.type, 'rules');
+  assert.throws(() => add(root, { text: 'no id here', path: 'src', type: 'rules', folder: true }));
+  assert.equal(add(root, { text: 'a11y.name: Label it.', path: 'src', type: 'rules', folder: true }).refreshed, true);
+  assert.deepEqual(checkNotes(['.agents/notes/src/rules.md'], (f) => readFileSync(join(root, f), 'utf8')), []);
 });

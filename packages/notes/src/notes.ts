@@ -45,13 +45,15 @@ export function select(root: string, paths: string[], limit = MAX_CONTEXT): Gotc
  */
 export function add(root: string, input: { text: string; path: string; type?: string; folder?: boolean; sig?: string }): { gotcha: Gotcha; dropped?: Gotcha; refreshed?: boolean } {
   const text = input.text.replace(/\s+/g, ' ').trim();
-  if (!/\S\s*->\s*\S/.test(text)) throw new Error('write the gotcha as "<cause> -> <fix>"');
+  const isRule = input.type === 'rules';
+  if (isRule ? !/^[a-z0-9][\w.-]*: \S/.test(text) : !/\S\s*->\s*\S/.test(text)) throw new Error(isRule ? 'write the rule as "<rule-id>: <text>" or "<rule-id>: off"' : 'write the gotcha as "<cause> -> <fix>"');
   const path = input.path.replace(/^\.\/?/, '').replace(/\/$/, '');
   const folder = !path || input.folder === true || input.path.endsWith('/') || (existsSync(join(root, path)) && statSync(join(root, path)).isDirectory());
   const scope = folder ? path : dirname(path) === '.' ? '' : dirname(path);
   const type = input.type ?? (folder ? 'any' : typeOf(path));
   const now = read(root, scope, type);
-  const same = now.find((g) => causeOf(g.text) === causeOf(text));
+  const key = (t: string) => (isRule ? (t.split(':')[0] ?? '').trim() : causeOf(t));
+  const same = now.find((g) => key(g.text) === key(text));
   const gotcha: Gotcha = { scope, type, text, date: new Date().toISOString().slice(0, 10), seen: (same?.seen ?? 0) + 1 };
   const next = [...now.filter((g) => g !== same), gotcha];
   const dropped = next.length > MAX_GOTCHAS ? next.splice(evictIndex(next.slice(0, -1)), 1)[0] : undefined;
