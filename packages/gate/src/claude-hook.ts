@@ -6,6 +6,8 @@ import { shellDecision } from './shell-rules.ts';
 import { checkFindings, editFindings } from './edit-check.ts';
 import { filePaths as paths, isProtected, relPath } from './paths.ts';
 import { readState, writeState, type HookState } from './hook-state.ts';
+import { steEditFindings } from './ste-edit-findings.ts';
+import { steRules } from './ste-rules.ts';
 import { postTool } from './post-tool.ts';
 import { openSession, sessionEnd, sessionGuard, sessionLand, sessionStart, takeSessionNews, workProfile } from './session-hook.ts';
 import { CHANGE_TOOLS, WRITE_TOOLS } from './tool-sets.ts';
@@ -105,7 +107,7 @@ export function start(profile: Profile, plugins: Plugin[], hasJj: () => boolean 
   const written = sync(load(profile.root), false);
   if (written.some((p) => /^\.(claude|codex|cursor|agents\/agents)\//.test(p))) lines.push('The changed subagent files start in the next session.');
   if (written.length) lines.push(`hk wrote ${written.join(', ')}.`);
-  return [...lines, RULES_HEAD, ...hkRules(profile)].join('\n');
+  return [...lines, RULES_HEAD, ...hkRules(profile), ...steRules(profile)].join('\n');
 }
 
 const contextOutput = (event: string, parts: (string | null)[]) => {
@@ -165,8 +167,9 @@ function context(profile: Profile, plugins: Plugin[], input: HookInput, state: H
   const mail = plugins.map((p) => p.inbox?.(profile.root) ?? '').filter(Boolean).join('\n');
   const jj = post && input.tool_name === 'Bash' ? jjAfterShell(profile.root, String(input.tool_input?.['command'] ?? ''), jjInstalled) : null;
   const edit = post && WRITE_TOOLS.has(input.tool_name ?? '') ? editFindings(profile, filePaths(input).flatMap((f) => relPath(profile.root, f) ?? []), checks, state.known ?? []) : null;
+  const ste = post && WRITE_TOOLS.has(input.tool_name ?? '') ? steEditFindings(profile, filePaths(input).flatMap((f) => relPath(profile.root, f) ?? [])) : null;
   const prompt = event === 'UserPromptSubmit';
-  const parts = [prompt ? delegateHint(profile) : null, prompt ? takeSessionNews(state) : null, jj, post ? postTool(profile, input, state, lines) : null, edit, mail, news];
+  const parts = [prompt ? delegateHint(profile) : null, prompt ? takeSessionNews(state) : null, jj, post ? postTool(profile, input, state, lines) : null, edit, ste, mail, news];
   return withNews(contextOutput(event, parts), news);
 }
 
