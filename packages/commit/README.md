@@ -12,14 +12,16 @@ pnpm add -D @eskwisit/core @eskwisit/ste @eskwisit/commit
 
 | Command | Result |
 | --- | --- |
-| `hk commit -m "<subject>" -- <paths>` | Checks the subject, then makes one commit with only these paths. |
+| `hk commit -m "<subject>" -- <paths>` | Checks the subject, then makes one commit with only these paths. If the paths are in more than one scope group, it makes one commit for each group, in the `commit.order` sequence. Each commit has the scope of its group (only if the scope list has it) and the same summary. The type is `test` for test files only and `docs` for Markdown files only. In a session checkout, hk then puts the commits on the branch where the session started. |
 | `hk commit describe <rev> -m "<subject>"` | Checks the subject, then gives it to an existing jj commit. jj does not change an immutable commit. |
-| `hk commit check <file>` | Checks the subject in the file. Use it in the `commit-msg` hook. |
+| `hk commit check <file>` | Checks the subject in the file. hk does not add itself to the git hooks. |
 | `hk commit plan` | Shows the changed files in groups, one group for each scope, in commit sequence. Set the sequence with `"commit": { "order": ["deps", "data", "*", "app-*"] }`. `*` is the position of the other scopes. |
 
 ## Message rules
 
-If the repo has a commitlint config, `hk commit` uses the commitlint of the repo for the format. Install `@commitlint/cli` in the repo. A commitlint config is a `.commitlintrc*` file, a `commitlint.config.*` file or a `commitlint` key in `package.json`.
+If the repo has a commitlint config, `hk commit` uses the commitlint of the repo for the format.
+
+It gets the types, the scopes and the header limit from `commitlint --print-config`. Install `@commitlint/cli` in the repo. A commitlint config is a `.commitlintrc*` file, a `commitlint.config.*` file or a `commitlint` key in `package.json`.
 
 If the repo has no commitlint config, these rules apply. They come from the `Conventional Commits` standard and the Angular commit rules:
 

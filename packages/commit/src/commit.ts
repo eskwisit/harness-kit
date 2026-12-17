@@ -1,11 +1,12 @@
 import { matchesGlob } from 'node:path';
-import { attachHead, fileset, git, gitRaw, jj, jjSigning, usesJj } from '@eskwisit/core';
+import { attachHead, fileset, git, gitRaw, hasCommitlint, jj, jjSigning, usesJj } from '@eskwisit/core';
 import type { Profile } from '@eskwisit/core';
 import { fillAuthor } from './fill-author.ts';
-import { commitlint, hasCommitlint } from './commitlint.ts';
+import { commitlint } from './commitlint.ts';
 import { sortGroups } from './order.ts';
 
-const HEADER = /^(?<type>[a-z]+)(?:\((?<scope>[a-z0-9,-]+)\))?(?<bang>!)?: (?<summary>.+)$/;
+/** Matches the header of a commit message: type, optional scope, optional breaking mark and summary. */
+export const HEADER = /^(?<type>[a-z]+)(?:\((?<scope>[a-z0-9,-]+)\))?(?<bang>!)?: (?<summary>.+)$/;
 const AI = /\b(claude|anthropic|openai|chatgpt|gpt-?\d|copilot|ai[- ](generated|assisted)|generated (with|by)|co-authored-by|pi-desktop)\b|🤖/i;
 const IMPERATIVE_ED_ING = new Set(['seed', 'embed', 'feed', 'proceed', 'need', 'bring', 'string', 'ring', 'shed', 'bleed', 'breed', 'speed', 'succeed', 'exceed']);
 const MAX_HEADER = 72;
@@ -47,7 +48,8 @@ function defaultErrors(text: string, profile: Profile): string[] {
   const scopes = scope?.split(',') ?? [];
   const bad = scopes.filter((s) => profile.commit.scopes.length && !profile.commit.scopes.includes(s));
   if (bad.length) errors.push(`scope "${bad.join(',')}" not in: ${profile.commit.scopes.join(', ')}`);
-  if (header.length > MAX_HEADER) errors.push(`header has ${header.length} characters, max ${MAX_HEADER}`);
+  const max = profile.commit.headerMax ?? MAX_HEADER;
+  if (header.length > max) errors.push(`header has ${header.length} characters, max ${max}`);
   return [...errors, ...styleErrors(summary)];
 }
 
