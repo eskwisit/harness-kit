@@ -17,5 +17,5 @@ await releaseChangelog({ version: workspaceVersion, versionData: projectsVersion
 
 if (!dryRun) {
   const manifests = Object.keys(projectsVersionData).map((name) => `packages/${name.replace('@eskwisit/', '')}/package.json`);
-  execFileSync('pnpm', ['hk', 'commit', '-m', `chore(release): publish version ${workspaceVersion}`, '--', 'CHANGELOG.md', ...manifests], { stdio: 'inherit' });
+  execFileSync('pnpm', ['hk', 'commit', '--single', '-m', `chore(release): publish version ${workspaceVersion}`, '--', 'CHANGELOG.md', ...manifests], { stdio: 'inherit' });
 }
