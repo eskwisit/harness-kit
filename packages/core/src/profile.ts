@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { commitlintRules } from './commitlint-rules.ts';
 import { detectE2e } from './detect-e2e.ts';
 import { detectStack } from './detect-stack.ts';
 import { detectTools } from './detect-tools.ts';
@@ -33,7 +34,7 @@ export type Profile = {
   design: string[];
   base: string;
   commands: Record<string, string>;
-  commit: { types: string[]; scopes: string[]; sign: boolean; map?: Record<string, string>; order?: string[] };
+  commit: { types: string[]; scopes: string[]; sign: boolean; headerMax?: number; map?: Record<string, string>; order?: string[] };
   limits: Limits;
   ste: { globs: string[]; terms: string[] };
   checks: string[];
@@ -119,7 +120,7 @@ export function detect(root: string): Profile {
     design: [],
     base: existsSync(root) ? defaultBase(root) : 'origin/main',
     commands: { ...commands, ...(e2e.command ? { e2e: e2e.command } : {}) },
-    commit: { types: COMMIT_TYPES, scopes: detectScopes(root), sign: true },
+    commit: detectCommit(root),
     limits: DEFAULT_LIMITS,
     ste: { globs: ['**/*.md'], terms: [] },
     checks: DEFAULT_CHECKS,
@@ -150,10 +151,9 @@ function detectPrefix(root: string): string {
   return projects.find((p) => p.prefix)?.prefix ?? '';
 }
 
-function detectScopes(root: string): string[] {
-  const rc = readJson(join(root, '.commitlintrc')) ?? readJson(join(root, '.commitlintrc.json'));
-  const rule = (rc?.['rules'] as Record<string, unknown[]> | undefined)?.['scope-enum'];
-  return Array.isArray(rule?.[2]) ? (rule[2] as string[]) : [];
+function detectCommit(root: string): Profile['commit'] {
+  const rules = commitlintRules(root);
+  return { types: rules.types ?? COMMIT_TYPES, scopes: rules.scopes ?? [], sign: true, ...(rules.headerMax ? { headerMax: rules.headerMax } : {}) };
 }
 
 /**
