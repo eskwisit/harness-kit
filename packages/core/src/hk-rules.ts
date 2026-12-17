@@ -32,6 +32,7 @@ function proseRules(profile: Profile, hk: string): string[] {
     'Correct each finding of the gate. Do not tell the user about a finding that you can correct. Tell the user only about a finding that you cannot correct.',
     'Do not write comments in code.',
     `Write a doc comment on each exported declaration and public method: ${docStyles(profile)}. Do not write a doc comment on other code.`,
+    'End each work with a reply of the outcome and the blockers only, in at most 5 lines. Do not recap the steps. Do not suggest tasks and do not offer more work.',
     `Found a trap: make it a test or a lint rule. Else run: \`${hk} notes add "<cause> -> <fix>" --path <file or folder>\`.`,
     `A gotcha is incorrect or expired: \`${hk} notes rm <file> "<words of the gotcha>"\`.`,
   ];
