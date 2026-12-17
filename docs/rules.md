@@ -30,6 +30,16 @@ These stack plugins start when `package.json` names their package:
 
 To turn off a plugin, add `"!<id>"` to `plugins` in `harness.json`. For example, `"!tailwind"`.
 
+## Change rules with notes
+
+Each rule has an id, for example `a11y.name`. To see the ids, run `hk rules --ids`. Each line is `<id>  <text>`.
+
+A note file `.agents/notes/<folder>/rules.md` changes rules for the files in that folder. Each line is `- <rule-id>: <new text>` or `- <rule-id>: off`.
+
+- New text replaces the text of the rule. `off` removes the rule.
+- The folder nearest to the file wins. The root folder applies to all files.
+- To add a line, run `hk notes add "<rule-id>: <text>" --type rules --path <folder>`.
+
 ## Upstream skills
 
 Some stack plugins know where the library authors publish their best practices. For each such plugin that the repo uses, `hk sync` writes an Agent Skill. The skill follows the [Agent Skills specification](https://agentskills.io/specification).
