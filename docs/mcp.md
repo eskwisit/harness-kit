@@ -14,12 +14,12 @@ hk matches each server by its name, its command or its URL. This table routes a 
 
 | Server | Roles |
 | --- | --- |
-| `angular-cli` | `angular-ui`, `migrator` |
+| `angular-cli` | `ui`, `migrator` |
 | `playwright` | `e2e-tester` |
-| `figma` | `designer`, `angular-ui` |
+| `figma` | `designer`, `ui` |
 | `nx` | all roles |
 | `context7` | all roles |
-| `chrome-devtools` | `angular-ui`, `e2e-tester` |
+| `chrome-devtools` | `ui`, `e2e-tester` |
 | Unknown server | `reviewer`, `explorer` |
 
 - `hk context <paths> --role <role>` adds one line for each known server of the role. The `reviewer` and `explorer` roles also get the names of the unknown servers.
