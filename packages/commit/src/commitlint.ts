@@ -1,19 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-
-const CONFIG = /^(\.commitlintrc(\.(json|ya?ml|[cm]?[jt]s))?|commitlint\.config\.[cm]?[jt]s)$/;
-
-/**
- * Tells if a repo has a commitlint config.
- * @param root - The repo root.
- * @returns True for a commitlint config file or a commitlint key in package.json.
- */
-export function hasCommitlint(root: string): boolean {
-  if (existsSync(root) && readdirSync(root).some((f) => CONFIG.test(f))) return true;
-  const pkg = join(root, 'package.json');
-  return existsSync(pkg) && 'commitlint' in (JSON.parse(readFileSync(pkg, 'utf8')) as object);
-}
 
 /**
  * Checks a commit message with the commitlint of the repo.
