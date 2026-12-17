@@ -3,6 +3,7 @@ export { parseSkill, type ParsedSkill } from './parse-skill.ts';
 export { migrateSkill, type MigrateSummary } from './migrate-skill.ts';
 export { harnessProblem, readHarness } from './harness-file.ts';
 export { findHarness, runSteps } from './run.ts';
+export { specProblems } from './spec-problems.ts';
 export { skillProblems } from './skill-problems.ts';
 export { skillContext } from './context.ts';
 export { skillsCheck } from './skills-check.ts';

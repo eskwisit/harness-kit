@@ -1,3 +1,4 @@
+import { specFrontmatter } from './spec-frontmatter.ts';
 import { harnessLine } from './types.ts';
 
 const level = (line: string) => /^(#{1,6})\s/.exec(line)?.[1]?.length ?? 0;
@@ -28,6 +29,7 @@ const collapse = (lines: string[]): string[] =>
 export function trimmed(parts: { frontmatter: string; name: string; description: string; kept: string[] }): string {
   const kept = collapse(dropEmptyHeadings(collapse(parts.kept))).join('\n').trim();
   const title = hasTitle(parts.kept) ? '' : `# ${parts.name}`;
-  const blocks = [parts.frontmatter, title, parts.description, harnessLine(parts.name), kept].filter((b) => b !== '');
+  const frontmatter = specFrontmatter(parts.frontmatter, parts.name, parts.description);
+  const blocks = [frontmatter, title, parts.description, harnessLine(parts.name), kept].filter((b) => b !== '');
   return `${blocks.join('\n\n')}\n`;
 }

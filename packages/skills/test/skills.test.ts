@@ -102,7 +102,7 @@ test('run executes steps in order and stops at the first failure', () => {
 });
 
 test('the command lists, runs a skill by name and fails on an unknown subcommand', () => {
-  const r = repo({ [PATH]: SKILL, 'skills/plain/SKILL.md': '# plain\n' });
+  const r = repo({ [PATH]: SKILL, 'skills/plain/SKILL.md': '---\nname: plain\ndescription: Plain.\n---\n\n# plain\n' });
   migrateSkill(r.root, PATH);
   const o = out();
   o.ctx.root = () => r.root;

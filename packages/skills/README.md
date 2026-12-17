@@ -32,9 +32,24 @@ pnpm add -D @eskwisit/core @eskwisit/skills
 
 ## The trimmed skill
 
-Migrate cuts the SKILL.md. The file keeps the YAML metadata block, the title, the description and the prose. It adds one line. The line names `harness.json` and `hk skills run <name>`.
+Migrate cuts the SKILL.md. The file keeps the YAML header, the title, the description and the prose. It adds one line. The line names `harness.json` and `hk skills run <name>`.
 
 Migrate runs again with the same result. If a `harness.json` is there before, migrate merges the new values into it.
+
+Migrate writes a YAML header that is correct for the Agent Skills spec. It puts each unknown key in `metadata`. It adds a `name` or `description` that is not there.
+
+## The spec check
+
+`hk skills check` checks each SKILL.md against the [Agent Skills spec](https://agentskills.io/specification). Each problem names the file and the fix.
+
+- The file starts with a `---` line and the YAML header ends with a second `---` line. The header is a key and value map.
+- The keys are `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`. Put each other key in `metadata`.
+- `name` has 1 to 64 characters of `a-z`, `0-9` and `-`. It has no leading or trailing hyphen and no `--`. It is the same as the folder name.
+- `description` is not empty and has 1024 characters or fewer.
+- `compatibility` has 500 characters or fewer.
+- A body of more than 500 lines gives a warning. Put the long text in `references/`.
+
+The check reports the spec problems first. It reports the `harness.json` problems after them.
 
 ## Commands
 
@@ -45,7 +60,7 @@ The commands are `hk skills <subcommand>`.
 | `hk skills ls` | Shows the skills that hk finds. |
 | `hk skills migrate [names] [--dry-run]` | Writes the harness files and cuts the SKILL.md files. `--dry-run` writes no file. |
 | `hk skills run <name> [--dry-run]` | Runs the steps in sequence. It stops at the first error. `--dry-run` runs no step. |
-| `hk skills check` | Checks the harness files and the SKILL.md files. |
+| `hk skills check` | Checks the SKILL.md files against the spec, and the harness files. |
 
 ## With the other harnesses
 
