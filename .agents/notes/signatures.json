@@ -3,6 +3,10 @@
     "file": ".agents/notes/any.md",
     "cause": "edit of harness.json without approval"
   },
+  "57e4f7a30917": {
+    "file": ".agents/notes/packages/kingpin/src/any.md",
+    "cause": "file named by topic, not by export"
+  },
   "87bbf3b07158": {
     "file": ".agents/notes/any.md",
     "cause": "gate test step ran run-many over all projects and hit the 10 min timeout under host load"

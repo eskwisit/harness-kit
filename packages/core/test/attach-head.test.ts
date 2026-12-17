@@ -38,3 +38,17 @@ test('attachHead keeps a detached HEAD when two bookmarks are nearest', { skip: 
   assert.equal(attachHead(r.root), null);
   assert.equal(git(r.root, ['branch', '--show-current']), '');
 });
+
+test('attachHead does not move a bookmark onto the frozen base of an hk session', { skip: !jjOk }, () => {
+  const r = repo();
+  const branch = git(r.root, ['branch', '--show-current']);
+  colocate(r.root);
+  r.write({ 'a.txt': 'a' });
+  jj(r.root, ['commit', '-m', 'feat: a']);
+  attachHead(r.root);
+  const user = git(r.root, ['rev-parse', branch]);
+  r.write({ 'b.txt': 'b' });
+  jj(r.root, ['commit', '-m', 'hk frozen base']);
+  assert.equal(attachHead(r.root), null);
+  assert.equal(git(r.root, ['rev-parse', branch]), user);
+});

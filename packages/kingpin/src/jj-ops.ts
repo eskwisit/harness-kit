@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
-import { jj } from '@eskwisit/core';
+import { FROZEN_BASE, jj } from '@eskwisit/core';
+import { rescueBookmarks } from './rescue-bookmarks.ts';
 
 /** The description of a frozen copy of the main change. A workspace starts on a frozen copy, so a later change of the main change does not rewrite the base of the workspace. */
-export const FROZEN = 'hk frozen base';
+export const FROZEN = FROZEN_BASE;
 
 /**
  * Copies jj changes as new changes.
@@ -41,11 +42,12 @@ export function freeze(root: string): string {
 }
 
 /**
- * Abandons the frozen copies that no change uses any more.
+ * Abandons the frozen copies that no change uses any more. A bookmark on a frozen copy first moves to the user change below it.
  * @param root The main checkout.
  */
 export function sweepFrozen(root: string): void {
   try {
+    rescueBookmarks(root, FROZEN);
     jj(root, ['abandon', `description(exact:"${FROZEN}\\n") & heads(all())`]);
   } catch {
     return;

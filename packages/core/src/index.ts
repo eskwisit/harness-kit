@@ -13,6 +13,7 @@ export { COMMIT_TYPES, DEFAULT_CHECKS, DEFAULT_LIMITS, DEFAULT_PROTECTED, DEFAUL
 export { ROLES, role, roles, type Role, type RoleOverride, type Tier } from './roles.ts';
 export { EFFORTS, effortFor, type Effort, type Thinking } from './thinking.ts';
 export { attachHead, nearestBranch } from './attach-head.ts';
+export { FROZEN_BASE } from './frozen-base.ts';
 export { llmMarkdown } from './llm-markdown.ts';
 export { hasMumble } from './has-mumble.ts';
 export { agentRules, voiceRules, DEFAULT_AGENTS, DESTRUCTIVE, matchesCommand, mergeAgentSettings, PUSH, shellParts, type AgentSettings, type AskLevel, type Voice } from './agent-settings.ts';
