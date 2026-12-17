@@ -27,7 +27,7 @@ function worktreeRule(profile: Profile, hk: string): string[] {
 function proseRules(profile: Profile, hk: string): string[] {
   return [
     `Write the prose of docs and notes in ASD-STE100. This rule is not for code or commit messages. Check it with: \`${hk} ste <files>\`.`,
-    `Start the gate with \`${hk} gate <role> --background\`, then run \`${hk} gate --wait <id>\` until it ends. Each call returns within 1 min.`,
+    `Start the gate with \`${hk} gate <role> --fast --background\`, then run \`${hk} gate --wait <id>\` until it ends. Each call returns within 1 min.`,
     `Never kill a process that hk did not start for this repo. Use \`${hk} ps\` and \`${hk} ps --kill <pid>\`.`,
     'Correct each finding of the gate. Do not tell the user about a finding that you can correct. Tell the user only about a finding that you cannot correct.',
     'Do not write comments in code.',
@@ -47,8 +47,8 @@ export function hkRules(profile: Profile): string[] {
   const hk = hkCommand(profile);
   return [
     `Before you change files, run: \`${hk} context <paths> --role <role>\`. Roles: \`${hk} roles\`.`,
-    `A subagent runs \`${hk} gate <role>\` before it stops. This gate tests only the changed files of the subagent and their dependents. Correct each finding. Do not bypass a check.`,
-    `The coordinator runs \`${hk} gate all\` one time, at the end, after all subagents end.`,
+    `A subagent runs \`${hk} gate <role> --fast --background\` before it stops. This gate runs the checks, the typecheck and the lint of the changed files of the subagent. Correct each finding. Do not bypass a check.`,
+    `The coordinator runs \`${hk} gate all\` one time, after all subagents end. If the gate fails, the coordinator gives the findings to the subagent that changed the failing files, and resumes it. If no such subagent exists, the coordinator gives the findings to a new \`hk-implementer\`. Then the coordinator runs \`${hk} gate all\` again. After 2 failed loops, the coordinator tells the user.`,
     `Commit only with: \`${hk} commit -m "<type>(<scope>): <summary>" -- <paths>\`.`,
     `For a request that changes files of more than one role, run: \`${hk} plan "<request>"\`, then \`${hk} run\`.`,
     ...worktreeRule(profile, hk),

@@ -20,8 +20,8 @@ export type Check = (input: CheckInput) => Finding[];
 /** One step of a gate run: the checks or one command. */
 export type Step = { name: string; cmd?: string; ok: boolean; ms: number; out: string };
 
-/** The result of a gate run, as `hk gate --json` writes it. */
-export type Proof = { role: string; base: string; tree: string; ok: boolean; steps: Step[]; at: string };
+/** The result of a gate run, as `hk gate --json` writes it. `fast` is set when the gate skipped test and build. */
+export type Proof = { role: string; base: string; tree: string; ok: boolean; steps: Step[]; at: string; fast?: true };
 
 /**
  * Makes one finding.
