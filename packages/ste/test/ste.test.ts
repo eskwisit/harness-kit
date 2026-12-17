@@ -69,3 +69,7 @@ test('hints replace the alternatives of the dictionary', () => {
   assert.deepEqual(rejection(lex, 'already'), ['before']);
   assert.match(hintLine(2), /^now -> at this time, still -> continue to$/);
 });
+
+test('flags a rejected -ize verb after a determiner', () => {
+  assert.equal(checkProse('Remove the utilize.\n', opts).length, 1);
+});

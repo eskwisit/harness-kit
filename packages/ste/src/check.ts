@@ -7,6 +7,7 @@ export type SteOptions = { lexicon: Lexicon | null; terms: Set<string> };
 const CONTRACTION = /\b\w+(n['’]t|['’](re|ve|ll|d|m))\b|\b(it|that|there|here|what)['’]s\b/i;
 const PASSIVE = /\b(is|are|was|were|be|been|being)\s+(\w+ed|built|done|made|given|shown|sent|set|put|kept|found|known|seen|taken|written)\s+by\b/i;
 const DETERMINER = /^(the|a|an|this|that|these|those|each|all|your|its|their|our|of|no|one|any)$/i;
+const VERB_ONLY = /(ize|ise|ify)(s|d|ed|ing)?$/;
 const IDENT = /[A-Z].*[A-Z]|\d|^[A-Z]{2,}$|['’]s$/;
 
 export function checkProse(markdown: string, opts: SteOptions, only?: Set<number>): SteIssue[] {
@@ -36,7 +37,7 @@ export function rejection(lex: Lexicon, word: string, previous?: string): string
   const base = forms.find((s) => lex.rejected.has(s));
   if (!base || forms.some((s) => lex.approved.has(s))) return null;
   const entry = lex.rejected.get(base)!;
-  const nounUse = previous !== undefined && DETERMINER.test(previous) && !entry.pos.includes('n');
+  const nounUse = previous !== undefined && DETERMINER.test(previous) && !entry.pos.includes('n') && !VERB_ONLY.test(word);
   return nounUse ? null : entry.alt;
 }
 
