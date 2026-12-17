@@ -7,7 +7,7 @@ import type { Rule } from '../rules.ts';
 const rules: Rule[] = [
   { id: 'nx.boundaries', text: 'Do not loosen module boundary rules. Move the code to the correct layer or pass data from above.' },
   { id: 'nx.run', text: 'Run tasks through nx: nx affected -t lint test build.' },
-  { id: 'nx.generators', text: 'Create projects and entry points with nx generators. Do not copy them by hand.', roles: ['angular-ui', 'migrator'] },
+  { id: 'nx.generators', text: 'Create projects and entry points with nx generators. Do not copy them by hand.', roles: ['ui', 'migrator'] },
 ];
 
 const upstream: Upstream = { title: 'Nx', when: 'Upstream best practices for Nx. Use this skill before you change the Nx workspace, its projects or its tasks.', llms: 'https://nx.dev/llms.txt', docs: ['https://nx.dev/concepts'] };

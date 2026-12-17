@@ -22,18 +22,18 @@ const sitePlugin = [
 test('a plain repo gets only the default plugins, the generic roles and the commands of its scripts', () => {
   const r = repo({ 'package.json': JSON.stringify({ name: 'lib', scripts: { typecheck: 'tsc', test: 'vitest' } }), 'yarn.lock': '' });
   const p = detect(r.root);
-  assert.deepEqual(p.plugins, DEFAULT_PLUGINS);
+  assert.deepEqual(p.plugins, [...DEFAULT_PLUGINS, 'a11y']);
   assert.equal(p.workspace, 'node');
   assert.equal(p.pm, 'yarn');
   assert.deepEqual(p.commands, { lint: 'yarn run typecheck', test: 'yarn run test' });
-  assert.deepEqual(roles(p).map((x) => x.id), ['explorer', 'reviewer', 'implementer', 'designer', 'unit-tester', 'e2e-tester', 'migrator', 'docs', 'merger']);
+  assert.deepEqual(roles(p).map((x) => x.id), ['explorer', 'reviewer', 'implementer', 'ui', 'designer', 'unit-tester', 'e2e-tester', 'migrator', 'docs', 'merger', 'a11y']);
   assert.throws(() => role('angular-ui', p), /unknown role angular-ui/);
 });
 
 test('the built-in plugins plug in by detection and bring their roles', () => {
   const r = repo({ 'package.json': JSON.stringify({ dependencies: { '@angular/core': '^21.0.0' } }), 'nx.json': '{}' });
-  assert.deepEqual(detect(r.root).plugins, [...DEFAULT_PLUGINS, 'angular', 'nx']);
-  assert.equal(role('angular-ui', detect(r.root)).tier, 'mid');
+  assert.deepEqual(detect(r.root).plugins, [...DEFAULT_PLUGINS, 'angular', 'a11y', 'nx']);
+  assert.equal(role('ui', detect(r.root)).tier, 'mid');
 });
 
 test('a dependency with hk.plugin plugs in by itself and brings its roles and rules', () => {
@@ -44,15 +44,21 @@ test('a dependency with hk.plugin plugs in by itself and brings its roles and ru
     'node_modules/@app/other/package.json': JSON.stringify({ name: '@app/other' }),
   });
   const p = detect(r.root);
-  assert.deepEqual(p.plugins, [...DEFAULT_PLUGINS, '@app/harness']);
+  assert.deepEqual(p.plugins, [...DEFAULT_PLUGINS, 'a11y', '@app/harness']);
   assert.deepEqual(role('site-sync', p).write, ['apps/site/**']);
-  assert.deepEqual(pluginRules(p).map((x) => x.id), ['site.copy']);
+  assert.ok(pluginRules(p).some((x) => x.id === 'site.copy'));
 });
 
 test('harness.json adds plugins, removes a plugin with !', () => {
   const r = repo({ 'package.json': JSON.stringify({ name: 'lib' }), 'nx.json': '{}' });
   writeFileSync(join(r.root, 'harness.json'), JSON.stringify({ plugins: ['a11y', 'conventions', '!nx', '!@eskwisit/notes'] }));
   assert.deepEqual(load(r.root).plugins, ['@eskwisit/gate', '@eskwisit/commit', '@eskwisit/kingpin', 'a11y', 'conventions']);
+});
+
+test('harness.json can drop the a11y plugin with !a11y', () => {
+  const r = repo({ 'package.json': JSON.stringify({ name: 'lib' }) });
+  writeFileSync(join(r.root, 'harness.json'), JSON.stringify({ plugins: ['!a11y'] }));
+  assert.ok(!load(r.root).plugins.includes('a11y'));
 });
 
 test('the profile can add a role and change a role', () => {

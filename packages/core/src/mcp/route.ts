@@ -5,12 +5,12 @@ export type McpRoute = { id: string; match: RegExp; roles: string[] | 'all'; lin
 
 /** The known MCP servers, matched by the name or by the command and arguments. */
 export const MCP_ROUTES: readonly McpRoute[] = [
-  { id: 'angular-cli', match: /angular-cli|@angular\/cli|\bng\b.*\bmcp\b/i, roles: ['angular-ui', 'migrator'], line: 'Call get_best_practices of the angular-cli MCP server before you write Angular code.' },
+  { id: 'angular-cli', match: /angular-cli|@angular\/cli|\bng\b.*\bmcp\b/i, roles: ['ui', 'migrator'], line: 'Call get_best_practices of the angular-cli MCP server before you write Angular code.' },
   { id: 'playwright', match: /playwright/i, roles: ['e2e-tester'], line: 'Use the playwright MCP server to look at the page in a browser before you write a selector.' },
-  { id: 'figma', match: /figma/i, roles: ['designer', 'angular-ui'], line: 'Read the design with the figma MCP server before you write a template or a style.' },
+  { id: 'figma', match: /figma/i, roles: ['designer', 'ui'], line: 'Read the design with the figma MCP server before you write a template or a style.' },
   { id: 'nx', match: /nx-mcp|\bnx\b.*\bmcp\b/i, roles: 'all', line: 'Ask the nx MCP server for the project graph and the tasks before you guess them.' },
   { id: 'context7', match: /context7/i, roles: 'all', line: 'Get library docs with context7 before you use an API you do not know.' },
-  { id: 'chrome-devtools', match: /chrome-devtools/i, roles: ['angular-ui', 'e2e-tester'], line: 'Use the chrome-devtools MCP server to check the page in a browser.' },
+  { id: 'chrome-devtools', match: /chrome-devtools/i, roles: ['ui', 'e2e-tester'], line: 'Use the chrome-devtools MCP server to check the page in a browser.' },
 ];
 
 /** The roles that only get the list of the MCP servers that no route knows. */

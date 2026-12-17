@@ -10,7 +10,8 @@ const TS = ['**/*.ts'];
 const HTML = ['**/*.html'];
 const SPEC = ['**/*.spec.ts'];
 const NG = '@angular/core';
-const UI = ['angular-ui', 'a11y', 'charts', 'state', 'migrator', 'reviewer'];
+const A11Y = ['ui', 'a11y', 'reviewer'];
+const UI = ['ui', 'a11y', 'charts', 'state', 'migrator', 'reviewer'];
 
 const rules: Rule[] = [
   { id: 'ng.standalone', text: 'Make each component standalone. Put its dependencies in imports.', globs: TS, roles: UI, pkg: NG, since: '14', until: '19' },
@@ -24,6 +25,8 @@ const rules: Rule[] = [
   { id: 'ng.zoneless', text: 'Use provideZonelessChangeDetection(). Do not add zone.js to new apps.', globs: ['**/app.config.ts', '**/main.ts'], pkg: NG, since: '20.2' },
   { id: 'ng.legacy-io', text: 'Use @Input and @Output with a typed EventEmitter.', globs: TS, roles: UI, pkg: NG, until: '17.3' },
   { id: 'ng.legacy-flow', text: 'Use *ngIf and *ngFor with trackBy.', globs: HTML, pkg: NG, until: '17' },
+  { id: 'a11y.ng-aria', text: 'Use the @angular/aria headless directives for combobox, listbox, menu, tabs, tree, grid and toolbar. Do not write the ARIA by hand.', globs: [...TS, ...HTML], roles: A11Y, pkg: NG, since: '21' },
+  { id: 'a11y.ng-cdk', text: 'Use @angular/cdk/a11y: FocusTrap, LiveAnnouncer, FocusMonitor and ListKeyManager.', globs: [...TS, ...HTML], roles: A11Y, pkg: NG, until: '21' },
   { id: 'ng.host', text: 'Use host metadata. Do not use @HostBinding or @HostListener.', globs: TS, roles: UI },
   { id: 'ng.dumb-ui', text: 'A ui component gets data from inputs only. It does not inject an API or a store.', globs: ['**/ui/**'] },
   { id: 'ng.public-api', text: 'Export the public API from index.ts with named exports. Use export type for types.', globs: ['**/index.ts'] },
@@ -34,12 +37,10 @@ const rules: Rule[] = [
   { id: 'test.inputs', text: 'Set signal inputs with fixture.componentRef.setInput(name, value).', globs: SPEC, pkg: NG, since: '17.1' },
 ];
 
-const VIEW = ['**/*.ts', '**/*.html', '**/*.scss'];
 const STATE = ['**/*-store.ts', '**/*-store.spec.ts', '**/with-*.ts', '**/with-*.spec.ts', '**/data-store/**'];
 const DATA = ['**/*-api.ts', '**/*-api.spec.ts', '**/*-model.ts', '**/data-access/**'];
 
 const roles: Role[] = [
-  { id: 'angular-ui', does: 'components, templates, pages, features', write: VIEW, tier: 'mid', commands: ['format', 'style', 'lint', 'test', 'build'], lines: ['Use only the components of `uiLibraries` in the profile.', 'Update the spec of each component you change.'] },
   { id: 'state', does: 'signal stores, store features, rxjs flows', write: STATE, tier: 'mid', commands: ['lint', 'test'], lines: ['Update or add the store spec.'] },
   { id: 'data-access', does: 'API classes, DTOs, mappers', write: DATA, tier: 'mid', commands: ['lint', 'test'], lines: ['Assert the exact request in the spec.'] },
   { id: 'charts', does: 'chart components and chart data', write: ['**/charts/**', '**/*chart*'], tier: 'mid', commands: ['lint', 'test'], lines: ['Give each chart a text alternative.'] },

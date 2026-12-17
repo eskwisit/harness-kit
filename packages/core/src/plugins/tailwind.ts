@@ -4,7 +4,7 @@ import type { Upstream } from '../upstream.ts';
 import type { Rule } from '../rules.ts';
 
 const GLOBS = ['**/*.css', '**/*.scss', '**/*.html', '**/*.ts'];
-const ROLES = ['styles', 'angular-ui'];
+const ROLES = ['styles', 'ui'];
 
 const rule = (id: string, text: string, version: Partial<Rule> = {}): Rule => ({ id: `tw.${id}`, text, globs: GLOBS, roles: ROLES, ...version });
 

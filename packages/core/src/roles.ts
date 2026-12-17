@@ -15,11 +15,13 @@ export type Role = {
 };
 
 const UI_FILES = ['**/*.html', '**/*.css', '**/*.scss', '**/*.stories.ts'];
+const UI_WRITE = ['**/*.ts', '**/*.tsx', '**/*.jsx', '**/*.html', '**/*.scss', '**/*.css', '**/*.swift'];
 
 export const ROLES: Role[] = [
   { id: 'explorer', does: 'find code and answer where and how', write: [], tier: 'small', commands: [], lines: ['Answer with file:line facts only.'] },
   { id: 'reviewer', does: 'examine a diff for defects', write: [], tier: 'large', commands: [], lines: ['Report only defects that a check cannot find. Attach a file:line to each.', 'Write NONE when there is no defect.', 'For each defect, run: hk notes add "<cause> -> <fix>" --path <file> --type review.'] },
   { id: 'implementer', does: 'production code: features, logic and repairs', write: ['**'], deny: UI_FILES, tier: 'mid', commands: ['lint', 'test', 'build'], lines: ['Change only what is necessary for the goal. Add or update the test of each change.', 'Write the TypeScript first: inputs, outputs, signals and logic. The designer role writes the templates and styles after you.', 'You can make the files of a new component with a generator. Do not change an existing template or style.'] },
+  { id: 'ui', does: 'components, templates, pages, features', write: UI_WRITE, tier: 'mid', commands: ['format', 'style', 'lint', 'test', 'build'], lines: ['Use only the libraries in the Libraries line and the uiLibraries of the profile.', 'Update the spec of each component you change.'] },
   { id: 'designer', does: 'templates, styles, stories and their format', write: UI_FILES, tier: 'mid', commands: ['format', 'style', 'lint', 'test', 'build'], lines: ['Use the inputs, outputs and signals of the implementer role. To change a .ts file, report BLOCKED to the implementer role.', 'Keep the format of the Prettier config and the rules of the Stylelint config. Do not change these configs.'] },
   { id: 'unit-tester', does: 'unit tests and test helpers', write: ['**/*.spec.*', '**/*.test.*', '**/test/**', '**/tests/**', '**/__tests__/**', '**/testing/**'], tier: 'mid', commands: ['test'], lines: ['Do not change production code. Report a bug you find as BLOCKED.'] },
   { id: 'e2e-tester', does: 'end-to-end specs', write: ['e2e/**', '**/e2e/**', '**/*-e2e/**', '**/*.e2e.ts', '**/*.e2e-spec.ts'], tier: 'mid', commands: ['e2e'], lines: ['Select elements by role and by the name that a screen reader gives.'] },

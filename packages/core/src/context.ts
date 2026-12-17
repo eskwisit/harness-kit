@@ -8,6 +8,7 @@ import { CORE, select } from './rules.ts';
 import { role as getRole, type Role } from './roles.ts';
 import { subagentRules } from './hk-rules.ts';
 import { agentRules } from './agent-settings.ts';
+import { librariesLine } from './libraries-line.ts';
 import { hasMumble } from './has-mumble.ts';
 import { hkCommand } from './subagents.ts';
 import { profileMcpLines } from './mcp/profile-mcp-lines.ts';
@@ -17,12 +18,13 @@ export function context(profile: Profile, paths: string[], roleId?: string): str
   const head = [
     `repo ${profile.name}: ${profile.workspace}, ${profile.pm}${profile.prefix ? `, selector prefix ${profile.prefix}` : ''}`,
     profile.tools?.length ? `tools: ${profile.tools.join(', ')}` : '',
+    librariesLine(profile.root),
     profile.uiLibraries.length ? `ui libraries: ${profile.uiLibraries.join(', ')}` : '',
     profile.design.length ? `design: ${profile.design.join(', ')}. Read these files before UI work. Use their tokens and layout.` : '',
     r ? `role ${r.id}: ${r.does}. Gate: hk gate ${r.id} (checks${r.commands.filter((k) => profile.commands[k]).map((k) => `, ${k}`).join('')})` : '',
     ...(r ? roleLimits(r) : []),
   ].filter(Boolean);
-  const rules = select([...CORE, ...languageRules(profile), ...pluginRules(profile)], paths, roleId).map((x) => `- ${x.text}`);
+  const rules = select([...CORE, ...languageRules(profile), ...pluginRules(profile)], paths, roleId, profile.root).map((x) => `- ${x.text}`);
   return [...head, ...rules, ...sharedRules(profile, roleId), ...catalogs(profile, roleId)].join('\n');
 }
 

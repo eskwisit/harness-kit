@@ -10,7 +10,7 @@ const angular = (version?: string) => {
 };
 const ctx = (version: string | undefined, path: string) => {
   const r = angular(version);
-  return context(r.profile(), [path], 'angular-ui');
+  return context(r.profile(), [path], 'ui');
 };
 
 test('an angular 16 repo gets the legacy rules and not the signal rules', () => {
@@ -39,4 +39,16 @@ test('load adds detected built-in plugins to a saved profile and honors an opt-o
   assert.ok(load(r.root).plugins.includes('angular'));
   r.write({ 'harness.json': JSON.stringify({ plugins: ['!angular'] }) });
   assert.ok(!load(r.root).plugins.includes('angular'));
+});
+
+test('an angular 21 repo gets the aria rule and an angular 20 repo gets the cdk rule', () => {
+  assert.match(ctx('21.0.0', 'src/a.html'), /@angular\/aria/);
+  assert.doesNotMatch(ctx('21.0.0', 'src/a.html'), /FocusTrap/);
+  assert.match(ctx('20.0.0', 'src/a.html'), /FocusTrap/);
+});
+
+test('a repo without angular gets the generic a11y rules and not the angular ones', () => {
+  const out = context(repo({ 'package.json': '{}' }).profile(), ['a.html'], 'ui');
+  assert.match(out, /WCAG 2.2 AA/);
+  assert.doesNotMatch(out, /@angular\/aria|FocusTrap/);
 });
