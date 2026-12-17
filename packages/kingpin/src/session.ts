@@ -58,11 +58,15 @@ function close(profile: Profile, id: string): void {
 const landInto = (profile: Profile, id: string, run: (root: string) => void): string[] =>
   isMainCheckout(profile.root) ? withLandLock(profile.root, () => landLocked(profile, id, run)) : [];
 
+function hasWork(state: SessionState): boolean {
+  return writeTree(state.dir) !== state.base || (state.baseCommit !== undefined && git(state.dir, ['rev-parse', 'HEAD']) !== state.baseCommit);
+}
+
 function landLocked(profile: Profile, id: string, run: (root: string) => void): string[] {
   const state = readSession(profile.root, id);
   if (!state || !existsSync(state.dir)) return [];
   const backend = backendOf(profile, state);
-  const before = backend.name === 'git' && writeTree(state.dir) !== state.base ? returnToBranch(profile, state, 'git') : [];
+  const before = backend.name === 'git' && hasWork(state) ? returnToBranch(profile, state, 'git') : [];
   const landing = backend.landSession(profile, state, run);
   if (!landing.base) return [...before, ...landing.lines];
   writeSession(profile.root, id, { ...state, base: landing.base, touched: Date.now(), ...(landing.baseCommit ? { baseCommit: landing.baseCommit } : {}) });

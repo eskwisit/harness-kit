@@ -38,6 +38,17 @@ for (const useJj of [false, true]) {
   const name = useJj ? 'jj' : 'git';
   const skip = useJj && !jjInstalled();
 
+  test(`${name} session: a clean commit lands and puts the main checkout back on the branch`, { skip: skip || useJj }, () => {
+    const { r, profile, branch, dir, spy, commit } = setup(useJj);
+    git(r.root, ['switch', '-q', '-c', 'other']);
+    commit('c1.txt', '1\n', 'feat: one');
+    landSession(profile, 's1', spy);
+    assert.equal(git(r.root, ['symbolic-ref', '--short', 'HEAD']), branch);
+    assert.deepEqual(subjects(r.root, branch), ['feat: one', 'chore: init']);
+    assert.equal(git(dir, ['rev-parse', 'HEAD']), git(r.root, ['rev-parse', branch]));
+    endSession(profile, 's1');
+  });
+
   test(`${name} session: commits land as commits on the branch, uncommitted work stays uncommitted`, { skip }, () => {
     const { r, profile, branch, dir, spy, commit } = setup(useJj);
     commit('c1.txt', '1\n', 'feat: one');
