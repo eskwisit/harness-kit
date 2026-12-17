@@ -5,6 +5,7 @@ import { agentFiles } from './agent-files.ts';
 import { agentPermissions } from './agent-permissions.ts';
 import { repoSubagentFolders } from './agent-registry.ts';
 import { readOwned, recordOwned, type OwnedSettings } from './owned-settings.ts';
+import { migrateRelease } from './migrate-release.ts';
 import type { Profile } from './profile.ts';
 import { staleSkills, upstreamFiles } from './upstream-files.ts';
 import { AGENT_PREFIX, hkCommand, PI_AGENTS_DIR, piSubagents } from './subagents.ts';
@@ -145,6 +146,7 @@ export function sync(profile: Profile, check: boolean): string[] {
     }
     for (const rel of gone) rmSync(join(profile.root, rel));
     recordOwned(profile.root, agentPermissions(profile.agents, () => null, {}).entries);
+    migrateRelease(profile.root);
   }
   return [...stale.map(([rel]) => rel), ...gone];
 }

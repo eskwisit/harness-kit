@@ -85,15 +85,6 @@ export function antigravityAgent(profile: Profile, r: Role): string {
 }
 
 /**
- * Gives the subagent files of all roles of the repo, with paths relative to the repo root.
- * @param profile - The repo profile.
- * @returns The text of each file, by path.
- */
-export function subagents(profile: Profile): Record<string, string> {
-  return Object.fromEntries(roles(profile).map((r) => [`${AGENTS_DIR}/${AGENT_PREFIX}${r.id}.md`, subagent(profile, r)]));
-}
-
-/**
  * Gives the PI-Desktop subagent file of one role. PI-Desktop shares the file between all repos, so the file has no rule of one repo: `hk context` gives these rules.
  * The first model is the model of the subagent. PI-Desktop uses the next models when the first model fails or hits a rate limit.
  * @param profile - The repo profile.
