@@ -33,7 +33,7 @@ All six agents run the same hook core through one adapter for each agent. A cont
 
 1. Install: `pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/commit @eskwisit/kingpin @eskwisit/notes`. Add `@eskwisit/ast` and `@eskwisit/mumble` if you want them.
 2. Install the plugins of your agent, then start a session. The hooks find the stack, write the subagent and hook files, and give the rules to the agent.
-3. In the `commit-msg` hook, run `pnpm hk commit check "$1"`. In CI, run `pnpm hk sync --check` and `pnpm hk gate`.
+3. In CI, run `pnpm hk sync --check` and `pnpm hk gate`.
 4. To freeze the values that hk finds, run `pnpm hk init`. The `agents` block of `harness.json` sets the shell rules, commits, pushes and the voice: see [Agent rules](docs/agent-rules.md).
 
 Each package works alone. The hooks do nothing when the repo has no `node_modules/.bin/hk`. Without `@eskwisit/gate`, `hk run` gets no proof. Without mumble, hk adds one voice line to the rules.
