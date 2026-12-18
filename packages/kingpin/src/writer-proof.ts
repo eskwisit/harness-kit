@@ -21,7 +21,7 @@ export async function writerProof(bin: string, dir: string, t: Ticket, env: Node
   if (tree === t.base) return { ok: false, out: 'no file changed: do the ticket, or reply BLOCKED: <reason>' };
   if (t.merge?.change && isConflicted(dir)) return { ok: false, out: 'the change still has a jj conflict: resolve the conflict markers in the conflicted files and keep both sides' };
   if (t.merge && t.base && hasMarkers(dir, t.base, tree, conflicted)) return { ok: false, out: 'conflict markers (<<<<<<< or >>>>>>>) remain in changed files: resolve each one and keep both sides' };
-  const proof = await proveWithGate(bin, dir, ['--ticket', t.id], env);
+  const proof = await proveWithGate(bin, dir, ['--ticket', t.id, '--fast'], env);
   const failed = proof.steps.find((s) => !s.ok);
   return { ok: proof.ok, out: failed ? `${failed.name}:\n${failed.out}` : '', proof };
 }

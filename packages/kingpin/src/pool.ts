@@ -1,8 +1,8 @@
-/** The steps of a {@link pool}. `pick` gives the items to start next, `work` runs one item, and `settle` handles one item when its work ends. */
+/** The steps of a {@link pool}. `pick` gives the items to start next, `work` runs one item, and `settle` handles one item when its work ends, with the items that still run. */
 export type PoolSteps<T> = {
   pick: (running: T[]) => T[];
   work: (item: T) => Promise<unknown>;
-  settle: (item: T) => Promise<boolean>;
+  settle: (item: T, running: T[]) => Promise<boolean>;
 };
 
 /**
@@ -18,7 +18,7 @@ export async function pool<T>(steps: PoolSteps<T>): Promise<boolean> {
     if (!running.size) return true;
     const item = await Promise.race(running.values());
     running.delete(item);
-    if (!(await steps.settle(item))) {
+    if (!(await steps.settle(item, [...running.keys()]))) {
       await Promise.all(running.values());
       return false;
     }

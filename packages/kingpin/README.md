@@ -28,11 +28,15 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/kingpin
 
 1. Tickets with paths that overlap run one after the other. The other tickets run in parallel.
 2. Each worker gets its own worktree. The worktree links the `node_modules` folders, thus it does not install packages.
-3. A writer must change files, and `hk gate` must accept the ticket paths. If the gate does not accept them, the worker gets the output and tries again.
+3. A writer must change files, and `hk gate <role> --fast` must accept the ticket paths. If the gate does not accept them, the worker gets the output and tries again. Each ticket is proved with the fast gate.
 4. A reader must not change files. Each fact in its report must give a file and a line.
-5. The work of each accepted ticket goes into the main checkout. Then the gate runs on all the changes.
-6. `hk run` shows one line when each worker starts, tries again or stops. `hk agents` shows all the workers.
-7. With `agents.review` in `harness.json`, a landed ticket of a role in the list gets a `reviewer` ticket. The reviewer writes one `DEFECT:` line for each defect. Each defect goes into one fix ticket for the first role. A fix ticket gets no review.
+5. The work of each accepted ticket goes into the main checkout.
+6. When no ticket runs and none can start, the wave ends. `hk run` then runs `gate all --base` one time for the wave. It does not run it after each ticket.
+7. When the merge gate fails, hk finds the failing files. Each file goes to the ticket that changed it, or to a ticket in the same package folder.
+8. hk queues a fix ticket for that ticket's role, with the gate output. If no ticket matches, hk queues an implementer ticket. Then the merge gate runs again.
+9. hk makes at most 2 fix tickets for a wave. After that, the tickets fail.
+10. `hk run` shows one line when each worker starts, tries again or stops. `hk agents` shows all the workers.
+11. With `agents.review` in `harness.json`, a landed ticket of a role in the list gets a `reviewer` ticket. The reviewer writes one `DEFECT:` line for each defect. Each defect goes into one fix ticket for the first role. A fix ticket gets no review.
 
 ## Isolated workers
 

@@ -1,19 +1,19 @@
-import { attachHead, context, effortFor, git, loadPlugins, resolveBase, role as getRole, usesJj, writeTree, type Profile } from '@eskwisit/core';
+import { attachHead, context, effortFor, loadPlugins, role as getRole, usesJj, writeTree, type Profile } from '@eskwisit/core';
 import { argv, type Host } from './host.ts';
 import { launchWithFallback } from './fallback.ts';
 import { candidates, cliModel } from './models.ts';
 import { lessonOf, message, system } from './prompt.ts';
 import { readerProof, writerProof } from './writer-proof.ts';
-import { proveWithGate } from './prove-with-gate.ts';
-import { failedFiles, gateFailed, list, save, type Ticket } from './store.ts';
+import { runMergeGate, waveGate } from './merge-gate.ts';
+import { gateFailed, get, list, save, type Ticket } from './store.ts';
 import { inCheckout, nextStart } from './in-checkout.ts';
 import { pool } from './pool.ts';
+import { landTickets, learn, next } from './land-tickets.ts';
 import { shim, treeDir } from './worktree.ts';
 import { backendFor, prepareTree } from './tree-backend.ts';
 import { conflictedPaths } from './jj-ops.ts';
 import { logWorker } from './log-worker.ts';
-import { followUp } from './follow-up.ts';
-import { applyMerge, handOver, releaseOrigins, resolveChain } from './merge.ts';
+import { applyMerge, releaseOrigins } from './merge.ts';
 import { watchCancel } from './watch-cancel.ts';
 import { acquireRunLock } from './run-lock.ts';
 import { acceptedTree, stopChanged } from './accepted-tree.ts';
@@ -40,24 +40,32 @@ async function locked(profile: Profile, opts: RunOptions): Promise<boolean> {
   const root = profile.root;
   const exclude = profile.worktrees.exclude;
   const bin = shim(root, opts.cli);
-  await recover(profile, bin, opts);
+  const wave = waveGate((ids) => runMergeGate(profile, bin, ids, opts.log));
+  wave.land(await recover(profile, bin, opts));
   let expected = writeTree(root);
-  const pick = (running: Ticket[]) => {
+  const ready = (running: Ticket[]) => {
     const all = list(root);
-    const ready = all.filter((t) => t.status === 'todo' && !running.some((r) => r.id === t.id) && t.after.every((a) => FINISHED.includes(all.find((x) => x.id === a)?.status ?? '')));
-    const start = nextStart(ready, running, exclude, opts.parallel);
+    return all.filter((t) => t.status === 'todo' && !running.some((r) => r.id === t.id) && t.after.every((a) => FINISHED.includes(all.find((x) => x.id === a)?.status ?? '')));
+  };
+  const pick = (running: Ticket[]) => {
+    const start = nextStart(ready(running), running, exclude, opts.parallel);
     if (start.length) opts.log(`start${inCheckout(start[0]!, exclude) ? ' (main checkout)' : ''}: ${start.map((t) => `${t.id} ${t.role}`).join(', ')}`);
     return start;
   };
-  const settle = async (t: Ticket) => {
+  const settle = async (t: Ticket, running: Ticket[]) => {
     const accepted = inCheckout(t, exclude) ? expected : acceptedTree(root, expected);
     if (accepted === null) return stopChanged(opts.log);
     expected = accepted;
-    const ok = await landWave(profile, list(root).filter((x) => x.status === 'proved').map((x) => x.id), bin, opts);
+    if (get(root, t.id).status === 'landed') wave.land([t.id]);
+    wave.land(await landTickets(profile, list(root).filter((x) => x.status === 'proved').map((x) => x.id), opts));
     expected = writeTree(root);
-    return ok;
+    const drained = !running.length && !nextStart(ready(running), running, exclude, opts.parallel).length;
+    return (await wave.settle(drained)) !== 'stop';
   };
-  await pool({ pick, work: (t) => work(profile, t, bin, opts), settle });
+  for (;;) {
+    if (!(await pool({ pick, work: (t) => work(profile, t, bin, opts), settle }))) break;
+    if ((await wave.flush()) !== 'fixes' || !ready([]).length) break;
+  }
   return done(profile, list(root), opts.log);
 }
 
@@ -126,11 +134,6 @@ async function accept(profile: Profile, t: Ticket, writes: boolean, local: boole
   return next(profile, ok, opts);
 }
 
-function next(profile: Profile, t: Ticket, opts: RunOptions) {
-  const n = followUp(profile, t);
-  if (n) opts.log(`${n.id} ${n.role} added: ${n.goal.split('\n')[0]}`);
-}
-
 function finish(profile: Profile, t: Ticket, opts: RunOptions, cleanup: boolean) {
   const root = profile.root;
   save(root, t);
@@ -140,48 +143,15 @@ function finish(profile: Profile, t: Ticket, opts: RunOptions, cleanup: boolean)
   opts.log(`${t.id} ${t.role} ${t.status}${t.costUsd ? ` $${t.costUsd.toFixed(3)}` : ''}${t.note ? `: ${t.note}` : ''}`);
 }
 
-async function recover(profile: Profile, bin: string, opts: RunOptions) {
+async function recover(profile: Profile, bin: string, opts: RunOptions): Promise<string[]> {
   for (const t of list(profile.root)) {
     if (t.status === 'running') save(profile.root, { ...t, status: 'todo', attempts: 0 });
   }
   const stranded = list(profile.root).filter((t) => t.status === 'proved').map((t) => t.id);
-  if (stranded.length) await landWave(profile, stranded, bin, opts);
-}
-
-const describe = (t: Ticket): string => `hk ${t.id} ${t.role}: ${t.goal.split('\n')[0]}`.slice(0, 200);
-
-async function landWave(profile: Profile, ids: string[], bin: string, opts: RunOptions): Promise<boolean> {
-  const root = profile.root;
-  const proved = list(root).filter((t) => ids.includes(t.id) && t.status === 'proved');
-  const base = resolveBase(root, profile.base);
-  const backend = backendFor(profile);
-  for (const t of proved) {
-    const res = backend.landTicket(root, t, describe(t), profile.commit.sign);
-    if (!res.ok) {
-      handOver(profile, t, res.out, opts.log, res.change);
-      continue;
-    }
-    const done = save(root, { ...t, status: 'landed', note: undefined });
-    logWorker(root, 'end', done, { note: done.note });
-    next(profile, done, opts);
-    await learn(profile, t, opts);
-    if (profile.worktrees.cleanup) backend.remove(root, treeDir(root, t.id));
-    opts.log(`${[t.id, ...resolveChain(root, done)].join(', ')} landed`);
-  }
-  if (!proved.length) return true;
-  const final = await proveWithGate(bin, root, ['all', '--base', base]);
-  const failed = final.steps.find((s) => !s.ok);
-  opts.log(final.ok ? 'merge gate: pass' : `merge gate: fail at ${failed?.name}\n${failed?.out}`);
-  return final.ok;
-}
-
-async function learn(profile: Profile, t: Ticket, opts: RunOptions) {
-  if (!t.lesson || !t.base || !t.proof) return;
-  const changed = git(profile.root, ['diff', '--name-only', t.base, t.proof.tree]).split('\n').filter(Boolean);
-  const flagged = failedFiles(profile.root, t.id).filter((p) => changed.includes(p));
-  const paths = flagged.length ? flagged : changed;
-  for (const p of await loadPlugins(profile.root, profile.plugins)) p.learn?.(profile.root, { paths, text: t.lesson });
-  opts.log(`${t.id} learned: ${t.lesson}`);
+  if (!stranded.length) return [];
+  const landed = await landTickets(profile, stranded, opts);
+  if (!landed.length) return [];
+  return (await runMergeGate(profile, bin, landed, opts.log)) === 'pass' ? [] : landed;
 }
 
 function done(profile: Profile, all: Ticket[], log: (l: string) => void): boolean {
