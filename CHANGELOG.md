@@ -1,14 +1,11 @@
-## 0.9.18 (2026-12-18)
+## 0.9.19 (2026-12-18)
 
-### 🩹 Fixes
+### 🚀 Features
 
-- **core:** let the agents run safe commands without a question ([96a9302](https://github.com/eskwisit/harness-kit/commit/96a9302))
-
-### 🔥 Performance
-
-- **core:** fast agent gate and one merge gate for each wave ([9a52bc6](https://github.com/eskwisit/harness-kit/commit/9a52bc6))
-- **gate:** fast agent gate and one merge gate for each wave ([79cf037](https://github.com/eskwisit/harness-kit/commit/79cf037))
-- **kingpin:** fast agent gate and one merge gate for each wave ([41e0afc](https://github.com/eskwisit/harness-kit/commit/41e0afc))
+- **core:** ask before each hk approve start and clean session temp files ([c04b230](https://github.com/eskwisit/harness-kit/commit/c04b230))
+- **gate:** parse hk calls to close hk approve bypasses and clean session temp files at session end ([94ef714](https://github.com/eskwisit/harness-kit/commit/94ef714))
+- **kingpin:** keep unlanded session work, sweep old temp files and pin merge bases ([f80978a](https://github.com/eskwisit/harness-kit/commit/f80978a))
+- **mumble:** store full tool output per session in the repo ([d09cae2](https://github.com/eskwisit/harness-kit/commit/d09cae2))
 
 ### ❤️ Thank You
 
