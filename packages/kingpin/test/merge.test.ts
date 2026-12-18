@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { git, writeTree } from '@eskwisit/core';
 import { repo } from '@eskwisit/core/testing';
-import { applyMerge, handOver, hasMarkers, mergeDepth, queueMerge, releaseOrigins, resolveChain } from '../src/merge.ts';
+import { applyMerge, handOver, hasMarkers, mergeDepth, queueMerge, releaseOrigins, resolveChain, unpinMerge } from '../src/merge.ts';
 import { get, list, save, type Status } from '../src/store.ts';
 import { prepare } from '../src/worktree.ts';
 
@@ -25,6 +25,24 @@ test('queueMerge adds a todo merger ticket that stores the trees and the origin'
   assert.deepEqual([t.role, t.status, t.merge, t.mergeOf], ['merger', 'todo', { base, tree }, 'T1']);
   assert.deepEqual(get(r.root, t.id), t);
   assert.equal(list(r.root).length, 1);
+});
+
+test('merge refs pin the trees of a git merger ticket and go when the merger resolves', () => {
+  const { r, base, tree } = fork();
+  const profile = r.profile();
+  const refs = (id: string) => git(r.root, ['for-each-ref', '--format=%(refname) %(objectname)', `refs/hk/merge/${id}/`]);
+  const origin = save(r.root, { id: 'T1', role: 'implementer', goal: 'x', paths: [], after: [], status: 'merging', attempts: 0 });
+  const one = save(r.root, { ...queueMerge(profile, { base, tree, goal: 'm', paths: [], of: origin.id }), status: 'merging' });
+  const two = queueMerge(profile, { base, tree, goal: 'm', paths: [], of: one.id });
+  assert.equal(refs(two.id), `refs/hk/merge/${two.id}/base ${base}\nrefs/hk/merge/${two.id}/tree ${tree}`);
+  git(r.root, ['gc', '-q', '--prune=now']);
+  assert.equal(git(r.root, ['cat-file', '-t', tree]), 'tree');
+  resolveChain(r.root, two);
+  assert.equal(refs(one.id), '');
+  assert.equal(refs(two.id), '');
+  unpinMerge(r.root, two.id);
+  const jj = queueMerge(profile, { base, tree, goal: 'm', paths: [], change: 'abc' });
+  assert.equal(refs(jj.id), '');
 });
 
 test('applyMerge leaves three-way conflict markers in the worktree', () => {

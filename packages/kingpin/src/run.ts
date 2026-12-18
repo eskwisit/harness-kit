@@ -9,8 +9,8 @@ import { gateFailed, get, list, save, type Ticket } from './store.ts';
 import { inCheckout, nextStart } from './in-checkout.ts';
 import { pool } from './pool.ts';
 import { landTickets, learn, next } from './land-tickets.ts';
-import { shim, treeDir } from './worktree.ts';
-import { backendFor, prepareTree } from './tree-backend.ts';
+import { shim } from './worktree.ts';
+import { backendFor, dropTree, prepareTree } from './tree-backend.ts';
 import { conflictedPaths } from './jj-ops.ts';
 import { logWorker } from './log-worker.ts';
 import { applyMerge, releaseOrigins } from './merge.ts';
@@ -138,7 +138,7 @@ function finish(profile: Profile, t: Ticket, opts: RunOptions, cleanup: boolean)
   const root = profile.root;
   save(root, t);
   if (t.merge && ['failed', 'blocked', 'cancelled'].includes(t.status)) releaseOrigins(root, t);
-  if (cleanup && profile.worktrees.cleanup) backendFor(profile).remove(root, treeDir(root, t.id));
+  if (cleanup && profile.worktrees.cleanup) dropTree(profile, t.id, opts.log);
   logWorker(root, t.status === 'proved' ? 'update' : 'end', t, { note: t.note, costUsd: t.costUsd });
   opts.log(`${t.id} ${t.role} ${t.status}${t.costUsd ? ` $${t.costUsd.toFixed(3)}` : ''}${t.note ? `: ${t.note}` : ''}`);
 }
@@ -155,7 +155,7 @@ async function recover(profile: Profile, bin: string, opts: RunOptions): Promise
 }
 
 function done(profile: Profile, all: Ticket[], log: (l: string) => void): boolean {
-  if (profile.worktrees.cleanup) backendFor(profile).removeTickets(profile.root);
+  if (profile.worktrees.cleanup) for (const w of backendFor(profile).removeTickets(profile.root)) log(`warning: ${w}`);
   if (usesJj(profile)) attachHead(profile.root);
   return report(all, log);
 }

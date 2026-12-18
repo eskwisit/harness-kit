@@ -1,14 +1,17 @@
 import { spawn } from 'node:child_process';
-import { existsSync, openSync } from 'node:fs';
+import { existsSync, openSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { git, sessionDir, SESSIONS_DIR, writeTree, type Profile, type SessionCall, type SessionHooks } from '@eskwisit/core';
+import { git, sessionAlive, sessionDir, sessionName, SESSIONS_DIR, type Profile, type SessionCall, type SessionHooks } from '@eskwisit/core';
 import { guardMessage } from './guard-message.ts';
+import { keptLine } from './kept-line.ts';
 import { acquireLandLock, withLandLock } from './land-lock.ts';
 import { isMainCheckout } from './is-main-checkout.ts';
+import { moveAside } from './move-aside.ts';
 import { dropSession, readSession, sessionIds, writeSession, type SessionState } from './session-state.ts';
+import { hasWork, sessionWork } from './session-work.ts';
 import { hkDir } from './store.ts';
 import { currentBranch, returnToBranch } from './session-branch.ts';
-import { backendFor, backendOf } from './tree-backend.ts';
+import { backendFor, backendOf, type TreeBackend } from './tree-backend.ts';
 import { withoutSession } from './without-session.ts';
 
 const STALE_MS = 7 * 24 * 3600 * 1000;
@@ -31,7 +34,7 @@ function open(profile: Profile, id: string): Opened | null {
   const dir = sessionDir(root, id);
   const backend = backendFor(profile);
   const branch = currentBranch(profile);
-  const fresh = (base: string): SessionState => ({ dir, base, touched: Date.now(), backend: backend.name, ...(branch ? { branch } : {}), ...(backend.name === 'git' ? { baseCommit: git(root, ['rev-parse', 'HEAD']) } : {}) });
+  const fresh = (base: string): SessionState => ({ dir, base, touched: Date.now(), backend: backend.name, id, ...(branch ? { branch } : {}), ...(backend.name === 'git' ? { baseCommit: git(root, ['rev-parse', 'HEAD']) } : {}) });
   try {
     return withLandLock(root, () => {
       if (readSession(root, id) && existsSync(dir)) return { dir, warnings: [] };
@@ -39,28 +42,45 @@ function open(profile: Profile, id: string): Opened | null {
         writeSession(root, id, fresh(backend.adopt(root)));
         return { dir, warnings: [] };
       }
-      backend.remove(root, dir);
+      const moved = clearFolder(root, dir, backend);
       const tree = backend.create(root, dir, [`/${SESSIONS_DIR}/`]);
       writeSession(root, id, fresh(tree.base));
-      return { dir, warnings: tree.warnings ?? [] };
+      return { dir, warnings: [...moved, ...(tree.warnings ?? [])] };
     });
   } catch {
     return null;
   }
 }
 
-function close(profile: Profile, id: string): void {
-  const state = readSession(profile.root, id);
-  (state ? backendOf(profile, state) : backendFor(profile)).remove(profile.root, sessionDir(profile.root, id));
-  dropSession(profile.root, id);
+function clearFolder(root: string, dir: string, backend: TreeBackend): string[] {
+  if (existsSync(dir) && readdirSync(dir).length) return [`${dir} had files and was no checkout of hk. hk moved it to ${moveAside(root, dir)}.`];
+  backend.remove(root, dir);
+  return [];
 }
+
+function close(profile: Profile, id: string): string[] {
+  const root = profile.root;
+  const dir = sessionDir(root, id);
+  if (!existsSync(dir)) {
+    dropSession(root, id);
+    return [];
+  }
+  const state = readSession(root, id);
+  const backend = state ? backendOf(profile, state) : backendFor(profile);
+  const tree = state !== null || backend.isTree(root, dir);
+  if (!tree && readdirSync(dir).length) return [keptLine(dir, 'files and no session state')];
+  const work = tree ? sessionWork(root, dir, state, backend.name) : null;
+  const kept = work ? keptLine(dir, work) : backend.remove(root, dir);
+  if (!kept) dropSession(root, id);
+  return kept ? [kept] : [];
+}
+
+const warn = (lines: string[]): void => {
+  for (const line of lines) process.stderr.write(`Warning: ${line}\n`);
+};
 
 const landInto = (profile: Profile, id: string, run: (root: string) => void): string[] =>
   isMainCheckout(profile.root) ? withLandLock(profile.root, () => landLocked(profile, id, run)) : [];
-
-function hasWork(state: SessionState): boolean {
-  return writeTree(state.dir) !== state.base || (state.baseCommit !== undefined && git(state.dir, ['rev-parse', 'HEAD']) !== state.baseCommit);
-}
 
 function landLocked(profile: Profile, id: string, run: (root: string) => void): string[] {
   const state = readSession(profile.root, id);
@@ -76,11 +96,11 @@ function landLocked(profile: Profile, id: string, run: (root: string) => void): 
 
 function sweep(profile: Profile, keep: string): void {
   if (!isMainCheckout(profile.root)) return;
-  for (const id of sessionIds(profile.root).filter((i) => i !== keep)) {
-    const state = readSession(profile.root, id);
-    if (!state || Date.now() - state.touched < STALE_MS) continue;
-    landInto(profile, id, startRun);
-    close(profile, id);
+  for (const name of sessionIds(profile.root).filter((i) => i !== sessionName(keep))) {
+    const state = readSession(profile.root, name);
+    if (!state || Date.now() - state.touched < STALE_MS || sessionAlive(state.id ?? name)) continue;
+    landInto(profile, name, startRun);
+    warn(close(profile, name));
   }
 }
 
@@ -111,6 +131,8 @@ export const landSession = (profile: Profile, id: string, run: (root: string) =>
 
 /**
  * Lands the change of a session and removes its worktree.
+ * A worktree with work that did not land after the landing stays with its session state, so that a later start or sweep lands it, and stderr gets a warning.
+ * A change that went to a merger ticket landed for this purpose.
  * @param profile The profile of the main checkout.
  * @param id The session id.
  * @param run Starts `hk run` in the background.
@@ -119,7 +141,7 @@ export function endSession(profile: Profile, id: string, run: (root: string) => 
   if (!isMainCheckout(profile.root)) return;
   withLandLock(profile.root, () => {
     landInto(profile, id, run);
-    close(profile, id);
+    warn(close(profile, id));
   });
 }
 

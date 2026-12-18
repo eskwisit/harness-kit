@@ -8,14 +8,37 @@ export const MAX_MERGE_DEPTH = 2;
 
 const MARKER = /^\+(<{7}|>{7})( |$)/m;
 
+const pinRef = (id: string, part: 'base' | 'tree') => `refs/hk/merge/${id}/${part}`;
+
 /**
  * Adds a merger ticket. The change of the ticket is the diff from the tree `base` to the tree `tree`.
+ * Without a jj change, the two trees get the refs `refs/hk/merge/<id>/base` and `refs/hk/merge/<id>/tree`, so that git gc keeps them until the merger lands.
  * @param profile - The repo profile.
  * @param m - The change to merge: its git tree ids, the goal text, the paths, the ticket that conflicted and, under jj, the id of the conflicted jj change.
  * @returns The new ticket, in status todo.
  */
 export function queueMerge(profile: Profile, m: { base: string; tree: string; goal: string; paths: string[]; of?: string; change?: string }): Ticket {
-  return add(profile.root, { role: 'merger', goal: m.goal, paths: m.paths, merge: { base: m.base, tree: m.tree, ...(m.change ? { change: m.change } : {}) }, ...(m.of ? { mergeOf: m.of } : {}) }, true, profile);
+  const t = add(profile.root, { role: 'merger', goal: m.goal, paths: m.paths, merge: { base: m.base, tree: m.tree, ...(m.change ? { change: m.change } : {}) }, ...(m.of ? { mergeOf: m.of } : {}) }, true, profile);
+  if (!m.change) {
+    git(profile.root, ['update-ref', pinRef(t.id, 'base'), m.base]);
+    git(profile.root, ['update-ref', pinRef(t.id, 'tree'), m.tree]);
+  }
+  return t;
+}
+
+/**
+ * Removes the refs that keep the trees of a merger ticket. It does nothing for a ticket without such refs.
+ * @param root - The main checkout.
+ * @param id - The ticket id.
+ */
+export function unpinMerge(root: string, id: string): void {
+  for (const part of ['base', 'tree'] as const) {
+    try {
+      git(root, ['update-ref', '-d', pinRef(id, part)]);
+    } catch {
+      continue;
+    }
+  }
 }
 
 /**
@@ -39,7 +62,7 @@ function safeGet(root: string, id: string): Ticket | undefined {
 }
 
 /**
- * Marks the tickets that a landed merger ticket resolved as landed.
+ * Marks the tickets that a landed merger ticket resolved as landed, and removes the refs that kept the trees of the merger tickets in the chain.
  * @param root - The main checkout.
  * @param t - The merger ticket that landed.
  * @returns The ids of the tickets that changed to landed.
@@ -50,6 +73,7 @@ export function resolveChain(root: string, t: Ticket): string[] {
     save(root, { ...cur, status: 'landed', note: `merged by ${t.id}` });
     ids.push(cur.id);
   }
+  for (const id of [t.id, ...ids]) unpinMerge(root, id);
   return ids;
 }
 

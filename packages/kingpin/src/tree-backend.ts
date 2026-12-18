@@ -5,20 +5,23 @@ import { createWorkspace, isWorkspace, landTicket as landJjTicket, removeTicketW
 import type { Ticket } from './store.ts';
 import { landGit, type Landing } from './land-git.ts';
 import { landJj } from './land-jj.ts';
+import { keptLine } from './kept-line.ts';
+import { moveAside } from './move-aside.ts';
 import type { SessionState } from './session-state.ts';
+import { ticketWork } from './ticket-work.ts';
 import { create, land, removeAll as removeAllGit, removeDir, treeDir, type Tree } from './worktree.ts';
 
 /** The result of a ticket landing: ok false carries the reason, and the id of the conflicted jj change when jj kept one. */
 export type TicketLanding = { ok: boolean; out: string; change?: string };
 
-/** How hk makes, lands and removes the folders in which agents work: git worktrees, or jj workspaces in a colocated jj repo. */
+/** How hk makes, lands and removes the folders in which agents work: git worktrees, or jj workspaces in a colocated jj repo. `remove` and `removeTickets` keep a folder with work that did not land and give a warning for it. */
 export type TreeBackend = {
   name: 'git' | 'jj';
   isTree: (root: string, dir: string) => boolean;
   create: (root: string, dir: string, ignore?: string[], change?: string) => Tree;
   adopt: (root: string) => string;
-  remove: (root: string, dir: string) => void;
-  removeTickets: (root: string) => void;
+  remove: (root: string, dir: string) => string | null;
+  removeTickets: (root: string) => string[];
   landSession: (profile: Profile, state: SessionState, run: (root: string) => void) => Landing;
   landTicket: (root: string, t: Ticket, message: string, sign: boolean) => TicketLanding;
 };
@@ -62,6 +65,7 @@ export const backendFor = (profile: Pick<Profile, 'root'>): TreeBackend => (uses
 
 /**
  * Makes the folder of a ticket in a fresh state. An old folder of the same ticket goes first.
+ * An old folder with work that did not land moves aside to `<folder>.kept-<time>`, and the tree gets a warning for it.
  * @param backend The backend.
  * @param root The main checkout.
  * @param id The ticket id.
@@ -70,8 +74,27 @@ export const backendFor = (profile: Pick<Profile, 'root'>): TreeBackend => (uses
  */
 export function prepareTree(backend: TreeBackend, root: string, id: string, change?: string): Tree {
   const dir = treeDir(root, id);
-  if (existsSync(dir)) backend.remove(root, dir);
-  return backend.create(root, dir, [], change);
+  const kept = existsSync(dir) ? keptOld(backend, root, id, dir) : null;
+  const moved = kept ? `${kept} hk moved the folder to ${moveAside(root, dir)}.` : null;
+  const tree = backend.create(root, dir, [], change);
+  return moved ? { ...tree, warnings: [...(tree.warnings ?? []), moved] } : tree;
+}
+
+/**
+ * Removes the worktree of a ticket of hk run. A worktree with work that did not land stays, and the log gets a warning for it.
+ * @param profile The repo profile.
+ * @param id The ticket id.
+ * @param log The log function.
+ */
+export function dropTree(profile: Pick<Profile, 'root'>, id: string, log: (line: string) => void): void {
+  const dir = treeDir(profile.root, id);
+  const kept = existsSync(dir) ? keptOld(backendFor(profile), profile.root, id, dir) : null;
+  if (kept) log(`${id} warning: ${kept}`);
+}
+
+function keptOld(backend: TreeBackend, root: string, id: string, dir: string): string | null {
+  const work = ticketWork(root, id, dir);
+  return work ? keptLine(dir, work) : backend.remove(root, dir);
 }
 
 /**

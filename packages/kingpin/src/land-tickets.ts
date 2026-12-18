@@ -3,8 +3,7 @@ import { followUp } from './follow-up.ts';
 import { logWorker } from './log-worker.ts';
 import { handOver, resolveChain } from './merge.ts';
 import { failedFiles, list, save, type Ticket } from './store.ts';
-import { backendFor } from './tree-backend.ts';
-import { treeDir } from './worktree.ts';
+import { backendFor, dropTree } from './tree-backend.ts';
 import type { RunOptions } from './run.ts';
 
 /**
@@ -42,7 +41,7 @@ export async function landTickets(profile: Profile, ids: string[], opts: RunOpti
     logWorker(root, 'end', done, { note: done.note });
     next(profile, done, opts);
     await learn(profile, t, opts);
-    if (profile.worktrees.cleanup) backend.remove(root, treeDir(root, t.id));
+    if (profile.worktrees.cleanup) dropTree(profile, t.id, opts.log);
     landed.push(t.id);
     opts.log(`${[t.id, ...resolveChain(root, done)].join(', ')} landed`);
   }

@@ -4,9 +4,12 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { DIFF, git, gitRaw, jj, jjSigning, writeTree } from '@eskwisit/core';
+import { ignoredFiles } from './ignored-files.ts';
+import { keptLine } from './kept-line.ts';
 import { withLandLock } from './land-lock.ts';
 import { linkModules } from './link-modules.ts';
 import { hkDir } from './store.ts';
+import { ticketWork } from './ticket-work.ts';
 
 /** A worktree: its folder, the tree it started from, and the warnings of its setup, such as a main checkout without node_modules. */
 export type Tree = { dir: string; base: string; warnings?: string[] };
@@ -51,33 +54,65 @@ export function excludeNames(root: string, names: string[]) {
   appendFileSync(file, `${text && !text.endsWith('\n') ? '\n' : ''}${missing.join('\n')}\n`);
 }
 
-export const remove = (root: string, id: string): void => removeDir(root, treeDir(root, id));
+export const remove = (root: string, id: string): string | null => removeDir(root, treeDir(root, id));
 
 /**
- * Removes a git worktree and its folder.
+ * Gives the warning for a worktree that has files that git ignores. hk keeps such a worktree and never removes the files without a word, because they never land.
+ * @param root The main checkout.
+ * @param dir The worktree.
+ * @returns The warning, or null when hk can remove the worktree.
+ */
+export function ignoredWarning(root: string, dir: string): string | null {
+  const files = ignoredFiles(root, dir);
+  return files.length ? keptLine(dir, 'files that git ignores, which never land', files) : null;
+}
+
+/**
+ * Removes a git worktree and its folder. A worktree with files that git ignores stays, see {@link ignoredWarning}: hk keeps the folder and gives a warning, so that it never loses such files.
  * @param root The main checkout.
  * @param dir The folder of the worktree.
+ * @returns The warning when the worktree stays, or null when hk removed it.
  */
-export function removeDir(root: string, dir: string): void {
+export function removeDir(root: string, dir: string): string | null {
+  const kept = ignoredWarning(root, dir);
+  if (kept) return kept;
   try {
     git(root, ['worktree', 'remove', '--force', dir]);
   } catch {
     rmSync(dir, { recursive: true, force: true });
     git(root, ['worktree', 'prune']);
   }
+  return null;
 }
 
 /**
  * Removes all the worktrees of the repo that hk run made, and the hk shim that the workers ran.
+ * A worktree with work that did not land stays, and so does the folder of the worktrees.
  * @param root The main checkout.
- * @param drop Removes the worktree of one ticket id. It defaults to the git worktree remover.
+ * @param drop Removes the worktree of one ticket id and gives a warning when it stays. It defaults to the git worktree remover.
+ * @param held Tells what work that did not land the worktree of one ticket id has. It defaults to {@link ticketWork}.
+ * @returns The warnings for the worktrees that stay.
  */
-export function removeAll(root: string, drop: (root: string, id: string) => void = remove) {
+export function removeAll(
+  root: string,
+  drop: (root: string, id: string) => string | null = remove,
+  held: (root: string, id: string, dir: string) => string | null = ticketWork,
+): string[] {
   const dir = dirname(treeDir(root, 'x'));
-  for (const id of existsSync(dir) ? readdirSync(dir) : []) drop(root, id);
-  rmSync(dir, { recursive: true, force: true });
+  const warnings: string[] = [];
+  for (const id of existsSync(dir) ? readdirSync(dir) : []) {
+    if (id.includes('.kept-')) {
+      warnings.push(`hk keeps ${join(dir, id)}: it holds work that did not land. Remove it yourself when you do not need it.`);
+      continue;
+    }
+    const work = held(root, id, join(dir, id));
+    const kept = work ? keptLine(join(dir, id), work) : drop(root, id);
+    if (kept) warnings.push(kept);
+  }
+  if (!warnings.length) rmSync(dir, { recursive: true, force: true });
   git(root, ['worktree', 'prune']);
   rmSync(join(hkDir(root), 'bin'), { recursive: true, force: true });
+  return warnings;
 }
 
 /**

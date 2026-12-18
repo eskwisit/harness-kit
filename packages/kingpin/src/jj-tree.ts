@@ -1,18 +1,12 @@
 import { mkdirSync, rmSync } from 'node:fs';
-import { basename, dirname } from 'node:path';
+import { dirname } from 'node:path';
 import { git, jj, jjSigning, writeTree } from '@eskwisit/core';
 import { assertWorkspace, changeId, freeze, isConflicted, isEmpty, sweepFrozen, sync, tryLand } from './jj-ops.ts';
 import { withLandLock } from './land-lock.ts';
 import { linkModules } from './link-modules.ts';
 import type { Ticket } from './store.ts';
-import { excludeNames, treeDir, type Tree } from './worktree.ts';
-
-/**
- * Gives the jj workspace name of a worktree folder.
- * @param dir The folder of the worktree.
- * @returns The name.
- */
-export const workspaceName = (dir: string): string => `hk-${basename(dir)}`;
+import { workspaceName } from './workspace-name.ts';
+import { excludeNames, ignoredWarning, treeDir, type Tree } from './worktree.ts';
 
 /**
  * Makes a jj workspace at a folder. It starts on a frozen copy of the main change, so it has the uncommitted work of the main checkout, and links the node_modules folders.
@@ -33,11 +27,14 @@ export function createWorkspace(root: string, dir: string, ignore: string[] = []
 }
 
 /**
- * Forgets a jj workspace, drops its change and removes its folder.
+ * Forgets a jj workspace, drops its change and removes its folder. A workspace with files that git ignores stays, with a warning, see {@link ignoredWarning}.
  * @param root The main checkout.
  * @param dir The folder of the workspace.
+ * @returns The warning when the workspace stays, or null when hk removed it.
  */
-export function removeWorkspace(root: string, dir: string): void {
+export function removeWorkspace(root: string, dir: string): string | null {
+  const kept = ignoredWarning(root, dir);
+  if (kept) return kept;
   const name = workspaceName(dir);
   try {
     const wc = changeId(root, `${name}@`);
@@ -49,6 +46,7 @@ export function removeWorkspace(root: string, dir: string): void {
   rmSync(dir, { recursive: true, force: true });
   git(root, ['worktree', 'prune']);
   sweepFrozen(root);
+  return null;
 }
 
 /**
@@ -70,7 +68,7 @@ export function isWorkspace(root: string, dir: string): boolean {
  * @param root The main checkout.
  * @param id The ticket id.
  */
-export const removeTicketWorkspace = (root: string, id: string): void => removeWorkspace(root, treeDir(root, id));
+export const removeTicketWorkspace = (root: string, id: string): string | null => removeWorkspace(root, treeDir(root, id));
 
 function resolveMerger(root: string, wc: string, change: string, sign: boolean): string | null {
   jj(root, [...(sign ? jjSigning(root) : []), 'squash', '--from', wc, '--into', change, '-u']);
