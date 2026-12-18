@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { baseAllow } from '../src/base-allow.ts';
 import { agentPermissions, CLAUDE_SETTINGS, CODEX_RULES, codexRules, CURSOR_CLI, cursorEntries, mergePermissions, shellTiers } from '../src/agent-permissions.ts';
 import { AGENTS } from '../src/agent-registry.ts';
 import { mergeAgentSettings } from '../src/agent-settings.ts';
@@ -61,8 +62,20 @@ test('sync writes the settings files, records the entries of hk and removes them
   writeFileSync(join(r.root, 'harness.json'), '{}\n');
   sync(load(r.root), false);
   const claude = JSON.parse(readFileSync(join(r.root, CLAUDE_SETTINGS), 'utf8'));
-  assert.deepEqual(claude.permissions, { allow: ['Bash(ls)'], deny: [], ask: [] });
-  assert.doesNotMatch(readFileSync(join(r.root, CODEX_RULES), 'utf8'), /prefix_rule/);
+  assert.equal(claude.permissions.allow[0], 'Bash(ls)');
+  assert.ok(!claude.permissions.allow.includes('Bash(pnpm add *)'));
+  assert.ok(claude.permissions.allow.includes('Bash(git status *)'));
+  assert.deepEqual([claude.permissions.deny, claude.permissions.ask], [[], []]);
+  assert.doesNotMatch(readFileSync(join(r.root, CODEX_RULES), 'utf8'), /"pnpm", "add"|forbidden/);
   assert.ok(existsSync(join(r.root, CURSOR_CLI)));
   assert.deepEqual(sync(load(r.root), true), []);
+});
+
+test('the agents can run hk, the repo commands, the scripts and safe git commands without a question', () => {
+  const base = baseAllow({ pm: 'pnpm', commands: { test: 'pnpm nx affected -t test {scope}' } });
+  assert.ok(['pnpm exec hk', 'pnpm nx affected -t test', 'pnpm run', 'git diff', 'jj log'].every((p) => base.includes(p)));
+  assert.ok(!base.some((p) => /\b(rm|reset|clean|push|checkout)\b/.test(p)));
+  const claude = JSON.parse(agentPermissions(mergeAgentSettings(), () => null, {}, base).files[CLAUDE_SETTINGS] ?? '');
+  assert.ok(claude.permissions.allow.includes('Bash(pnpm nx affected -t test *)') && claude.permissions.allow.includes('Bash(git diff)'));
+  assert.equal(claude.permissions.deny, undefined);
 });

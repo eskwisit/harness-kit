@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join } from 'node:path';
 import { agentFiles } from './agent-files.ts';
 import { agentPermissions } from './agent-permissions.ts';
+import { baseAllow } from './base-allow.ts';
 import { repoSubagentFolders } from './agent-registry.ts';
 import { readOwned, recordOwned, type OwnedSettings } from './owned-settings.ts';
 import { migrateRelease } from './migrate-release.ts';
@@ -76,7 +77,7 @@ function desired(profile: Profile, before: (rel: string) => string | null, owned
     'AGENTS.md': mergeAgents(before('AGENTS.md'), block(profile)),
     'CLAUDE.md': mergeClaude(before('CLAUDE.md')),
     ...agentFiles(profile, before),
-    ...agentPermissions(profile.agents, before, owned).files,
+    ...agentPermissions(profile.agents, before, owned, baseAllow(profile)).files,
     ...upstreamFiles(profile),
   };
 }
@@ -145,7 +146,7 @@ export function sync(profile: Profile, check: boolean): string[] {
       writeFileSync(join(profile.root, rel), text);
     }
     for (const rel of gone) rmSync(join(profile.root, rel));
-    recordOwned(profile.root, agentPermissions(profile.agents, () => null, {}).entries);
+    recordOwned(profile.root, agentPermissions(profile.agents, () => null, {}, baseAllow(profile)).entries);
     migrateRelease(profile.root);
   }
   return [...stale.map(([rel]) => rel), ...gone];

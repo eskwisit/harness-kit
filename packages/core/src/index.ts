@@ -35,6 +35,7 @@ export { upstreamSkill } from './upstream-skill.ts';
 export type { Upstream } from './upstream.ts';
 export { agentFiles, HOOK_FILES, HOOK_MARK, hookShell, mergeEvents, STOP_LOOPS } from './agent-files.ts';
 export { agentPermissions, claudeEntries, CLAUDE_SETTINGS, CODEX_RULES, codexRules, CURSOR_CLI, cursorEntries, DESTRUCTIVE_STARTS, mergePermissions, shellTiers, type ShellTiers } from './agent-permissions.ts';
+export { baseAllow, SAFE_VCS } from './base-allow.ts';
 export { readOwned, recordOwned, type OwnedSettings } from './owned-settings.ts';
 export { AGENTS, repoSubagentFolders, subagentPath, type AgentEntry, type AgentId, type SubagentFolder } from './agent-registry.ts';
 export { agentEvents, agentsFile, agentsOf, logAgent, newAgentEvents, type Agent, type AgentEvent, type AgentInput, type AgentKind } from './agent-log.ts';

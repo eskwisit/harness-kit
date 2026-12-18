@@ -18,15 +18,17 @@ const PUSH_STARTS = ['git push', 'jj git push'];
 type Tier = 'allow' | 'deny' | 'ask';
 
 /** The shell rules of the agent settings, by tier. A pattern can contain `*`. A start matches each command that begins with it. */
-export type ShellTiers = { allow: string[]; deny: string[]; denyStarts: string[]; askStarts: string[] };
+export type ShellTiers = { allow: string[]; allowStarts: string[]; deny: string[]; denyStarts: string[]; askStarts: string[] };
 
 /**
  * Gives the shell rules of the agent settings that the native settings of the coding agents can hold.
  * @param s - The agent settings.
+ * @param base - The command starts that the agents can run without a question, from `baseAllow`.
  * @returns The rules by tier.
  */
-export const shellTiers = (s: AgentSettings): ShellTiers => ({
+export const shellTiers = (s: AgentSettings, base: string[] = []): ShellTiers => ({
   allow: s.shell.allow,
+  allowStarts: base,
   deny: s.shell.deny,
   denyStarts: s.push ? [] : PUSH_STARTS,
   askStarts: s.ask === 'destructive' ? DESTRUCTIVE_STARTS : [],
@@ -41,7 +43,7 @@ const bashStart = (p: string) => [bash(p), bash(`${p} *`)];
  * @returns The entries by tier, for example `Bash(pnpm add *)`.
  */
 export const claudeEntries = (t: ShellTiers): Record<Tier, string[]> => ({
-  allow: t.allow.map(bash),
+  allow: [...t.allowStarts.flatMap(bashStart), ...t.allow.map(bash)],
   deny: [...t.deny.map(bash), ...t.denyStarts.flatMap(bashStart)],
   ask: t.askStarts.flatMap(bashStart),
 });
@@ -60,7 +62,7 @@ function cursorShell(pattern: string): string | null {
  */
 export function cursorEntries(t: ShellTiers): Record<Tier, string[]> {
   const shell = (list: string[]) => list.flatMap((p) => cursorShell(p) ?? []);
-  return { allow: shell(t.allow), deny: shell([...t.deny, ...t.denyStarts.map((p) => `${p}*`)]), ask: [] };
+  return { allow: shell([...t.allowStarts.map((p) => `${p}*`), ...t.allow]), deny: shell([...t.deny, ...t.denyStarts.map((p) => `${p}*`)]), ask: [] };
 }
 
 function prefix(pattern: string): string[] | null {
@@ -80,7 +82,7 @@ export function codexRules(t: ShellTiers): string | null {
   const rule = (decision: string) => (words: string[] | null) =>
     words ? [`prefix_rule(\n    pattern = ${JSON.stringify(words).replace(/","/g, '", "')},\n    decision = "${decision}",\n)\n`] : [];
   const rules = [
-    ...t.allow.map(prefix).flatMap(rule('allow')),
+    ...[...t.allowStarts, ...t.allow].map(prefix).flatMap(rule('allow')),
     ...[...t.deny, ...t.denyStarts].map(prefix).flatMap(rule('forbidden')),
     ...t.askStarts.map(prefix).flatMap(rule('prompt')),
   ];
@@ -126,10 +128,11 @@ export function mergePermissions(current: string | null, add: Record<string, str
  * @param s - The agent settings.
  * @param before - Gives the current text of a file, or null.
  * @param owned - The entries that hk wrote before, by file.
+ * @param base - The command starts that the agents can run without a question, from `baseAllow`.
  * @returns The new text of each file, and the entries of hk in each JSON file.
  */
-export function agentPermissions(s: AgentSettings, before: (rel: string) => string | null, owned: OwnedSettings): { files: Record<string, string>; entries: OwnedSettings } {
-  const t = shellTiers(s);
+export function agentPermissions(s: AgentSettings, before: (rel: string) => string | null, owned: OwnedSettings, base: string[] = []): { files: Record<string, string>; entries: OwnedSettings } {
+  const t = shellTiers(s, base);
   const json: Record<string, Record<Tier, string[]>> = { [CLAUDE_SETTINGS]: claudeEntries(t), [CURSOR_CLI]: cursorEntries(t) };
   const files: Record<string, string> = {};
   for (const [rel, add] of Object.entries(json)) {
