@@ -38,6 +38,8 @@ The `agents` block of `harness.json` sets the rules of the coding agents. The ru
 | Cursor | `.cursor/cli.json` | `permissions.allow` and `deny`, for example `Shell(pnpm:add *)` |
 | Antigravity, pi, PI-Desktop | none | The hooks apply the rules. |
 
+hk also allows some commands in these files, so that the agent does not ask the user for each command: hk, the commands of harness.json, the scripts of the package manager, and git and jj commands that do not remove data (for example `git status`, `git diff`, `git add`). The hooks do not use this list.
+
 The entries of the user stay in these files. A record in `.git/hk` tells which entries hk wrote, so `hk sync` removes the old entries of hk. A Codex rule matches the start of a command, so a pattern with `*` before its last word gets no Codex rule. Cursor has no `ask` list, so the hooks of Cursor get the approval of the user.
 
 In Codex, a hook cannot get the approval of the user. For a command that needs the approval of the user, the agent runs `hk approve --command "<command>"` first. Then the agent can run that command one time.
