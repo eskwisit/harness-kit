@@ -34,7 +34,8 @@ export { SKILL_DIRS, staleSkills, upstreamFiles } from './upstream-files.ts';
 export { upstreamSkill } from './upstream-skill.ts';
 export type { Upstream } from './upstream.ts';
 export { agentFiles, HOOK_FILES, HOOK_MARK, hookShell, mergeEvents, STOP_LOOPS } from './agent-files.ts';
-export { agentPermissions, claudeEntries, CLAUDE_SETTINGS, CODEX_RULES, codexRules, CURSOR_CLI, cursorEntries, DESTRUCTIVE_STARTS, mergePermissions, shellTiers, type ShellTiers } from './agent-permissions.ts';
+export { CLAUDE_LOCAL_SETTINGS, claudeDirectories, syncClaudeLocal } from './claude-local-settings.ts';
+export { agentPermissions, claudeEntries, CLAUDE_SETTINGS, CODEX_RULES, codexRules, CURSOR_CLI, cursorEntries, DESTRUCTIVE_STARTS, HK_STARTS, mergePermissions, shellTiers, type ShellTiers } from './agent-permissions.ts';
 export { baseAllow, SAFE_VCS } from './base-allow.ts';
 export { readOwned, recordOwned, type OwnedSettings } from './owned-settings.ts';
 export { AGENTS, repoSubagentFolders, subagentPath, type AgentEntry, type AgentId, type SubagentFolder } from './agent-registry.ts';
@@ -42,6 +43,7 @@ export { agentEvents, agentsFile, agentsOf, logAgent, newAgentEvents, type Agent
 export { agentFeed, agentLine, agentsTable, elapsed, shortId, STALE_MS, statusSign } from './agent-view.ts';
 export { mainRoot, SESSIONS_DIR, sessionDir, sessionName, sessionOf, sessionsOn, type SessionCall, type SessionHooks } from './session.ts';
 export { landSession } from './land-session.ts';
+export { hookDir, hookPendingFile, hookSessions, hookStateFile, mumbleDirs, piAlive, removeSessionTemp, SESSION_IDLE_MS, sessionAlive, sessionTempPaths, warnMarkFile } from './session-temp.ts';
 export { discoverMcp, type McpServer } from './mcp/discover-mcp.ts';
 export { MCP_LIST_ROLES, MCP_ROUTES, mcpLines, routeOf, serverRoles, serversFor, type McpRoute } from './mcp/route.ts';
 export { workerMcpConfig } from './mcp/worker-mcp-config.ts';

@@ -5,8 +5,10 @@ import { agentFiles } from './agent-files.ts';
 import { agentPermissions } from './agent-permissions.ts';
 import { baseAllow } from './base-allow.ts';
 import { repoSubagentFolders } from './agent-registry.ts';
+import { claudeDirectories, syncClaudeLocal } from './claude-local-settings.ts';
 import { readOwned, recordOwned, type OwnedSettings } from './owned-settings.ts';
 import { migrateRelease } from './migrate-release.ts';
+import { sessionsOn } from './session.ts';
 import type { Profile } from './profile.ts';
 import { staleSkills, upstreamFiles } from './upstream-files.ts';
 import { AGENT_PREFIX, hkCommand, PI_AGENTS_DIR, piSubagents } from './subagents.ts';
@@ -132,6 +134,7 @@ function extra(profile: Profile, keep: Record<string, string>): string[] {
 /**
  * Writes the files that hk keeps current and removes the subagent files of roles that the repo does not have.
  * It records the settings entries that hk wrote, so a later sync can remove them.
+ * It also writes the local Claude Code settings file. That file is different on each machine, so the check and the returned paths do not include it.
  * @param profile - The repo profile.
  * @param check - When true, writes nothing and only gives the stale files.
  * @returns The paths that were stale.
@@ -147,6 +150,7 @@ export function sync(profile: Profile, check: boolean): string[] {
     }
     for (const rel of gone) rmSync(join(profile.root, rel));
     recordOwned(profile.root, agentPermissions(profile.agents, () => null, {}, baseAllow(profile)).entries);
+    syncClaudeLocal(profile.root, claudeDirectories(profile.root, sessionsOn(profile)));
     migrateRelease(profile.root);
   }
   return [...stale.map(([rel]) => rel), ...gone];

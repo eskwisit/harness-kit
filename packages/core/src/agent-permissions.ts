@@ -15,6 +15,12 @@ export const DESTRUCTIVE_STARTS = ['rm -r', 'rm -rf', 'rm -fr', 'git reset --har
 
 const PUSH_STARTS = ['git push', 'jj git push'];
 
+/** The command starts of hk. The native settings of the agents always allow them, so that the agents do not ask before an hk command. The hk hooks still ask before an hk command that needs the user. */
+export const HK_STARTS = ['pnpm hk', 'pnpm exec hk', 'npx hk', 'hk'];
+
+/** The hk approval commands. The user approves each one: the agent cannot approve its own change. */
+const HK_APPROVE = HK_STARTS.map((p) => `${p} approve`);
+
 type Tier = 'allow' | 'deny' | 'ask';
 
 /** The shell rules of the agent settings, by tier. A pattern can contain `*`. A start matches each command that begins with it. */
@@ -27,11 +33,11 @@ export type ShellTiers = { allow: string[]; allowStarts: string[]; deny: string[
  * @returns The rules by tier.
  */
 export const shellTiers = (s: AgentSettings, base: string[] = []): ShellTiers => ({
-  allow: s.shell.allow,
+  allow: [...new Set([...s.shell.allow, ...HK_STARTS.flatMap((p) => [p, `${p} *`])])],
   allowStarts: base,
   deny: s.shell.deny,
   denyStarts: s.push ? [] : PUSH_STARTS,
-  askStarts: s.ask === 'destructive' ? DESTRUCTIVE_STARTS : [],
+  askStarts: [...HK_APPROVE, ...(s.ask === 'destructive' ? DESTRUCTIVE_STARTS : [])],
 });
 
 const bash = (p: string) => `Bash(${p})`;
@@ -43,7 +49,7 @@ const bashStart = (p: string) => [bash(p), bash(`${p} *`)];
  * @returns The entries by tier, for example `Bash(pnpm add *)`.
  */
 export const claudeEntries = (t: ShellTiers): Record<Tier, string[]> => ({
-  allow: [...t.allowStarts.flatMap(bashStart), ...t.allow.map(bash)],
+  allow: [...new Set([...t.allowStarts.flatMap(bashStart), ...t.allow.map(bash)])],
   deny: [...t.deny.map(bash), ...t.denyStarts.flatMap(bashStart)],
   ask: t.askStarts.flatMap(bashStart),
 });
@@ -61,7 +67,7 @@ function cursorShell(pattern: string): string | null {
  * @returns The entries by tier, for example `Shell(pnpm:add *)`. A pattern with `*` in its first word has no entry.
  */
 export function cursorEntries(t: ShellTiers): Record<Tier, string[]> {
-  const shell = (list: string[]) => list.flatMap((p) => cursorShell(p) ?? []);
+  const shell = (list: string[]) => [...new Set(list.flatMap((p) => cursorShell(p) ?? []))];
   return { allow: shell([...t.allowStarts.map((p) => `${p}*`), ...t.allow]), deny: shell([...t.deny, ...t.denyStarts.map((p) => `${p}*`)]), ask: [] };
 }
 
@@ -82,9 +88,11 @@ export function codexRules(t: ShellTiers): string | null {
   const rule = (decision: string) => (words: string[] | null) =>
     words ? [`prefix_rule(\n    pattern = ${JSON.stringify(words).replace(/","/g, '", "')},\n    decision = "${decision}",\n)\n`] : [];
   const rules = [
-    ...[...t.allowStarts, ...t.allow].map(prefix).flatMap(rule('allow')),
-    ...[...t.deny, ...t.denyStarts].map(prefix).flatMap(rule('forbidden')),
-    ...t.askStarts.map(prefix).flatMap(rule('prompt')),
+    ...new Set([
+      ...[...t.allowStarts, ...t.allow].map(prefix).flatMap(rule('allow')),
+      ...[...t.deny, ...t.denyStarts].map(prefix).flatMap(rule('forbidden')),
+      ...t.askStarts.map(prefix).flatMap(rule('prompt')),
+    ]),
   ];
   return rules.length ? [CODEX_HEAD, ...rules].join('\n') : null;
 }
