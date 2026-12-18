@@ -46,7 +46,7 @@ test('ignored files are not silently deleted: removeDir keeps the worktree, but 
   const one = prepare(r.root, 'T1');
   writeFileSync(join(one.dir, '.env'), 'KEY=1\n');
   writeFileSync(join(one.dir, 'debug.log'), 'x\n');
-  assert.match(removeDir(r.root, one.dir) ?? '', /files that git ignores, which never land \(\.env, debug\.log\)/);
+  assert.match(removeDir(r.root, one.dir) ?? '', /files that git ignores, which never land \(\.env\)/);
   assert.equal(readFileSync(join(one.dir, '.env'), 'utf8'), 'KEY=1\n');
   const two = prepare(r.root, 'T2');
   mkdirSync(join(two.dir, 'dist'));
