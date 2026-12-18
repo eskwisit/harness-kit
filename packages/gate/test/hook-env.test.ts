@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
-import { hasNode, hookEnv, resolveEnv } from '../src/hook-env.ts';
+import { hasNode, hookEnv, lostWrapper, resolveEnv } from '../src/hook-env.ts';
 
 function folder(withNode: boolean): string {
   const dir = mkdtempSync(join(tmpdir(), 'hk-env-'));
@@ -42,4 +42,12 @@ test('hookEnv reads the variables of the process at each call', async () => {
   process.env['HK_TEST_FRESH'] = 'two';
   assert.equal((await hookEnv())['HK_TEST_FRESH'], 'two');
   delete process.env['HK_TEST_FRESH'];
+});
+
+test('lostWrapper finds a node wrapper folder that the temp sweep removed', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hk-node-'));
+  writeFileSync(join(dir, 'node'), '#!/bin/sh\n');
+  assert.equal(lostWrapper([dir, '/usr/bin'].join(delimiter)), false);
+  assert.equal(lostWrapper([join(tmpdir(), 'hk-node-gone'), '/usr/bin'].join(delimiter)), true);
+  assert.equal(lostWrapper('/usr/bin'), false);
 });

@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { basename, delimiter, join } from 'node:path';
 
 type Env = Record<string, string | undefined>;
 
@@ -64,5 +64,18 @@ let cachedPath: Promise<string | undefined> | undefined;
  */
 export async function hookEnv(): Promise<Env> {
   cachedPath ??= resolveEnv(process.env).then((env) => env['PATH']);
-  return { ...process.env, PATH: await cachedPath };
+  let path = await cachedPath;
+  if (path && lostWrapper(path)) {
+    cachedPath = resolveEnv(process.env).then((env) => env['PATH']);
+    path = await cachedPath;
+  }
+  return { ...process.env, PATH: path };
 }
+
+/**
+ * Tells if a PATH value has a node wrapper folder of hk that is gone, for example because the temp sweep of another session removed it.
+ * @param path - The PATH value.
+ * @returns True when a wrapper folder has no node program any more.
+ */
+export const lostWrapper = (path: string): boolean =>
+  path.split(delimiter).some((dir) => basename(dir).startsWith('hk-node-') && !existsSync(join(dir, 'node')));
