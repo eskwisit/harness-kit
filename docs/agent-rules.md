@@ -31,6 +31,10 @@ The `agents` block of `harness.json` sets the rules of the coding agents. The ru
 
 `hk sync` also writes the shell rules into the settings of each agent that has a settings file in the repo. `harness.json` stays the source. Do not change these entries by hand.
 
+`hk sync` always adds `allow` entries for the hk commands to these files: `pnpm hk`, `pnpm exec hk` and `hk`, each alone and with ` *`. Thus the agent runs an hk command without an approval prompt. Run `pnpm hk sync` after you install or update hk. These entries are not part of `shell.allow`, so they do not cause approval prompts for other commands. `hk approve` is different. `hk sync` adds its three forms to the `ask` list of Claude Code and as a `prompt` rule of Codex. Cursor has no `ask` list, so the hook of Cursor gets the approval of the user. Thus the agent cannot run `hk approve` without the user.
+
+The hk hook runs commands in the hk sessions folder `<main checkout>/.hk-sessions`. This folder is not in the Claude project folder, thus Claude must get an approval. To prevent this, `hk sync` adds this folder to `permissions.additionalDirectories` in `.claude/settings.local.json`. On macOS, it also adds the realpath of the folder. The paths are different on each machine, thus hk writes them only to the local settings file, not to `.claude/settings.json`. If git does not ignore the local settings file, hk adds it to `.git/info/exclude`. When Claude runs in a different worktree of the repo, for example `.claude/worktrees/<name>`, hk writes the same entry there. When the sessions are off, hk removes its entries. `hk sync --check` does not examine this file. Thus Claude can read and write files in each hk session checkout of the repo without a prompt. Codex and Cursor get no entry: Codex can read all of the disk by default, and Cursor has no equivalent setting.
+
 | Agent | File | Entries |
 | --- | --- | --- |
 | Claude Code | `.claude/settings.json` | `permissions.allow`, `deny` and `ask`, for example `Bash(pnpm add *)` |

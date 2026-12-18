@@ -1,0 +1,5 @@
+# Gotchas for review files in packages/core/src
+
+- The new native allow Bash(pnpm hk *) and Shell(pnpm:hk *) runs pnpm hk 'approve' <file> with no question: the quoted subcommand does not match the ask rule Bash(pnpm hk approve *) or APPROVE_COMMAND /\bhk\s+approve\b/, so the agent approves its own change -> in shellDecision, remove quotes and backslash-newlines from each shell part before the APPROVE_COMMAND test (and in the Codex adapter and approvalPrompt), or let hk approve refuse to write without a grant from the hook (2026-12-18)
+- git check-ignore --no-index reports a tracked .claude/settings.local.json as ignored after the exclude line, so sync writes machine paths into a committed file -> skip the write when git ls-files --error-unmatch finds the file, and drop --no-index (2026-12-18)
+- additionalDirectories names all of <main>/.hk-sessions, so a Claude worktree session reads and edits the worktrees of other sessions without a prompt, and relPath gives null for those files, so the protected-file check does not run -> name only the worktree of the session, or make the gate check protected globs against the worktree that holds the file (2026-12-18)
