@@ -9,12 +9,14 @@ import { readState, writeState, type HookState } from './hook-state.ts';
 import { steEditFindings } from './ste-edit-findings.ts';
 import { steRules } from './ste-rules.ts';
 import { postTool } from './post-tool.ts';
+import { syncClaudeProject } from './sync-claude-project.ts';
 import { openSession, sessionEnd, sessionGuard, sessionLand, sessionStart, takeSessionNews, workProfile } from './session-hook.ts';
 import { CHANGE_TOOLS, WRITE_TOOLS } from './tool-sets.ts';
 import { agentNews, agentStart, withNews } from './agent-hook.ts';
 import { delegateHint } from './delegate-hint.ts';
 import { delegateGuard } from './delegate-guard.ts';
 import { contextGuard, contextSeen } from './context-guard.ts';
+import { endSessionTemp } from './end-session-temp.ts';
 
 /** The JSON that Claude Code sends to a command hook on stdin. */
 export type HookInput = {
@@ -131,6 +133,7 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
   const event = input.hook_event_name ?? '';
   if (event === 'SessionEnd') {
     sessionEnd(sess);
+    endSessionTemp(input.session_id ?? 'default', [input.cwd ?? root, sess?.dir, main.root]);
     return null;
   }
   const profile = workProfile(sess, main, user);
@@ -150,8 +153,10 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
   if (event === 'Stop') {
     out = stop(state, () => checkFindings(profile, checks, state.known ?? []), mail);
     if (!out) sessionLand(sess, state);
-  } else if (event === 'SessionStart') out = contextOutput(event, [start(main, plugins), sessionStart(sess).join('\n')]);
-  else {
+  } else if (event === 'SessionStart') {
+    out = contextOutput(event, [start(main, plugins), sessionStart(sess).join('\n')]);
+    syncClaudeProject(main);
+  } else {
     if (event === 'UserPromptSubmit') state.blocks = 0;
     out = context(profile, plugins, input, state, checks);
   }

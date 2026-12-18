@@ -1,5 +1,6 @@
 import { AGENTS, load } from '@eskwisit/core';
-import { APPROVE_COMMAND, commandKey, takeGrants } from '../approvals.ts';
+import { commandKey, takeGrants } from '../approvals.ts';
+import { approveCall } from '../hk-calls.ts';
 import { claudeHook, type HookInput } from '../claude-hook.ts';
 import { filePaths, isProtected, relPath } from '../paths.ts';
 import { antigravity } from './antigravity.ts';
@@ -13,7 +14,7 @@ function granted(out: object | null, input: HookInput, root: string): boolean {
   if (input.hook_event_name !== 'PreToolUse' || parts(out).permission !== 'ask') return false;
   const profile = load(root);
   const cmd = String(input.tool_input?.['command'] ?? '');
-  if (input.tool_name === 'Bash') return !APPROVE_COMMAND.test(cmd) && takeGrants(profile.root, [commandKey(cmd)]);
+  if (input.tool_name === 'Bash') return !approveCall(cmd) && takeGrants(profile.root, [commandKey(cmd)]);
   const rels = filePaths(input.tool_input).flatMap((f) => relPath(profile.root, f) ?? []).filter((r) => isProtected(profile, r));
   return rels.length > 0 && takeGrants(profile.root, rels);
 }

@@ -1,5 +1,4 @@
-import { shellParts } from '@eskwisit/core';
-import { APPROVE_COMMAND } from './approvals.ts';
+import { approveCall } from './hk-calls.ts';
 
 const FLAG = /^-/;
 const QUOTES = /^["']|["']$/g;
@@ -41,9 +40,7 @@ export function editPrompt(files: string[]): string {
  * @returns The question.
  */
 export function approvalPrompt(cmd: string): string {
-  const part = shellParts(cmd).find((p) => APPROVE_COMMAND.test(p)) ?? '';
-  const words = part.split(/\s+/);
-  const args = words.slice(words.indexOf('approve') + 1);
+  const args = approveCall(cmd)?.args ?? [];
   if (args.includes('--command')) return 'The agent wants to run one command that needs your approval. Do you agree?';
   const files = args.filter((a) => !FLAG.test(a) && !REDIRECT.test(a)).map((a) => a.replace(QUOTES, '')).filter(Boolean);
   return files.length ? editPrompt(files) : 'The agent wants to change files that need your approval. Do you agree?';

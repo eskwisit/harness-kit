@@ -1,5 +1,5 @@
 import { DESTRUCTIVE, matchesCommand, PUSH, shellParts, type Profile } from '@eskwisit/core';
-import { APPROVE_COMMAND } from './approvals.ts';
+import { approveCall, hidesHkSubcommand, hkCalls } from './hk-calls.ts';
 import { approvalPrompt } from './approval-prompt.ts';
 
 /** The decision of hk on one shell command: run it, ask the user first, or block it. */
@@ -17,7 +17,6 @@ export const RAW_COMMIT = [
 ];
 
 const HK_COMMIT = /\bhk\s+commit\b/;
-const TICKET_OK = /\bhk\s+ticket\s+ok\b/;
 const HK_PART = /^(pnpm (exec )?|npx |yarn |bunx )?hk\b/;
 const runner = (pm: string) => (pm === 'npm' ? 'npx' : pm === 'pnpm' ? 'pnpm exec' : pm);
 const ask = (reason: string): ShellDecision => ({ decision: 'ask', reason });
@@ -33,8 +32,9 @@ const deny = (reason: string): ShellDecision => ({ decision: 'deny', reason });
 export function shellDecision(profile: Profile, cmd: string): ShellDecision {
   const a = profile.agents;
   const parts = shellParts(cmd);
-  if (APPROVE_COMMAND.test(cmd)) return ask(approvalPrompt(cmd));
-  if (TICKET_OK.test(cmd)) return ask(`The agent wants to start the draft tickets of hk plan: ${cmd}. Its last reply shows the tickets.`);
+  if (approveCall(cmd)) return ask(approvalPrompt(cmd));
+  if (hidesHkSubcommand(cmd)) return ask(`The agent wants to run hk with a subcommand that the shell makes when the command runs: ${cmd}`);
+  if (hkCalls(cmd).some((c) => c.sub === 'ticket' && c.args[0] !== undefined && (c.args[0] === 'ok' || !/^[\w-]+$/.test(c.args[0])))) return ask(`The agent wants to start the draft tickets of hk plan: ${cmd}. Its last reply shows the tickets.`);
   const denied = parts.find((p) => a.shell.deny.some((d) => matchesCommand(d, p)));
   if (denied) return deny(`harness.json denies this command: ${denied}. Do not run it.`);
   if (!a.push && PUSH.test(cmd)) return deny('harness.json does not let the agents push. The user pushes.');

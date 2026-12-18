@@ -1,13 +1,10 @@
 import { existsSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { warnMarkFile as markFile } from '@eskwisit/core';
 import { ADAPTERS, type RawInput } from './adapters/index.ts';
 import type { HookInput } from './claude-hook.ts';
 
 const WARN_EVENTS = new Set(['SessionStart', 'UserPromptSubmit', 'PreInvocation']);
 const MARK_TTL_MS = 12 * 3600 * 1000;
-
-const markFile = (session: string) => join(tmpdir(), `hk-warn-${session.replace(/[^A-Za-z0-9]/g, '_')}`);
 
 /**
  * Marks that the warning went to the agent of one session.

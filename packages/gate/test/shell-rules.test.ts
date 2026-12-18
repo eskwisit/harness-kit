@@ -88,6 +88,8 @@ test('codex runs a command outside the allow list one time after hk approve --co
 test('shellDecision asks the user before hk ticket ok starts draft tickets', () => {
   assert.equal(d({}, 'pnpm hk ticket ok'), 'ask');
   assert.equal(d({}, 'pnpm hk ticket ok T1 T2'), 'ask');
+  assert.equal(d({}, "pnpm hk ticket 'ok'"), 'ask');
+  assert.equal(d({}, 'pnpm hk ticket list'), 'allow');
   assert.equal(d({}, 'pnpm hk ticket ls'), 'allow');
 });
 

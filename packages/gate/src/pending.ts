@@ -1,13 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
+import { hookPendingFile as pendingFile } from '@eskwisit/core';
 
 /** One gate failure that no stored gotcha matched: the role, the check, the signature, the normalized error and the failing paths. */
 export type PendingFailure = { role: string; check: string; sig: string; text: string; paths: string[] };
 
 const MAX = 5;
-
-const pendingFile = (session: string) => join(tmpdir(), 'hk-hook', `${session.replace(/[^\w-]/g, '_')}.pending.json`);
 
 /**
  * Reads the unresolved gate failures of a session.
