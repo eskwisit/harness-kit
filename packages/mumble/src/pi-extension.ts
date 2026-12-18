@@ -6,9 +6,9 @@ import { parseSwitch, reminder, section, SHRINK_NOTE, VOICES, type Voice } from 
 
 type Content = { type?: string; text?: string };
 type Event = { prompt?: string; payload?: Record<string, unknown>; message?: { role?: string; content?: Content[] }; toolName?: string; content?: Content[] };
-type Ctx = { ui?: { notify?: (text: string, kind: string) => void } };
+type Ctx = { cwd?: string; ui?: { notify?: (text: string, kind: string) => void } };
 type Pi = {
-  on: (event: string, handler: (event: Event) => unknown) => void;
+  on: (event: string, handler: (event: Event, ctx?: Ctx) => unknown) => void;
   registerCommand?: (name: string, def: { description: string; handler: (args: string, ctx: Ctx) => Promise<void> }) => void;
 };
 
@@ -38,10 +38,10 @@ function onRequest(state: State, e: Event) {
   return added || r.changed ? payload : undefined;
 }
 
-function onToolResult(state: State, e: Event) {
+function onToolResult(state: State, e: Event, cwd?: string) {
   if (EXEMPT.has(String(e.toolName ?? '').toLowerCase()) || !Array.isArray(e.content)) return undefined;
   const text = e.content.filter((c) => c?.type === 'text').map((c) => c.text ?? '').join('\n');
-  const short = text ? shrinkWithOriginal(state.session, text, { min: readConfig().min, head: 40, tail: 40, keep: 60 }) : null;
+  const short = text ? shrinkWithOriginal(state.session, text, { min: readConfig().min, head: 40, tail: 40, keep: 60 }, cwd) : null;
   return short ? { content: [{ type: 'text', text: short }, ...e.content.filter((c) => c?.type !== 'text')] } : undefined;
 }
 
@@ -65,6 +65,6 @@ export default function mumble(pi: Pi) {
     const text = finalText(e.message);
     if (text) state.pending = feedback(state.voice, measure(text, steLexicon()), steLexicon());
   });
-  pi.on('tool_result', (e) => onToolResult(state, e));
+  pi.on('tool_result', (e, ctx) => onToolResult(state, e, ctx?.cwd));
   pi.registerCommand?.('mumble', { description: `Mumble voice: ${VOICES.join('|')}`, handler: (args, ctx) => onCommand(state, args, ctx) });
 }

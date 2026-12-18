@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { MARK } from './voice.ts';
 
 export type ShrinkOptions = { min: number; head: number; tail: number; keep: number };
@@ -55,35 +55,105 @@ function headTail(text: string, min: number): string | null {
   return `${text.slice(0, half)}\n${MARK} ${text.length - 2 * half} characters elided\n${text.slice(-half)}`;
 }
 
-export function store(session: string, text: string): string | null {
+const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+
+const folder = (session: string) => session.replace(/[^\w-]/g, '_');
+
+function save(root: string, session: string, text: string): string {
+  const dir = join(root, folder(session));
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const file = join(dir, `${createHash('sha256').update(text).digest('hex').slice(0, 12)}.txt`);
+  writeFileSync(file, text, { mode: 0o600 });
+  return file;
+}
+
+function prune(root: string, session: string): void {
   try {
-    const dir = join(tmpdir(), 'mumble', session.replace(/[^\w-]/g, '_'));
-    mkdirSync(dir, { recursive: true, mode: 0o700 });
-    const file = join(dir, `${createHash('sha256').update(text).digest('hex').slice(0, 12)}.txt`);
-    writeFileSync(file, text, { mode: 0o600 });
-    return file;
+    const limit = Date.now() - KEEP_MS;
+    for (const name of readdirSync(root)) {
+      if (name === '.gitignore' || name === folder(session)) continue;
+      try {
+        if (statSync(join(root, name)).mtimeMs < limit) rmSync(join(root, name), { recursive: true, force: true });
+      } catch {
+        continue;
+      }
+    }
   } catch {
-    return null;
+    return;
   }
 }
 
-export function shrinkWithOriginal(session: string, text: string, opts?: ShrinkOptions): string | null {
+/**
+ * Gives the folder of the full tool output in the working folder of the agent.
+ *
+ * @param cwd - The working folder of the agent.
+ * @returns The absolute path of `<cwd>/.hk/mumble`.
+ */
+export function localRoot(cwd: string = process.cwd()): string {
+  return join(resolve(cwd), '.hk', 'mumble');
+}
+
+/**
+ * Writes the full tool output to `<cwd>/.hk/mumble/<session>/<hash>.txt`. The folder ignores itself in git, and session folders older than 7 days go away.
+ * When the working folder is not writable, it writes to the temporary folder of the system.
+ *
+ * @param session - The session of the agent.
+ * @param text - The full tool output.
+ * @param cwd - The working folder of the agent. Default: the working folder of the process.
+ * @returns The absolute path of the file, or null when no write is possible.
+ */
+export function store(session: string, text: string, cwd: string = process.cwd()): string | null {
+  const root = localRoot(cwd);
+  try {
+    mkdirSync(root, { recursive: true, mode: 0o700 });
+    if (!existsSync(join(root, '.gitignore'))) writeFileSync(join(root, '.gitignore'), '*\n');
+    const file = save(root, session, text);
+    prune(root, session);
+    return file;
+  } catch {
+    try {
+      return save(join(tmpdir(), 'mumble'), session, text);
+    } catch {
+      return null;
+    }
+  }
+}
+
+/**
+ * Makes a long text short and keeps the full text on disk.
+ *
+ * @param session - The session of the agent.
+ * @param text - The full text.
+ * @param opts - The shrink options.
+ * @param cwd - The working folder of the agent.
+ * @returns The short text with the path of the full text on the last line, or null when the text stays.
+ */
+export function shrinkWithOriginal(session: string, text: string, opts?: ShrinkOptions, cwd?: string): string | null {
   const short = shrinkText(text, opts);
   if (!short) return null;
-  const file = store(session, text);
+  const file = store(session, text, cwd);
   return file ? `${short}\n${MARK} original (${text.length} chars): ${file}` : null;
 }
 
-export function shrinkDeep<T>(session: string, value: T, opts?: ShrinkOptions): { value: T; changed: boolean } {
+/**
+ * Makes each long string in a value short and keeps the shape of the value.
+ *
+ * @param session - The session of the agent.
+ * @param value - The tool output.
+ * @param opts - The shrink options.
+ * @param cwd - The working folder of the agent.
+ * @returns The new value and true when a string changed.
+ */
+export function shrinkDeep<T>(session: string, value: T, opts?: ShrinkOptions, cwd?: string): { value: T; changed: boolean } {
   if (typeof value === 'string') {
-    const s = shrinkWithOriginal(session, value, opts);
+    const s = shrinkWithOriginal(session, value, opts, cwd);
     return s ? { value: s as T, changed: true } : { value, changed: false };
   }
   if (!value || typeof value !== 'object') return { value, changed: false };
   let changed = false;
   const copy = (Array.isArray(value) ? [] : {}) as Record<string, unknown>;
   for (const [k, v] of Object.entries(value)) {
-    const r = shrinkDeep(session, v, opts);
+    const r = shrinkDeep(session, v, opts, cwd);
     copy[k] = r.value;
     changed ||= r.changed;
   }

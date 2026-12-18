@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { lexicon } from '@eskwisit/ste';
 import { feedback, measure } from '../src/discipline.ts';
@@ -16,9 +19,11 @@ test('shrink keeps head, tail and error lines', () => {
   assert.equal(shrinkText('short'), null);
 });
 
-test('shrinkDeep keeps the object shape', () => {
+test('shrinkDeep keeps the object shape', (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'mumble-deep-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const big = Array.from({ length: 300 }, (_, i) => `l${i} ${'y'.repeat(30)}`).join('\n');
-  const r = shrinkDeep('test', { stdout: big, stderr: '', interrupted: false });
+  const r = shrinkDeep('test', { stdout: big, stderr: '', interrupted: false }, undefined, cwd);
   assert.equal(r.changed, true);
   assert.deepEqual(Object.keys(r.value), ['stdout', 'stderr', 'interrupted']);
   assert.match(r.value.stdout, /original \(\d+ chars\): /);

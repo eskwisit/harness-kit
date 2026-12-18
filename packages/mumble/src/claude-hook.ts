@@ -55,7 +55,7 @@ export function handle(input: Input): string {
     return '';
   }
   if (event === 'PostToolUse' && !EXEMPT.has(String(input.tool_name ?? '').toLowerCase())) {
-    const r = shrinkDeep(session, input.tool_response, { min: cfg.min, head: 40, tail: 40, keep: 60 });
+    const r = shrinkDeep(session, input.tool_response, { min: cfg.min, head: 40, tail: 40, keep: 60 }, input.cwd);
     return r.changed ? reply(event, { updatedToolOutput: r.value }) : '';
   }
   return '';

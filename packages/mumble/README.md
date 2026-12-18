@@ -25,7 +25,7 @@ To change the voice, send `/mumble <voice>`. The voice is kept in `~/.config/mum
 - It checks each final reply against the voice.
 - It makes each text tool result of more than 1200 characters shorter. The errors, the start and the end stay.
 - When all the tests of a test run are correct, only the summary lines of the test log stay.
-- It keeps the full output in a temporary folder that only you can read. The short result gives its path.
+- It keeps the full output in `.hk/mumble/<session>/` of the working folder. The short result gives its path. The agent can read this file without an approval prompt. The folder has a `.gitignore` with `*`, so git ignores the files. Each write removes the files that are older than 7 days. When mumble cannot write to the working folder, it uses a temporary folder that only you can read.
 - It does not make the output of the read, edit, write and task tools shorter.
 - It does not send network requests.
 
