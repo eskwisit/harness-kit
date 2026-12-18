@@ -31,7 +31,16 @@ Run a gate in the background with `hk gate <role> --background`. The command pri
 - `{base}` becomes the git ref to compare with, in all gates.
 - A role gate with no changed files skips the lint, test and build steps. The proof is ok.
 
+## Fast gate
+
+- `hk gate <role> --fast` runs the checks of hk, then the `format`, `style` and `lint` commands on the changed files. The lint step includes the typecheck.
+- The fast gate does not run the `test` and `build` commands.
+- `--fast` has no effect on `hk gate all`.
+- The proof records that the gate ran in fast mode.
+
 ## Who runs the full gate
 
-- Each subagent runs `hk gate <role>` before it stops. This gate tests only the changed files of the subagent and their dependents.
-- The coordinator runs `hk gate all` one time, at the end, after all subagents end.
+- Each subagent runs `hk gate <role> --fast` before it stops. This gate checks only the changed files of the subagent.
+- The coordinator runs `hk gate all` one time, after all subagents end.
+- When the full gate fails, the coordinator sends the gate output to the subagent that changed the failing files. If no subagent changed them, the coordinator sends the gate output to a new hk-implementer. Then the coordinator runs `hk gate all` again.
+- After 2 failed loops, the coordinator tells the user.
