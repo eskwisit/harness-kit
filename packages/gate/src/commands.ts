@@ -17,7 +17,7 @@ const gateCommand: Command = async (args, ctx) => {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { ticket: { type: 'string' }, base: { type: 'string' }, 'no-commands': { type: 'boolean' }, json: { type: 'boolean' }, background: { type: 'boolean' }, wait: { type: 'string' } },
+    options: { ticket: { type: 'string' }, base: { type: 'string' }, 'no-commands': { type: 'boolean' }, json: { type: 'boolean' }, background: { type: 'boolean' }, fast: { type: 'boolean' }, wait: { type: 'string' } },
   });
   if (values.wait) return waitJob(ctx.root(), values.wait, hkCommand(load(ctx.root())), ctx.out);
   const profile = load(ctx.root());
@@ -30,7 +30,7 @@ const gateCommand: Command = async (args, ctx) => {
   const checks = Object.assign({}, ...plugins.map((p) => p.checks ?? {}));
   const progress = (line: string) => void process.stderr.write(`${line}\n`);
   const files = ticket ? undefined : gateFiles(profile.root, role, base, positionals.slice(1), ctx.out);
-  const run = () => gate(profile, { role, base, files, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'], checks, progress });
+  const run = () => gate(profile, { role, base, files, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'], fast: values.fast, checks, progress });
   const proof = ticket ? await run() : await withGateLock(profile.root, role, () => snapshot(profile.root, base).tree, run, ctx.out);
   if (values.json) ctx.out(JSON.stringify(proof));
   else {
@@ -125,7 +125,7 @@ const approveCommand: Command = async (args, ctx) => {
 
 /** The hk subcommands of the gate harness. */
 export const commands: Record<string, Command> = {
-  gate: Object.assign(gateCommand, { help: 'hk gate [role] [files...] [--background]: Run the checks of the gate for a role. Give files to check only those files. Without files, the gate does not check the changes that existed when hk context --role started. Exit 1 if a check fails. --background starts a job and returns at once. hk gate --wait <id> waits at most 40 s; exit 75 means the job still runs.' }),
+  gate: Object.assign(gateCommand, { help: 'hk gate [role] [files...] [--background] [--fast]: Run the checks of the gate for a role. Give files to check only those files. Without files, the gate does not check the changes that existed when hk context --role started. Exit 1 if a check fails. --fast runs only format, style and lint, not test and build; it has no effect for role all. --background starts a job and returns at once. hk gate --wait <id> waits at most 40 s; exit 75 means the job still runs.' }),
   ps: Object.assign(psCommand, { help: 'hk ps [--json] [--kill <pid>]: List the processes that hk started for this repo. --kill stops one of them.' }),
   ste: Object.assign(steCommand, { help: 'hk ste [files]: Check the prose of files against the ASD-STE100 rules. Code files are not checked.' }),
   hook: Object.assign(hookCommand, { help: 'hk hook: Run as an agent hook. Read the hook event from stdin.' }),

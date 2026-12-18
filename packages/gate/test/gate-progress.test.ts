@@ -36,3 +36,22 @@ test('gate fills {scope} with the base for all', async () => {
   const proof = await gate(r.profile({ commands: { lint: 'echo {scope}' } }), { role: 'all', base: 'HEAD' });
   assert.equal(proof.steps.find((s) => s.name === 'lint')?.cmd, "echo --base='HEAD'");
 });
+
+test('gate with fast runs only format, style and lint of a role', async () => {
+  const r = repo();
+  r.write({ 'a.txt': 'x\n' });
+  const lines: string[] = [];
+  const commands = { format: 'true', lint: 'true', test: 'false', build: 'false' };
+  const proof = await gate(r.profile({ commands }), { role: 'implementer', base: 'HEAD', files: ['a.txt'], fast: true, progress: (l) => lines.push(l) });
+  assert.equal(proof.ok, true);
+  assert.equal(proof.fast, true);
+  assert.ok(!proof.steps.some((s) => s.name === 'test' || s.name === 'build'));
+  assert.ok(lines.includes('gate implementer: fast, test/build skipped'));
+});
+
+test('gate with fast ignores fast for the role all', async () => {
+  const r = repo();
+  const proof = await gate(r.profile({ commands: { lint: 'true', test: 'true' } }), { role: 'all', base: 'HEAD', fast: true });
+  assert.equal(proof.fast, undefined);
+  assert.ok(proof.steps.some((s) => s.name === 'test'));
+});

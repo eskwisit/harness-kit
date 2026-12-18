@@ -9,7 +9,18 @@ import { generated, outdated, snapshot, sync, type Check, type Profile, type Pro
 import { role as getRole } from '@eskwisit/core';
 
 export type { Proof, Step } from '@eskwisit/core';
-export type GateOptions = { role: string; base: string; ref?: string; scope?: string[]; files?: string[]; commands?: boolean; cwd?: string; timeoutMin?: number; checks?: Record<string, Check>; allow?: string[]; progress?: (line: string) => void; heartbeatMs?: number };
+export type GateOptions = { role: string; base: string; ref?: string; scope?: string[]; files?: string[]; commands?: boolean; cwd?: string; timeoutMin?: number; checks?: Record<string, Check>; allow?: string[]; progress?: (line: string) => void; heartbeatMs?: number; fast?: boolean };
+
+export const FAST_KEYS = ['format', 'style', 'lint'];
+
+/**
+ * Tells if a gate run is fast: the option is set and the role is not `all`.
+ * @param opts - The gate options.
+ * @returns True when test and build are skipped.
+ */
+export const isFast = (opts: GateOptions): boolean => Boolean(opts.fast) && opts.role !== 'all';
+
+const fastMark = (opts: GateOptions): { fast?: true } => (isFast(opts) ? { fast: true } : {});
 
 type Snap = ReturnType<typeof snapshot>;
 
@@ -25,7 +36,7 @@ function checked(profile: Profile, opts: GateOptions): { proof: Proof; changed: 
   const r = opts.role === 'all' ? null : getRole(opts.role, profile);
   const say = opts.progress ?? (() => {});
   const root = opts.cwd ?? profile.root;
-  if (!existsSync(root)) return { changed: [], proof: { role: opts.role, base: opts.base, tree: '', ok: false, steps: [{ name: 'cwd', ok: false, ms: 0, out: `working directory ${root} does not exist` }], at: new Date().toISOString() } };
+  if (!existsSync(root)) return { changed: [], proof: { role: opts.role, base: opts.base, tree: '', ok: false, steps: [{ name: 'cwd', ok: false, ms: 0, out: `working directory ${root} does not exist` }], at: new Date().toISOString(), ...fastMark(opts) } };
   const accepted = (made: string[]) => [...(r?.allow ?? []), ...(opts.allow ?? []), ...made, ...approvedPaths(root)];
   const first = snapshot(root, opts.base, opts.files);
   const stale = staleHarness(profile, first, opts.base, accepted(generated(profile, opts.base, first.changes.map((c) => c.path))));
@@ -38,7 +49,7 @@ function checked(profile: Profile, opts: GateOptions): { proof: Proof; changed: 
   const allow = accepted(generated(profile, opts.base, full.changes.map((c) => c.path)));
   const step = checkStep(profile, snap, opts, allow.length ? allow : undefined);
   say(stepLine(opts.role, step));
-  return { changed: snap.changes.map((c) => c.path), proof: { role: opts.role, base: opts.base, tree: snap.tree, ok: step.ok, steps: [step], at: new Date().toISOString() } };
+  return { changed: snap.changes.map((c) => c.path), proof: { role: opts.role, base: opts.base, tree: snap.tree, ok: step.ok, steps: [step], at: new Date().toISOString(), ...fastMark(opts) } };
 }
 
 /** Run checks and role commands, returning the proof. */
@@ -51,7 +62,9 @@ export async function gate(profile: Profile, opts: GateOptions): Promise<Proof> 
     return proof;
   }
   const steps = [...proof.steps];
-  const keys = opts.role === 'all' ? ['format', 'style', 'lint', 'test', 'build'] : getRole(opts.role, profile).commands;
+  const all = opts.role === 'all' ? ['format', 'style', 'lint', 'test', 'build'] : getRole(opts.role, profile).commands;
+  const keys = isFast(opts) ? all.filter((k) => FAST_KEYS.includes(k)) : all;
+  if (isFast(opts)) say(`gate ${opts.role}: fast, test/build skipped`);
   const cwd = opts.cwd ?? profile.root;
   const filled = keys.flatMap((key) => (profile.commands[key] ? [{ key, ...fillScope(profile.commands[key]!, opts.role, opts.ref ?? opts.base, changed) }] : []));
   const todo = filled.map(({ key, run }) => ({ key, run }));

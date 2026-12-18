@@ -18,7 +18,7 @@ pnpm add -D @eskwisit/core @eskwisit/ste @eskwisit/gate typescript@6
 | `hk ste <files>` | Checks the prose of the files against ASD-STE100. |
 | `hk ste import <pdf>` | Reads the ASD-STE100 PDF and writes the dictionary for your user. |
 
-The gate stops at the first step that fails. The exit code is 0 only when all the steps are correct.
+The gate stops at the first step that fails. The exit code is 0 only when all the steps are correct. With `--fast`, a role gate runs the `format`, `style` and `lint` commands on the changed files. It does not run `test` or `build`. The flag has no effect on `all`.
 
 ## Checks
 
