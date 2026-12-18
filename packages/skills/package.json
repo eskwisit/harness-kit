@@ -1,6 +1,6 @@
 {
   "name": "@eskwisit/skills",
-  "version": "0.9.17",
+  "version": "0.9.18",
   "description": "Skills as a harness: hk skills migrates SKILL.md files into harness.json, runs them and checks them.",
   "keywords": [
     "ai-agents",
