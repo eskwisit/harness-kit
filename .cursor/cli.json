@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(pnpm:hk*)",
+      "Shell(pnpm:nx affected -t typecheck lint*)",
+      "Shell(pnpm:nx affected -t test*)",
+      "Shell(pnpm:nx affected -t build*)",
+      "Shell(pnpm:run*)",
+      "Shell(pnpm:test*)",
+      "Shell(pnpm:exec tsc*)",
+      "Shell(git:status*)",
+      "Shell(git:diff*)",
+      "Shell(git:log*)",
+      "Shell(git:show*)",
+      "Shell(git:branch --show-current*)",
+      "Shell(git:rev-parse*)",
+      "Shell(git:ls-files*)",
+      "Shell(git:blame*)",
+      "Shell(git:add*)",
+      "Shell(git:fetch*)",
+      "Shell(jj:status*)",
+      "Shell(jj:st*)",
+      "Shell(jj:log*)",
+      "Shell(jj:diff*)",
+      "Shell(jj:show*)",
+      "Shell(pnpm:hk)",
+      "Shell(pnpm:hk *)",
+      "Shell(pnpm:exec hk)",
+      "Shell(pnpm:exec hk *)",
+      "Shell(npx:hk)",
+      "Shell(npx:hk *)",
+      "Shell(hk)"
+    ]
+  }
+}
