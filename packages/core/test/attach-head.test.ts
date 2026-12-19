@@ -52,3 +52,16 @@ test('attachHead does not move a bookmark onto the frozen base of an hk session'
   assert.equal(attachHead(r.root), null);
   assert.equal(git(r.root, ['rev-parse', branch]), user);
 });
+
+test('attachHead does not move a bookmark onto a commit that has a frozen base in its history', { skip: !jjOk }, () => {
+  const r = repo();
+  const branch = git(r.root, ['branch', '--show-current']);
+  colocate(r.root);
+  const user = git(r.root, ['rev-parse', branch]);
+  r.write({ 'b.txt': 'b' });
+  jj(r.root, ['commit', '-m', 'hk frozen base']);
+  r.write({ 'c.txt': 'c' });
+  jj(r.root, ['commit', '-m', 'feat: c']);
+  assert.equal(attachHead(r.root), null);
+  assert.equal(git(r.root, ['rev-parse', branch]), user);
+});
