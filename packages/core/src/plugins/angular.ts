@@ -41,8 +41,8 @@ const STATE = ['**/*-store.ts', '**/*-store.spec.ts', '**/with-*.ts', '**/with-*
 const DATA = ['**/*-api.ts', '**/*-api.spec.ts', '**/*-model.ts', '**/data-access/**'];
 
 const roles: Role[] = [
-  { id: 'state', does: 'signal stores, store features, rxjs flows', write: STATE, tier: 'mid', commands: ['lint', 'test'], lines: ['Update or add the store spec.'] },
-  { id: 'data-access', does: 'API classes, DTOs, mappers', write: DATA, tier: 'mid', commands: ['lint', 'test'], lines: ['Assert the exact request in the spec.'] },
+  { id: 'state', does: 'signal stores, store features, rxjs flows', write: STATE, tier: 'large', commands: ['lint', 'test'], lines: ['Update or add the store spec.'] },
+  { id: 'data-access', does: 'API classes, DTOs, mappers', write: DATA, tier: 'large', commands: ['lint', 'test'], lines: ['Assert the exact request in the spec.'] },
   { id: 'charts', does: 'chart components and chart data', write: ['**/charts/**', '**/*chart*'], tier: 'mid', commands: ['lint', 'test'], lines: ['Give each chart a text alternative.'] },
   { id: 'styles', does: 'SCSS, tokens, Tailwind classes', write: ['**/*.scss', '**/*.css', '**/*.html'], tier: 'small', commands: ['format', 'style', 'lint'], lines: ['Use tokens. Do not write raw colors or fonts.'] },
 ];

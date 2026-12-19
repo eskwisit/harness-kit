@@ -33,7 +33,7 @@ test('a plain repo gets only the default plugins, the generic roles and the comm
 test('the built-in plugins plug in by detection and bring their roles', () => {
   const r = repo({ 'package.json': JSON.stringify({ dependencies: { '@angular/core': '^21.0.0' } }), 'nx.json': '{}' });
   assert.deepEqual(detect(r.root).plugins, [...DEFAULT_PLUGINS, 'angular', 'a11y', 'nx']);
-  assert.equal(role('ui', detect(r.root)).tier, 'mid');
+  assert.equal(role('ui', detect(r.root)).tier, 'large');
 });
 
 test('a dependency with hk.plugin plugs in by itself and brings its roles and rules', () => {
