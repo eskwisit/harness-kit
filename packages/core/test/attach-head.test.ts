@@ -29,14 +29,23 @@ test('attachHead moves the branch to the new change and puts git on that branch'
   assert.equal(git(r.root, ['branch', '--show-current']), branch);
 });
 
-test('attachHead keeps a detached HEAD when two bookmarks are nearest', { skip: !jjOk }, () => {
-  const r = repo();
-  colocate(r.root);
-  jj(r.root, ['bookmark', 'create', 'other', '-r', '@-']);
-  r.write({ 'a.txt': 'a' });
-  jj(r.root, ['commit', '-m', 'feat: a']);
-  assert.equal(attachHead(r.root), null);
-  assert.equal(git(r.root, ['branch', '--show-current']), '');
+test('attachHead puts git on a branch when two bookmarks are nearest: the branch that HEAD was on last, else the first name', { skip: !jjOk }, () => {
+  const first = repo();
+  const names = [git(first.root, ['branch', '--show-current']), 'aaa-other'];
+  colocate(first.root);
+  jj(first.root, ['bookmark', 'create', 'aaa-other', '-r', '@-']);
+  first.write({ 'a.txt': 'a' });
+  jj(first.root, ['commit', '-m', 'feat: a']);
+  const expected = ['main', 'master'].find((n) => names.includes(n)) ?? 'aaa-other';
+  assert.equal(attachHead(first.root), expected);
+  assert.equal(git(first.root, ['symbolic-ref', '--short', 'HEAD']), expected);
+  const last = repo();
+  git(last.root, ['checkout', '-q', '-b', 'zzz-work']);
+  colocate(last.root);
+  last.write({ 'a.txt': 'a' });
+  jj(last.root, ['commit', '-m', 'feat: a']);
+  assert.equal(attachHead(last.root), 'zzz-work');
+  assert.equal(git(last.root, ['symbolic-ref', '--short', 'HEAD']), 'zzz-work');
 });
 
 test('attachHead does not move a bookmark onto the frozen base of an hk session', { skip: !jjOk }, () => {
