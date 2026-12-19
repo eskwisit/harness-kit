@@ -19,6 +19,7 @@ function byVersion(a: string, b: string): number {
 }
 
 const newest = (a: Model, b: Model) => (b.released ?? '').localeCompare(a.released ?? '') || byVersion(a.id, b.id);
+const largest = (a: Model, b: Model) => (b.price ?? 0) - (a.price ?? 0) || newest(a, b);
 
 /**
  * Gives the tier of each priced model. The prices of the user's models make three bands of equal size: the cheapest band is small, the most expensive band is large.
@@ -33,7 +34,7 @@ export function tiers(models: Model[]): Map<string, Tier> {
 
 function alternate(models: Model[], provider?: string): Model[] {
   const groups = new Map<string, Model[]>();
-  for (const m of [...models].sort(newest)) groups.set(m.provider, [...(groups.get(m.provider) ?? []), m]);
+  for (const m of [...models].sort(largest)) groups.set(m.provider, [...(groups.get(m.provider) ?? []), m]);
   const order = [...groups.keys()].sort((a, b) => Number(b === provider) - Number(a === provider));
   const out: Model[] = [];
   for (let i = 0; out.length < models.length; i++) for (const p of order) if (groups.get(p)![i]) out.push(groups.get(p)![i]!);
@@ -53,7 +54,7 @@ export function matches(models: Model[], want: string): Model[] {
 }
 
 /**
- * Gives the models of a role, best first. The models of the profile come first. Then the newest models of the role's tier follow, one provider after the other, so that a fallback model is on a different provider when possible.
+ * Gives the models of a role, best first. The models of the profile come first. Then the models of the role's tier follow, the most expensive first and then the newest first, one provider after the other, so that a fallback model is on a different provider when possible.
  * @param host - The agent CLI. Claude can use only the models of its own provider.
  * @param role - The role.
  * @param override - The `models` value of the profile: a model or a list of models for a role id or a tier.

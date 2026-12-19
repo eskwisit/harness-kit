@@ -39,6 +39,15 @@ test('the candidates are the newest models of the tier, one provider after the o
   assert.deepEqual(candidates('pi', role('explorer'), {}, [], 'anthropic'), []);
 });
 
+test('the most expensive model of the tier comes first, then the newest', () => {
+  const big = [model('anthropic', 's-1', 1), model('anthropic', 's-2', 2), model('anthropic', 'm-1', 5), model('anthropic', 'm-2', 6), model('anthropic', 'l-new', 20, '2026-06-01'), model('anthropic', 'l-huge', 40, '2026-01-01')];
+  assert.deepEqual(candidates('claude', role('reviewer'), {}, big, 'anthropic'), ['anthropic/l-huge', 'anthropic/l-new']);
+});
+
+test('the roles that write code logic or examine it use the large tier', () => {
+  for (const id of ['implementer', 'ui', 'merger', 'migrator', 'reviewer']) assert.equal(role(id).tier, 'large');
+});
+
 test('the models of the profile come first', () => {
   assert.deepEqual(candidates('pi', role('explorer'), { explorer: 'free' }, models, 'anthropic')[0], 'anthropic/a-free');
   assert.deepEqual(candidates('pi', role('explorer'), { small: ['c/c-new', 'b-mid-1'] }, models, 'anthropic').slice(0, 2), ['c/c-new', 'b/b-mid-1']);
