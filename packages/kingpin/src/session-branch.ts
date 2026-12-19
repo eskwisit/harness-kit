@@ -47,7 +47,21 @@ function switchGit(root: string, branch: string): string[] {
  */
 export function returnToBranch(profile: Profile, state: SessionState, backend: 'git' | 'jj'): string[] {
   const branch = state.branch;
-  if (!branch) return [];
+  if (!branch) {
+    if (backend === 'jj' && !gitBranch(profile.root)) attachHead(profile.root);
+    return [];
+  }
   if (backend === 'jj') return attachJj(profile.root, branch);
   return gitBranch(profile.root) === branch ? [] : switchGit(profile.root, branch);
+}
+
+/**
+ * Puts a detached git HEAD of the main checkout back on the branch of the session, when jj made the session folder. An attached HEAD stays as it is.
+ * @param profile The profile of the main checkout.
+ * @param state The state of the session.
+ * @param backend The backend that made the session folder.
+ * @returns The lines for the agent, empty when the checkout is on a branch.
+ */
+export function reattach(profile: Profile, state: SessionState, backend: 'git' | 'jj'): string[] {
+  return backend === 'jj' && !gitBranch(profile.root) ? returnToBranch(profile, state, 'jj') : [];
 }

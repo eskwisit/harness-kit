@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, openSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { git, sessionAlive, sessionDir, sessionName, SESSIONS_DIR, type Profile, type SessionCall, type SessionHooks } from '@eskwisit/core';
+import { git, piAlive, sessionAlive, sessionDir, sessionName, SESSIONS_DIR, type Profile, type SessionCall, type SessionHooks } from '@eskwisit/core';
 import { guardMessage } from './guard-message.ts';
 import { keptLine } from './kept-line.ts';
 import { acquireLandLock, withLandLock } from './land-lock.ts';
@@ -10,7 +10,7 @@ import { moveAside } from './move-aside.ts';
 import { dropSession, readSession, sessionIds, writeSession, type SessionState } from './session-state.ts';
 import { hasWork, sessionWork } from './session-work.ts';
 import { hkDir } from './store.ts';
-import { currentBranch, returnToBranch } from './session-branch.ts';
+import { currentBranch, reattach, returnToBranch } from './session-branch.ts';
 import { backendFor, backendOf, type TreeBackend } from './tree-backend.ts';
 import { withoutSession } from './without-session.ts';
 
@@ -88,17 +88,19 @@ function landLocked(profile: Profile, id: string, run: (root: string) => void): 
   const backend = backendOf(profile, state);
   const before = backend.name === 'git' && hasWork(state) ? returnToBranch(profile, state, 'git') : [];
   const landing = backend.landSession(profile, state, run);
-  if (!landing.base) return [...before, ...landing.lines];
+  if (!landing.base) return [...before, ...landing.lines, ...reattach(profile, state, backend.name)];
   writeSession(profile.root, id, { ...state, base: landing.base, touched: Date.now(), ...(landing.baseCommit ? { baseCommit: landing.baseCommit } : {}) });
   const after = backend.name === 'jj' ? returnToBranch(profile, state, 'jj') : [];
   return [...before, ...landing.lines, ...after];
 }
 
+const ended = (id: string): boolean => piAlive(id) === false;
+
 function sweep(profile: Profile, keep: string): void {
   if (!isMainCheckout(profile.root)) return;
   for (const name of sessionIds(profile.root).filter((i) => i !== sessionName(keep))) {
     const state = readSession(profile.root, name);
-    if (!state || Date.now() - state.touched < STALE_MS || sessionAlive(state.id ?? name)) continue;
+    if (!state || (!ended(state.id ?? name) && (Date.now() - state.touched < STALE_MS || sessionAlive(state.id ?? name)))) continue;
     landInto(profile, name, startRun);
     warn(close(profile, name));
   }

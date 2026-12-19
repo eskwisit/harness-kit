@@ -34,7 +34,7 @@ function appliesCleanly(root: string, set: string): boolean {
     extra.push(top);
     return !isConflicted(root, top);
   } finally {
-    jj(root, ['abandon', [...copies, ...extra].join(' | ')]);
+    jj(root, ['abandon', '--retain-bookmarks', [...copies, ...extra].join(' | ')]);
   }
 }
 

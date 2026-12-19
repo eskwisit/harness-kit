@@ -89,3 +89,18 @@ for (const useJj of [false, true]) {
     endSession(profile, 's1');
   });
 }
+
+test('a jj session that lands nothing puts git HEAD back on the recorded branch, and the branch stays after the end', { skip }, () => {
+  const r = repo({ 'a.txt': 'a\n' });
+  const branch = git(r.root, ['branch', '--show-current']);
+  colocate(r.root);
+  const profile = r.profile();
+  startSession(profile, 's1');
+  const tip = git(r.root, ['rev-parse', `refs/heads/${branch}`]);
+  git(r.root, ['checkout', '-q', '--detach']);
+  landSession(profile, 's1', noRun);
+  assert.equal(git(r.root, ['symbolic-ref', 'HEAD']), `refs/heads/${branch}`);
+  endSession(profile, 's1');
+  assert.equal(git(r.root, ['symbolic-ref', 'HEAD']), `refs/heads/${branch}`);
+  assert.equal(git(r.root, ['rev-parse', `refs/heads/${branch}`]), tip);
+});

@@ -108,3 +108,14 @@ test('never deletes a live session: the sweep skips a stale session with a fresh
   assert.equal(existsSync(dir(gone)), false);
   assert.equal(readSession(r.root, live)?.id, live);
 });
+
+test('the sweep closes a session of a pi process that ended, without the wait for the stale time', () => {
+  const { r, profile, dir } = setup();
+  const dead = 'pi-99999999-1';
+  startSession(profile, dead);
+  writeFileSync(join(dir(dead), 'work.txt'), 'mine\n');
+  startSession(profile, unique('next'));
+  assert.equal(existsSync(dir(dead)), false);
+  assert.equal(readSession(r.root, dead), null);
+  assert.equal(readFileSync(join(r.root, 'work.txt'), 'utf8'), 'mine\n');
+});

@@ -48,7 +48,7 @@ export function freeze(root: string): string {
 export function sweepFrozen(root: string): void {
   try {
     rescueBookmarks(root, FROZEN);
-    jj(root, ['abandon', `description(exact:"${FROZEN}\\n") & heads(all())`]);
+    jj(root, ['abandon', '--retain-bookmarks', `description(exact:"${FROZEN}\\n") & heads(all())`]);
   } catch {
     return;
   }
@@ -144,6 +144,6 @@ export function tryLand(root: string, change: string): Attempt {
   const base = freeze(root);
   const copy = duplicate(root, change, base);
   if (isConflicted(root, copy)) return { ok: false, change: copy };
-  jj(root, ['abandon', copy, base]);
+  jj(root, ['abandon', '--retain-bookmarks', copy, base]);
   return { ok: true };
 }

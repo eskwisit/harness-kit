@@ -39,7 +39,7 @@ export function removeWorkspace(root: string, dir: string): string | null {
   try {
     const wc = changeId(root, `${name}@`);
     jj(root, ['workspace', 'forget', name]);
-    jj(root, ['abandon', wc]);
+    jj(root, ['abandon', '--retain-bookmarks', wc]);
   } catch {
     rmSync(dir, { recursive: true, force: true });
   }

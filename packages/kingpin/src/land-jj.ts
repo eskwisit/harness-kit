@@ -14,7 +14,7 @@ function park(profile: Profile, state: SessionState, mine: string, copy: string,
   jj(root, ['describe', '-r', copy, '-m', 'hk session change']);
   const ticket = queueMerge(profile, { base: state.base, tree, goal: `Merge the change of an agent session into the main checkout: ${shown(paths)}`, paths, change: copy });
   run(root);
-  jj(root, ['abandon', mine]);
+  jj(root, ['abandon', '--retain-bookmarks', mine]);
   return [conflictLine(ticket.id)];
 }
 
