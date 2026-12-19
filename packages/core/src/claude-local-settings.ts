@@ -66,13 +66,16 @@ function ignore(root: string): boolean {
  * hk keeps the settings of the user and records its own entries, so that a later sync removes the entries that it no longer writes.
  * @param root - The checkout root that Claude Code runs in.
  * @param dirs - The folders to add.
+ * @param entries - The permission entries to add by tier, for a checkout that does not get the shared settings file of hk sync.
  * @returns True when hk changed the file.
  */
-export function syncClaudeLocal(root: string, dirs: string[]): boolean {
+export function syncClaudeLocal(root: string, dirs: string[], entries: Record<string, string[]> = {}): boolean {
   const path = join(root, CLAUDE_LOCAL_SETTINGS);
   const current = existsSync(path) ? readFileSync(path, 'utf8') : null;
-  const text = mergePermissions(current, { additionalDirectories: dirs }, readOwned(root)[CLAUDE_LOCAL_SETTINGS] ?? []);
-  if (dirs.length) recordOwned(root, { [CLAUDE_LOCAL_SETTINGS]: dirs });
+  const add = { ...entries, additionalDirectories: dirs };
+  const text = mergePermissions(current, add, readOwned(root)[CLAUDE_LOCAL_SETTINGS] ?? []);
+  const ours = Object.values(add).flat();
+  if (ours.length) recordOwned(root, { [CLAUDE_LOCAL_SETTINGS]: ours });
   if (text === null || text === current || !ignore(root)) return false;
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);

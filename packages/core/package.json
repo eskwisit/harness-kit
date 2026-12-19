@@ -14,11 +14,14 @@
     "directory": "packages/core"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "bin": {
+      "hk": "dist/cli.js"
+    }
   },
   "type": "module",
   "bin": {
-    "hk": "dist/cli.js"
+    "hk": "bin/hk.js"
   },
   "exports": {
     ".": {
