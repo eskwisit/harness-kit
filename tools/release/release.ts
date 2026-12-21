@@ -6,6 +6,8 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: { '
 const dryRun = !!values['dry-run'];
 const verbose = !!values.verbose;
 
+execFileSync('git', ['fetch', '--tags', '--quiet', 'origin'], { stdio: 'inherit' });
+
 const { workspaceVersion, projectsVersionData, releaseGraph } = await releaseVersion({ specifier: positionals[0], dryRun, verbose });
 
 if (!workspaceVersion) {
@@ -13,7 +15,7 @@ if (!workspaceVersion) {
   process.exit(0);
 }
 
-await releaseChangelog({ version: workspaceVersion, versionData: projectsVersionData, releaseGraph, replaceExistingContents: true, dryRun, verbose });
+await releaseChangelog({ version: workspaceVersion, versionData: projectsVersionData, releaseGraph, replaceExistingContents: false, dryRun, verbose });
 
 if (!dryRun) {
   const manifests = Object.keys(projectsVersionData).map((name) => `packages/${name.replace('@eskwisit/', '')}/package.json`);
