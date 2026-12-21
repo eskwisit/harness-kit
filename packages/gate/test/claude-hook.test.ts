@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -16,10 +16,6 @@ test('preTool denies a raw commit and a skipped hook, and lets hk commit run', (
   const profile = repo().profile();
   assert.equal(decision(preTool(profile, bash('git add a && git commit -m "x"'))), 'deny');
   assert.equal(decision(preTool(profile, bash('git -c user.name=a commit -m x'))), 'deny');
-  const describe = preTool(profile, bash('jj describe -m x')) as { hookSpecificOutput?: { permissionDecisionReason?: string } };
-  assert.equal(decision(describe), 'deny');
-  assert.match(describe.hookSpecificOutput?.permissionDecisionReason ?? '', /hk commit describe <rev> -m/);
-  assert.equal(preTool(profile, bash('pnpm hk commit describe @- -m "feat(a): b"')), null);
   assert.equal(decision(preTool(profile, bash('git push --no-verify'))), 'deny');
   assert.equal(preTool(profile, bash('pnpm hk commit -m "feat(a): b" -- a.ts')), null);
   assert.equal(preTool(profile, bash('git status && git log -3')), null);
@@ -138,10 +134,10 @@ test('SessionStart writes the hk files and gives the hk rules, and the Stop chec
   assert.doesNotMatch(again, /hk wrote/);
 });
 
-test('start starts jj in the repo when jj runs, and tells the agent', () => {
+test('start does not make a .jj folder', () => {
   const r = repo();
-  assert.doesNotMatch(start(r.profile(), [], () => false), /jj/);
-  assert.match(start(repo().profile(), [], () => true), /^hk started jj in this repo/);
+  start(r.profile(), []);
+  assert.equal(existsSync(join(r.root, '.jj')), false);
 });
 
 test('preTool asks the user before hk approve, and the gate accepts an approved file until it changes', () => {

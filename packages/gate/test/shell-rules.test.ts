@@ -28,7 +28,6 @@ test('shellDecision asks the user before a command outside the allow list, and l
 
 test('shellDecision blocks a push when push is false', () => {
   assert.equal(d({ push: false }, 'git push origin main'), 'deny');
-  assert.equal(d({ push: false }, 'jj git push'), 'deny');
   assert.equal(d({}, 'git push origin main'), 'allow');
 });
 
@@ -39,7 +38,7 @@ test('shellDecision asks the user before hk commit when commit is false', () => 
 });
 
 test('shellDecision asks the user before a command that removes data with ask: destructive', () => {
-  for (const cmd of ['rm -rf dist', 'git reset --hard HEAD', 'git clean -fd', 'git push -f', 'git checkout -- a.ts', 'jj abandon x']) {
+  for (const cmd of ['rm -rf dist', 'git reset --hard HEAD', 'git clean -fd', 'git push -f', 'git checkout -- a.ts']) {
     assert.equal(d({ ask: 'destructive' }, cmd), 'ask', cmd);
     assert.equal(d({}, cmd), 'allow', cmd);
   }
@@ -102,10 +101,6 @@ test('shellDecision blocks the real commit subcommands and --no-verify', () => {
     'ls && git commit -am x',
     'FOO=1 git commit',
     'bash -c "git commit -m x"',
-    'jj commit -m x',
-    'jj describe -m x',
-    'jj -R x metaedit --update-author',
-    'jj ci -m x',
     'git push --no-verify',
   ];
   for (const cmd of blocked) assert.equal(d({}, cmd), 'deny', cmd);
@@ -120,7 +115,6 @@ test('shellDecision allows a commit word in the arguments', () => {
     'git log --oneline src/commit.ts',
     'grep commit file',
     'git status && grep -rn "git commit" docs',
-    'jj log -r commit',
   ];
   for (const cmd of allowed) assert.equal(d({}, cmd), 'allow', cmd);
 });

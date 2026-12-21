@@ -7,12 +7,10 @@ export type ShellDecision = { decision: 'allow' } | { decision: 'ask' | 'deny'; 
 
 const START = String.raw`^(?:\w+=\S*\s+)*(?:(?:sudo|command|env|time|nohup|exec)\s+)*(?:(?:(?:ba|z)?sh\s+-c|eval)\s+)?['"]?`;
 const GIT_OPTIONS = String.raw`(?:\s+(?:-[cC]\s+\S+|--(?:git-dir|work-tree|namespace|exec-path)\s+\S+|-\S+))*`;
-const JJ_OPTIONS = String.raw`(?:\s+(?:(?:-R|--repository|--config|--config-toml|--at-op|--at-operation|--color)\s+\S+|-\S+))*`;
 
 /** The patterns of one simple command that makes a commit outside hk commit or skips the hooks. They match the subcommand, not a word in the arguments. */
 export const RAW_COMMIT = [
   new RegExp(`${START}git${GIT_OPTIONS}\\s+commit\\b`),
-  new RegExp(`${START}jj${JJ_OPTIONS}\\s+(commit|describe|desc|ci|metaedit)\\b`),
   /--no-verify\b/,
 ];
 
@@ -40,7 +38,7 @@ export function shellDecision(profile: Profile, cmd: string): ShellDecision {
   if (!a.push && PUSH.test(cmd)) return deny('harness.json does not let the agents push. The user pushes.');
   const hkCommit = HK_COMMIT.test(cmd);
   if (!hkCommit && parts.some((p) => RAW_COMMIT.some((r) => r.test(p)))) {
-    return deny(`Do not commit with git or jj, and do not skip the hooks. Commit with: ${runner(profile.pm)} hk commit -m "<type>(<scope>): <summary>" -- <paths>. Change the message of a jj commit with: ${runner(profile.pm)} hk commit describe <rev> -m "<type>(<scope>): <summary>"`);
+    return deny(`Do not commit with git, and do not skip the hooks. Commit with: ${runner(profile.pm)} hk commit -m "<type>(<scope>): <summary>" -- <paths>`);
   }
   if (hkCommit && !a.commit) return ask(`The agent wants to commit: ${cmd}`);
   if (a.ask === 'destructive' && DESTRUCTIVE.some((r) => r.test(cmd))) return ask(`This command can remove data: ${cmd}`);
