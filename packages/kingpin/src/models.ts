@@ -1,5 +1,6 @@
 import type { Role, Tier } from '@eskwisit/core';
 import { catalog, piProvider, type Model } from './catalog.ts';
+import { desktopCatalog } from './desktop-catalog.ts';
 import type { Host } from './host.ts';
 
 /** The highest number of models for one role: the first model, then its fallback models. */
@@ -55,14 +56,14 @@ export function matches(models: Model[], want: string): Model[] {
 
 /**
  * Gives the models of a role, best first. The models of the profile come first. Then the models of the role's tier follow, the most expensive first and then the newest first, one provider after the other, so that a fallback model is on a different provider when possible.
- * @param host - The agent CLI. Claude can use only the models of its own provider.
+ * @param host - The agent CLI, or `pi-desktop` for a PI-Desktop subagent file. Claude can use only the models of its own provider.
  * @param role - The role.
  * @param override - The `models` value of the profile: a model or a list of models for a role id or a tier.
- * @param models - The models of the user. By default, the catalog of this computer.
+ * @param models - The models of the user. By default, the catalog of this computer, with the models of the PI-Desktop providers for `pi-desktop`.
  * @param provider - The provider to use first. By default, the default provider of pi.
  * @returns The `provider/id` of each model, at most {@link MAX_CANDIDATES}. A `provider/id` of the profile stays when the catalog does not have it. An empty list lets the agent CLI use its own default model.
  */
-export function candidates(host: Host, role: Role, override: Record<string, string | string[]> = {}, models: Model[] = catalog(), provider = piProvider()): string[] {
+export function candidates(host: Host | 'pi-desktop', role: Role, override: Record<string, string | string[]> = {}, models: Model[] = host === 'pi-desktop' ? desktopCatalog() : catalog(), provider = piProvider()): string[] {
   const usable = host === 'claude' ? models.filter((m) => m.provider === CLAUDE_PROVIDER) : models;
   const wanted = [override[role.id] ?? [], override[role.tier] ?? []].flat();
   const tier = tiers(usable);
