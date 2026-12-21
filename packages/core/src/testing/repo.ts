@@ -47,14 +47,3 @@ export function repo(files: Record<string, string> = {}): { root: string; write:
   }
   return { root, write, profile: (p = {}) => ({ ...detect(root), ...p }) };
 }
-
-/**
- * Turns a test repo into a colocated jj repo with a fixed author.
- * @param root The test repo.
- * @returns Nothing.
- */
-export function colocate(root: string): void {
-  process.env['JJ_USER'] = 't';
-  process.env['JJ_EMAIL'] = 't@t';
-  execFileSync('jj', ['git', 'init', '--colocate'], { cwd: root, stdio: 'ignore' });
-}

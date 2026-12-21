@@ -11,9 +11,9 @@ export const CODEX_RULES = '.codex/rules/hk.rules';
 export const CURSOR_CLI = '.cursor/cli.json';
 
 /** The command starts that remove data. With `ask: destructive`, the agent asks the user before they run. */
-export const DESTRUCTIVE_STARTS = ['rm -r', 'rm -rf', 'rm -fr', 'git reset --hard', 'git clean', 'git push --force', 'git push -f', 'git checkout --', 'jj abandon'];
+export const DESTRUCTIVE_STARTS = ['rm -r', 'rm -rf', 'rm -fr', 'git reset --hard', 'git clean', 'git push --force', 'git push -f', 'git checkout --'];
 
-const PUSH_STARTS = ['git push', 'jj git push'];
+const PUSH_STARTS = ['git push'];
 
 /** The command starts of hk. The native settings of the agents always allow them, so that the agents do not ask before an hk command. The hk hooks still ask before an hk command that needs the user. */
 export const HK_STARTS = ['pnpm hk', 'pnpm exec hk', 'npx hk', 'hk'];

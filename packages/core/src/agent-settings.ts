@@ -18,10 +18,10 @@ export type AgentSettings = {
 export const DEFAULT_AGENTS: AgentSettings = { shell: { allow: [], deny: [] }, commit: true, push: true, voice: 'normal', ask: 'protected', review: [] };
 
 /** The commands that remove data. With `ask: destructive`, hk asks the user before they run. */
-export const DESTRUCTIVE = [/\brm\s+(-\w*[rRf]\w*\s+)+/, /\bgit\s+reset\s+--hard\b/, /\bgit\s+clean\b/, /\bgit\s+push\b.*(\s-f\b|--force)/, /\bgit\s+checkout\s+--\s/, /\bjj\s+abandon\b/];
+export const DESTRUCTIVE = [/\brm\s+(-\w*[rRf]\w*\s+)+/, /\bgit\s+reset\s+--hard\b/, /\bgit\s+clean\b/, /\bgit\s+push\b.*(\s-f\b|--force)/, /\bgit\s+checkout\s+--\s/];
 
 /** The commands that push to a remote. */
-export const PUSH = /\bgit\b[^|;&]*\bpush\b|\bjj\b[^|;&]*\bgit\s+push\b/;
+export const PUSH = /\bgit\b[^|;&]*\bpush\b/;
 
 /**
  * Merges the agent settings of harness.json on top of other agent settings.

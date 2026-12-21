@@ -38,7 +38,7 @@ test('shellTiers asks before hk approve, before the destructive starts', () => {
   assert.deepEqual(shellTiers(DEFAULT_AGENTS).askStarts, HK_APPROVE);
   const ask = shellTiers(settings).askStarts;
   assert.deepEqual(ask.slice(0, HK_APPROVE.length), HK_APPROVE);
-  assert.ok(ask.includes('git reset --hard') && ask.includes('jj abandon'));
+  assert.ok(ask.includes('git reset --hard') && !ask.some((a) => a.startsWith('jj')));
 });
 
 test('claudeEntries allows each hk command start and asks before hk approve, with and without arguments', () => {
@@ -97,7 +97,7 @@ test('Claude Code gets allow, deny and ask entries in .claude/settings.json', ()
 
 test('Cursor gets allow and deny entries only, and skips a pattern with * in the first word', () => {
   const cursor = cursorEntries(shellTiers(mergeAgentSettings({ ...(agents as never), shell: { allow: ['* x'], deny: ['curl *'] } })));
-  assert.deepEqual({ ...cursor, allow: [] }, { allow: [], deny: ['Shell(curl)', 'Shell(git:push*)', 'Shell(jj:git push*)'], ask: [] });
+  assert.deepEqual({ ...cursor, allow: [] }, { allow: [], deny: ['Shell(curl)', 'Shell(git:push*)'], ask: [] });
   assert.ok(!cursor.allow.some((e) => e.startsWith('Shell(*')), cursor.allow.join());
   assert.ok(cursor.allow.includes('Shell(hk)'));
 });
@@ -106,7 +106,8 @@ test('Codex gets prefix rules and skips a pattern with * before the last word', 
   const text = codexRules(shellTiers(settings)) ?? '';
   assert.match(text, /pattern = \["pnpm", "add"\],\n {4}decision = "allow"/);
   assert.match(text, /pattern = \["git", "push"\],\n {4}decision = "forbidden"/);
-  assert.match(text, /pattern = \["jj", "abandon"\],\n {4}decision = "prompt"/);
+  assert.match(text, /pattern = \["git", "clean"\],\n {4}decision = "prompt"/);
+  assert.doesNotMatch(text, /"jj"/);
   assert.doesNotMatch(text, /"x"/);
   assert.match(text, /pattern = \["pnpm", "hk"\],\n {4}decision = "allow"/);
 });
@@ -142,7 +143,8 @@ test('sync writes the settings files, records the entries of hk and removes them
 
 test('the agents can run hk, the repo commands, the scripts and safe git commands without a question', () => {
   const base = baseAllow({ pm: 'pnpm', commands: { test: 'pnpm nx affected -t test {scope}' } });
-  assert.ok(['pnpm exec hk', 'pnpm nx affected -t test', 'pnpm run', 'git diff', 'jj log'].every((p) => base.includes(p)));
+  assert.ok(['pnpm exec hk', 'pnpm nx affected -t test', 'pnpm run', 'git diff'].every((p) => base.includes(p)));
+  assert.ok(!base.some((p) => p.startsWith('jj')));
   assert.ok(!base.some((p) => /\b(rm|reset|clean|push|checkout)\b/.test(p)));
   const claude = JSON.parse(agentPermissions(mergeAgentSettings(), () => null, {}, base).files[CLAUDE_SETTINGS] ?? '');
   assert.ok(claude.permissions.allow.includes('Bash(pnpm nx affected -t test *)') && claude.permissions.allow.includes('Bash(git diff)'));
