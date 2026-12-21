@@ -4,7 +4,7 @@
   "name": "hk",
   "version": "0.0.0",
   "description": "The agent harnesses of harness-kit in the desktop app: no raw commits, protected files, folder gotchas, session messages and the hk checks at the end of each turn.",
-  "author": "eskwisit",
+  "author": "0x21ec8",
   "license": "MIT",
   "categories": [
     "coding"

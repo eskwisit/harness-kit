@@ -2,7 +2,7 @@
   "name": "hk",
   "description": "Enforce the hk rules: commits only through hk commit, protected files only with the user, gotchas on read and the hk checks before the agent stops.",
   "author": {
-    "name": "eskwisit"
+    "name": "0x21ec8"
   },
   "license": "MIT",
   "userConfig": {
