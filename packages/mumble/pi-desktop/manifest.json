@@ -4,7 +4,7 @@
   "name": "Mumble",
   "version": "0.0.0",
   "description": "Drop talk, keep facts: voice rules, a voice check on each reply and shrunk tool output with the original on disk.",
-  "author": "eskwisit",
+  "author": "0x21ec8",
   "license": "MIT",
   "categories": [
     "coding"
