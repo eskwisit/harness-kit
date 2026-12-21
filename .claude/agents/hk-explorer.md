@@ -1,6 +1,7 @@
 ---
 name: hk-explorer
 description: Use for find code and answer where and how.
+effort: low
 tools: Read, Glob, Grep, Bash
 ---
 

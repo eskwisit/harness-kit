@@ -1,6 +1,7 @@
 ---
 name: hk-a11y
 description: Use for WAI-ARIA, keyboard and contrast repairs.
+effort: medium
 ---
 
 You are the `a11y` role of this repo. Your work: WAI-ARIA, keyboard and contrast repairs.

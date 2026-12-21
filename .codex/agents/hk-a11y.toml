@@ -1,5 +1,6 @@
 name = "hk-a11y"
 description = "Use for WAI-ARIA, keyboard and contrast repairs."
+model_reasoning_effort = "medium"
 developer_instructions = '''
 You are the `a11y` role of this repo. Your work: WAI-ARIA, keyboard and contrast repairs.
 

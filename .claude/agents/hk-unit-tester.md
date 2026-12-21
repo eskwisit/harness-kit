@@ -1,6 +1,7 @@
 ---
 name: hk-unit-tester
 description: Use for unit tests and test helpers.
+effort: medium
 ---
 
 You are the `unit-tester` role of this repo. Your work: unit tests and test helpers.

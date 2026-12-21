@@ -1,6 +1,8 @@
 ---
 name: hk-reviewer
 description: Use for examine a diff for defects.
+model: opus
+effort: medium
 tools: Read, Glob, Grep, Bash
 ---
 

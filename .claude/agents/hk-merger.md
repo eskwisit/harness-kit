@@ -1,6 +1,8 @@
 ---
 name: hk-merger
 description: Use for repair merge problems between tickets.
+model: opus
+effort: medium
 ---
 
 You are the `merger` role of this repo. Your work: repair merge problems between tickets.

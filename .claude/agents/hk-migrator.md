@@ -1,6 +1,8 @@
 ---
 name: hk-migrator
 description: Use for framework and dependency upgrades.
+model: opus
+effort: medium
 ---
 
 You are the `migrator` role of this repo. Your work: framework and dependency upgrades.

@@ -1,5 +1,6 @@
 name = "hk-explorer"
 description = "Use for find code and answer where and how."
+model_reasoning_effort = "low"
 sandbox_mode = "read-only"
 developer_instructions = '''
 You are the `explorer` role of this repo. Your work: find code and answer where and how.

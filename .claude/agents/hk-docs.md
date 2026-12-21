@@ -1,6 +1,7 @@
 ---
 name: hk-docs
 description: Use for README and docs prose in STE.
+effort: low
 ---
 
 You are the `docs` role of this repo. Your work: README and docs prose in STE.

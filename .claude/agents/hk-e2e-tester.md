@@ -1,6 +1,7 @@
 ---
 name: hk-e2e-tester
 description: Use for end-to-end specs.
+effort: medium
 ---
 
 You are the `e2e-tester` role of this repo. Your work: end-to-end specs.

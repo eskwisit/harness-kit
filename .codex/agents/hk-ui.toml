@@ -1,5 +1,6 @@
 name = "hk-ui"
 description = "Use for components, templates, pages, features."
+model_reasoning_effort = "medium"
 developer_instructions = '''
 You are the `ui` role of this repo. Your work: components, templates, pages, features.
 

@@ -2,14 +2,6 @@
   "$schema": "./node_modules/@eskwisit/core/harness.schema.json",
   "prefix": "hk",
   "base": "HEAD",
-  "models": {
-    "large": [
-      "opus"
-    ]
-  },
-  "thinking": {
-    "max": "medium"
-  },
   "commands": {
     "lint": "pnpm nx affected -t typecheck lint {scope}",
     "test": "pnpm nx affected -t test {scope}",

@@ -1,6 +1,8 @@
 ---
 name: hk-ui
 description: Use for components, templates, pages, features.
+model: opus
+effort: medium
 ---
 
 You are the `ui` role of this repo. Your work: components, templates, pages, features.

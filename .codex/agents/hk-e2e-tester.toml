@@ -1,5 +1,6 @@
 name = "hk-e2e-tester"
 description = "Use for end-to-end specs."
+model_reasoning_effort = "medium"
 developer_instructions = '''
 You are the `e2e-tester` role of this repo. Your work: end-to-end specs.
 
