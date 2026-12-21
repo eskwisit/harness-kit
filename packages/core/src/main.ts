@@ -12,7 +12,8 @@ import { listedPlugins } from './listed-plugins.ts';
 import { KNOWN_COMMANDS, unavailableCommandMessage } from './known-commands.ts';
 import { missingPackage, missingPackageMessage } from './missing-package.ts';
 import { loadPlugins, type Plugin } from './plugin.ts';
-import { detect, load, PROFILE_FILE, serialize } from './profile.ts';
+import { load, PROFILE_FILE } from './profile.ts';
+import { scaffold } from './scaffold.ts';
 import { userSettings } from './user-settings.ts';
 import { roles } from './roles.ts';
 import { landSession, lockLanding } from './land-session.ts';
@@ -23,7 +24,7 @@ const builtins: Record<string, Command> = {
   init: (args, ctx) => {
     const file = join(ctx.root(), PROFILE_FILE);
     if (existsSync(file) && !args.includes('--force')) return ctx.fail(`${PROFILE_FILE} exists. Use --force to write it again.`);
-    writeFileSync(file, serialize(detect(ctx.root())));
+    writeFileSync(file, scaffold(ctx.root()));
     ctx.out(`wrote ${PROFILE_FILE}`);
     return 0;
   },

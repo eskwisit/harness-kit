@@ -11,6 +11,8 @@ export { addCommand, installCommand, packageManager, type PackageManager } from 
 export { DEFAULT_PLUGINS, loadPlugins, pluginModels, pluginRoles, pluginRules, resolvePlugins, type AgentHost, type Lesson, type Plugin } from './plugin.ts';
 export { commitlintRules, hasCommitlint, type CommitRules } from './commitlint-rules.ts';
 export { COMMIT_TYPES, DEFAULT_CHECKS, DEFAULT_LIMITS, DEFAULT_PROTECTED, DEFAULT_RUN, detect, load, PROFILE_FILE, PROFILE_SCHEMA, serialize, type Limits, type Profile, type RunDefaults } from './profile.ts';
+export { scaffold } from './scaffold.ts';
+export { shrinkProfile } from './shrink-profile.ts';
 export { ROLES, role, roles, type Role, type RoleOverride, type Tier } from './roles.ts';
 export { EFFORTS, effortFor, type Effort, type Thinking } from './thinking.ts';
 export { attachHead, nearestBranch } from './attach-head.ts';

@@ -14,7 +14,7 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 
 | Command | Result |
 | --- | --- |
-| `hk init` | Optional. Writes `harness.json` with the values that `hk` finds in the repo. |
+| `hk init` | Optional. Writes a small `harness.json`. It holds the detected `commands`, plus examples of `models` and `thinking`. |
 | `hk rules` | Shows the hk rules. The hooks give them to the agent at the start of each session. Use it in an agent that does not run `hk hook`. |
 | `hk roles` | Shows the agent roles. A role has a task, the paths that it can change and its gate commands. |
 | `hk context <paths> --role <role>` | Shows the rules for these paths and this role, then the context lines of each harness. |
@@ -36,13 +36,16 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 - The `ui` plugin connects when the repo uses a UI tool, for example Tailwind CSS, Stylelint, Angular Material, PrimeNG, Bootstrap, Foundation or Storybook. `hk context` then shows the config files and the rules of each tool.
 - The core roles are `explorer`, `reviewer`, `implementer`, `designer`, `unit-tester`, `e2e-tester`, `migrator`, `docs` and `merger`. `hk roles` shows the roles of the repo.
 - The `implementer` role writes the TypeScript first. Then the `designer` role writes the templates, the styles and the stories. `implementer` must not change an existing template or style. It can make the files of a new component.
-- `harness.json` is optional. It changes only the values that you write in it.
+- `harness.json` is optional. It changes only the values that you write in it. A key that is not in the file keeps its detected default.
+On the first `hk sync` after an update, hk removes each value of an old `harness.json` that equals the detected default. The `worktrees`, `run` and `agents` keys stay, because they also change the settings of the user.
+- `load` merges `commit`, `limits`, `ste`, `roles`, `worktrees`, `run`, `protected`, `agents` and `plugins` deep. Other keys, for example `commands` and `checks`, replace the default.
+- `models` sets the model of each tier, for example `"large": ["opus"]`. A value is a part of a model id. hk uses the newest match, then the fallback models of the tier.
 - The JSON schema of `harness.json` is in `@eskwisit/core/harness.schema.json`. `hk init` adds this line, and your editor then shows the keys and the errors: `"$schema": "./node_modules/@eskwisit/core/harness.schema.json"`.
 - `hk` finds the plugins of the repo. By default, it uses `gate`, `commit`, `kingpin` and `notes`. It also uses each dependency that has `"hk": { "plugin": true }` in its `package.json`. `plugins` in `harness.json` adds plugins. A name that starts with `!` removes that plugin.
 - `commit.sign` is `true` by default. Then `hk commit` and `hk run` make only signed commits.
 - `roles` in `harness.json` changes a role: its paths, deny paths, tier, commands or lines. For a new role, `does` and `write` are necessary. `hk init` finds the e2e tool, Playwright or Cypress. Then it sets the `e2e` command and the paths of the `e2e-tester` role.
 - `deny` of a role has path globs. `hk gate <role>` flags each existing file in `deny` that the role changes. A new file is not flagged.
-- `thinking` sets the thinking level of the agents. The tier gives the default: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. Example: `"thinking": { "max": "medium", "roles": { "reviewer": "high" } }`. An agent does not use a level above `max`. With `"retry": true`, each new try of an `hk run` worker uses one level more, up to `max`.
+- `thinking` sets the thinking level of the agents. The tier gives the default: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. `thinking.max` sets the upper limit of the level. Example: `"thinking": { "max": "medium", "roles": { "reviewer": "high" } }`. An agent does not use a level above `max`. With `"retry": true`, each new try of an `hk run` worker uses one level more, up to `max`.
 - `run` sets the defaults of `hk run`. `parallel` is the maximum number of tickets that run at the same time (default 4). A new ticket starts when a slot is free. `retries` is the number of new tries after a failed gate (default 1). `timeout` is the time limit of a worker in minutes (default 30). The flags of `hk run` change these values.
 - `agents` sets the rules of the coding agents. The hooks give them to the agent at the start of each session. They are also in the subagent files and `hk context`. The hooks of each agent apply them before a tool call:
   - `shell.deny` has command patterns. In a pattern, `*` matches all text. The hook stops each command that a pattern matches.
