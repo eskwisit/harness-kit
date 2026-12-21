@@ -41,8 +41,6 @@ test('merge refs pin the trees of a git merger ticket and go when the merger res
   assert.equal(refs(one.id), '');
   assert.equal(refs(two.id), '');
   unpinMerge(r.root, two.id);
-  const jj = queueMerge(profile, { base, tree, goal: 'm', paths: [], change: 'abc' });
-  assert.equal(refs(jj.id), '');
 });
 
 test('applyMerge leaves three-way conflict markers in the worktree', () => {

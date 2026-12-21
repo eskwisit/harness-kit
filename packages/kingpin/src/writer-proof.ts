@@ -1,6 +1,5 @@
 import { writeTree, type Proof } from '@eskwisit/core';
 import { citations } from './citations.ts';
-import { isConflicted } from './jj-ops.ts';
 import { hasMarkers } from './merge.ts';
 import { proveWithGate } from './prove-with-gate.ts';
 import type { Ticket } from './store.ts';
@@ -8,7 +7,7 @@ import type { Ticket } from './store.ts';
 type Verdict = { ok: boolean; out: string; proof?: Proof };
 
 /**
- * Proves the change of a writer ticket: a file changed, no conflict marker remains in the conflicted files of a merger ticket and, under jj, the jj change has no conflict, and the gate passes.
+ * Proves the change of a writer ticket: a file changed, no conflict marker remains in the conflicted files of a merger ticket, and the gate passes.
  * @param bin - The directory of the hk shim.
  * @param dir - The worktree of the ticket.
  * @param t - The ticket.
@@ -19,7 +18,6 @@ type Verdict = { ok: boolean; out: string; proof?: Proof };
 export async function writerProof(bin: string, dir: string, t: Ticket, env: NodeJS.ProcessEnv, conflicted: string[]): Promise<Verdict> {
   const tree = writeTree(dir);
   if (tree === t.base) return { ok: false, out: 'no file changed: do the ticket, or reply BLOCKED: <reason>' };
-  if (t.merge?.change && isConflicted(dir)) return { ok: false, out: 'the change still has a jj conflict: resolve the conflict markers in the conflicted files and keep both sides' };
   if (t.merge && t.base && hasMarkers(dir, t.base, tree, conflicted)) return { ok: false, out: 'conflict markers (<<<<<<< or >>>>>>>) remain in changed files: resolve each one and keep both sides' };
   const proof = await proveWithGate(bin, dir, ['--ticket', t.id, '--fast'], env);
   const failed = proof.steps.find((s) => !s.ok);

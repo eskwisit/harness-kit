@@ -59,7 +59,7 @@ test('ignored files are not silently deleted: removeDir keeps the worktree, but 
 test('run tree with work is kept on failure, and a landed tree goes', () => {
   const r = repo({ 'a.txt': 'a\n' });
   const profile = r.profile();
-  const backend = backendFor(profile);
+  const backend = backendFor();
   const lines: string[] = [];
   const failed = prepareTree(backend, r.root, 'T1');
   ticket(r.root, 'T1', 'failed', failed.base);

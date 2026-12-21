@@ -17,8 +17,6 @@ export function next(profile: Profile, t: Ticket, opts: RunOptions) {
   if (n) opts.log(`${n.id} ${n.role} added: ${n.goal.split('\n')[0]}`);
 }
 
-const describe = (t: Ticket): string => `hk ${t.id} ${t.role}: ${t.goal.split('\n')[0]}`.slice(0, 200);
-
 /**
  * Lands the proved tickets among the ids, one change each. A ticket that conflicts goes to a merger ticket.
  * @param profile - The repo profile.
@@ -29,12 +27,12 @@ const describe = (t: Ticket): string => `hk ${t.id} ${t.role}: ${t.goal.split('\
 export async function landTickets(profile: Profile, ids: string[], opts: RunOptions): Promise<string[]> {
   const root = profile.root;
   const proved = list(root).filter((t) => ids.includes(t.id) && t.status === 'proved');
-  const backend = backendFor(profile);
+  const backend = backendFor();
   const landed: string[] = [];
   for (const t of proved) {
-    const res = backend.landTicket(root, t, describe(t), profile.commit.sign);
+    const res = backend.landTicket(root, t);
     if (!res.ok) {
-      handOver(profile, t, res.out, opts.log, res.change);
+      handOver(profile, t, res.out, opts.log);
       continue;
     }
     const done = save(root, { ...t, status: 'landed', note: undefined });

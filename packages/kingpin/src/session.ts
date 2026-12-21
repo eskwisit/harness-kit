@@ -10,8 +10,8 @@ import { moveAside } from './move-aside.ts';
 import { dropSession, readSession, sessionIds, writeSession, type SessionState } from './session-state.ts';
 import { hasWork, sessionWork } from './session-work.ts';
 import { hkDir } from './store.ts';
-import { currentBranch, reattach, returnToBranch } from './session-branch.ts';
-import { backendFor, backendOf, type TreeBackend } from './tree-backend.ts';
+import { currentBranch, returnToBranch } from './session-branch.ts';
+import { backendFor, type TreeBackend } from './tree-backend.ts';
 import { withoutSession } from './without-session.ts';
 
 const STALE_MS = 7 * 24 * 3600 * 1000;
@@ -32,12 +32,12 @@ type Opened = { dir: string; warnings: string[] };
 function open(profile: Profile, id: string): Opened | null {
   const root = profile.root;
   const dir = sessionDir(root, id);
-  const backend = backendFor(profile);
+  const backend = backendFor();
   const branch = currentBranch(profile);
-  const fresh = (base: string): SessionState => ({ dir, base, touched: Date.now(), backend: backend.name, id, ...(branch ? { branch } : {}), ...(backend.name === 'git' ? { baseCommit: git(root, ['rev-parse', 'HEAD']) } : {}) });
+  const fresh = (base: string): SessionState => ({ dir, base, touched: Date.now(), id, ...(branch ? { branch } : {}), baseCommit: git(root, ['rev-parse', 'HEAD']) });
   try {
     return withLandLock(root, () => {
-      if (readSession(root, id) && existsSync(dir)) return { dir, warnings: [] };
+      if (readSession(root, id) && backend.isTree(root, dir)) return { dir, warnings: [] };
       if (backend.isTree(root, dir)) {
         writeSession(root, id, fresh(backend.adopt(root)));
         return { dir, warnings: [] };
@@ -66,10 +66,10 @@ function close(profile: Profile, id: string): string[] {
     return [];
   }
   const state = readSession(root, id);
-  const backend = state ? backendOf(profile, state) : backendFor(profile);
-  const tree = state !== null || backend.isTree(root, dir);
-  if (!tree && readdirSync(dir).length) return [keptLine(dir, 'files and no session state')];
-  const work = tree ? sessionWork(root, dir, state, backend.name) : null;
+  const backend = backendFor();
+  const tree = backend.isTree(root, dir);
+  if (!tree && readdirSync(dir).length) return [keptLine(dir, state ? 'files and no git worktree' : 'files and no session state')];
+  const work = tree ? sessionWork(dir, state) : null;
   const kept = work ? keptLine(dir, work) : backend.remove(root, dir);
   if (!kept) dropSession(root, id);
   return kept ? [kept] : [];
@@ -84,14 +84,12 @@ const landInto = (profile: Profile, id: string, run: (root: string) => void): st
 
 function landLocked(profile: Profile, id: string, run: (root: string) => void): string[] {
   const state = readSession(profile.root, id);
-  if (!state || !existsSync(state.dir)) return [];
-  const backend = backendOf(profile, state);
-  const before = backend.name === 'git' && hasWork(state) ? returnToBranch(profile, state, 'git') : [];
+  const backend = backendFor();
+  if (!state || !backend.isTree(profile.root, state.dir)) return [];
+  const before = hasWork(state) ? returnToBranch(profile, state) : [];
   const landing = backend.landSession(profile, state, run);
-  if (!landing.base) return [...before, ...landing.lines, ...reattach(profile, state, backend.name)];
-  writeSession(profile.root, id, { ...state, base: landing.base, touched: Date.now(), ...(landing.baseCommit ? { baseCommit: landing.baseCommit } : {}) });
-  const after = backend.name === 'jj' ? returnToBranch(profile, state, 'jj') : [];
-  return [...before, ...landing.lines, ...after];
+  if (landing.base) writeSession(profile.root, id, { ...state, base: landing.base, touched: Date.now(), ...(landing.baseCommit ? { baseCommit: landing.baseCommit } : {}) });
+  return [...before, ...landing.lines];
 }
 
 const ended = (id: string): boolean => piAlive(id) === false;

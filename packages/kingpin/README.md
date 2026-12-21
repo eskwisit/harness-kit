@@ -59,8 +59,6 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/kingpin
 - To set the models, use `"models"` in `harness.json`. The key is a role id or a tier. The value is one model or a list of models, best first. A model is an exact `provider/id`, an exact id, or a part of an id between dashes. These models come before the models that kingpin finds.
 - `hk sync` writes one PI-Desktop subagent file for each role in `~/.agents/subagents`. The file has the first model in `model` and the next models in `fallbackModels`. The `.claude/agents` files of the repo get a model only from the `models` entry of the role.
 
-In a colocated jj repo, each ticket goes into one jj change.
-
 ## Messages between sessions
 
 Sessions in the worktrees of one repo share a message bus. The name of a session is `HK_SESSION`, else its branch.

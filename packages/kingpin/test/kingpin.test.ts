@@ -11,8 +11,8 @@ import { land, prepare, shim } from '../src/worktree.ts';
 import { inCheckout, nextStart } from '../src/in-checkout.ts';
 import { pool } from '../src/pool.ts';
 import { proveWithGate } from '../src/prove-with-gate.ts';
-import { jj, snapshot, writeTree } from '@eskwisit/core';
-import { colocate, repo } from '@eskwisit/core/testing';
+import { snapshot, writeTree } from '@eskwisit/core';
+import { repo } from '@eskwisit/core/testing';
 
 test('overlapping writer tickets are serialized', () => {
   const r = repo();
@@ -94,18 +94,6 @@ test('worktree links workspace packages to its own sources', () => {
   assert.equal(realpathSync(join(t.dir, 'node_modules/@s/a')), own);
   assert.equal(realpathSync(join(t.dir, 'packages/b/node_modules/a')), own);
   assert.equal(realpathSync(join(t.dir, 'node_modules/dep')), realpathSync(join(r.root, 'node_modules/dep')));
-});
-
-test('jj landing makes one change for each ticket', () => {
-  const r = repo({ 'a.txt': 'a\n' });
-  colocate(r.root);
-  r.write({ 'mine.txt': 'mine\n' });
-  const t = prepare(r.root, 'T6');
-  writeFileSync(join(t.dir, 'b.txt'), 'b\n');
-  assert.equal(land(r.root, t.base, writeTree(t.dir), 'hk T6 util: add b').ok, true);
-  const log = jj(r.root, ['log', '--no-graph', '-r', '@--::@', '-T', 'description.first_line() ++ "|" ++ empty ++ "\\n"']);
-  assert.deepEqual(log.split('\n'), ['|true', 'hk T6 util: add b|false', '|false']);
-  assert.equal(jj(r.root, ['diff', '--name-only', '-r', '@-']), 'b.txt');
 });
 
 test('the gate proof comes from hk gate --json, and fails clearly without the gate plugin', async () => {

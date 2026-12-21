@@ -12,17 +12,15 @@ const pinRef = (id: string, part: 'base' | 'tree') => `refs/hk/merge/${id}/${par
 
 /**
  * Adds a merger ticket. The change of the ticket is the diff from the tree `base` to the tree `tree`.
- * Without a jj change, the two trees get the refs `refs/hk/merge/<id>/base` and `refs/hk/merge/<id>/tree`, so that git gc keeps them until the merger lands.
+ * The two trees get the refs `refs/hk/merge/<id>/base` and `refs/hk/merge/<id>/tree`, so that git gc keeps them until the merger lands.
  * @param profile - The repo profile.
- * @param m - The change to merge: its git tree ids, the goal text, the paths, the ticket that conflicted and, under jj, the id of the conflicted jj change.
+ * @param m - The change to merge: its git tree ids, the goal text, the paths, and the ticket that conflicted.
  * @returns The new ticket, in status todo.
  */
-export function queueMerge(profile: Profile, m: { base: string; tree: string; goal: string; paths: string[]; of?: string; change?: string }): Ticket {
-  const t = add(profile.root, { role: 'merger', goal: m.goal, paths: m.paths, merge: { base: m.base, tree: m.tree, ...(m.change ? { change: m.change } : {}) }, ...(m.of ? { mergeOf: m.of } : {}) }, true, profile);
-  if (!m.change) {
-    git(profile.root, ['update-ref', pinRef(t.id, 'base'), m.base]);
-    git(profile.root, ['update-ref', pinRef(t.id, 'tree'), m.tree]);
-  }
+export function queueMerge(profile: Profile, m: { base: string; tree: string; goal: string; paths: string[]; of?: string }): Ticket {
+  const t = add(profile.root, { role: 'merger', goal: m.goal, paths: m.paths, merge: { base: m.base, tree: m.tree }, ...(m.of ? { mergeOf: m.of } : {}) }, true, profile);
+  git(profile.root, ['update-ref', pinRef(t.id, 'base'), m.base]);
+  git(profile.root, ['update-ref', pinRef(t.id, 'tree'), m.tree]);
   return t;
 }
 
@@ -163,10 +161,9 @@ export function releaseOrigins(root: string, t: Ticket): string[] {
  * @param t - The proved ticket.
  * @param out - The git apply error.
  * @param log - The log function.
- * @param jjChange - The id of the conflicted jj change that the merger ticket resolves. Omit it for git.
  * @returns The saved ticket.
  */
-export function handOver(profile: Profile, t: Ticket, out: string, log: (line: string) => void, jjChange?: string): Ticket {
+export function handOver(profile: Profile, t: Ticket, out: string, log: (line: string) => void): Ticket {
   const root = profile.root;
   const first = out.split('\n')[0]!;
   const depth = mergeDepth(root, t);
@@ -177,10 +174,9 @@ export function handOver(profile: Profile, t: Ticket, out: string, log: (line: s
     return stuck;
   }
   const change = { base: t.base!, tree: t.proof!.tree };
-  const jjId = jjChange ?? t.merge?.change;
   const goal = [`Merge ${t.id} (${t.role}): ${t.goal.split('\n')[0]}`, 'git apply error:', out.trim() || 'none', `Full change of ${t.id} (diff ${change.base}..${change.tree}), rebuild it by hand if the files hold no markers:`, patchText(root, change)].join('\n');
   save(root, { ...t, status: 'merging' });
-  const merger = queueMerge(profile, { ...change, goal, paths: t.paths, of: t.id, ...(jjId ? { change: jjId } : {}) });
+  const merger = queueMerge(profile, { ...change, goal, paths: t.paths, of: t.id });
   const handed = save(root, { ...t, status: 'merging', note: `conflict, merger ${merger.id} queued: ${first}` });
   logWorker(root, 'end', handed, { note: handed.note });
   log(`${t.id} conflict: ${merger.id} merger added: ${first}`);

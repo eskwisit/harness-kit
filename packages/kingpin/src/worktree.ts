@@ -3,7 +3,7 @@ import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFile
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { DIFF, git, gitRaw, jj, jjSigning, writeTree } from '@eskwisit/core';
+import { DIFF, git, gitRaw, writeTree } from '@eskwisit/core';
 import { ignoredFiles } from './ignored-files.ts';
 import { keptLine } from './kept-line.ts';
 import { withLandLock } from './land-lock.ts';
@@ -117,30 +117,18 @@ export function removeAll(
 
 /**
  * Applies the change of a proved worktree to the main checkout.
- * With a jj description, the change lands as its own jj change between two `jj new` calls.
  * @param root The main checkout.
  * @param base The tree the worktree started from.
  * @param tree The proved tree of the worktree.
- * @param change The jj description of the landed change. Omit it for git.
- * @param sign Sign the jj change with the gpg key of git.
  * @returns ok false with the git apply error when the patch does not apply.
  */
-export const land = (root: string, base: string, tree: string, change?: string, sign = false): { ok: boolean; out: string } =>
-  withLandLock(root, () => landLocked(root, base, tree, change, sign));
+export const land = (root: string, base: string, tree: string): { ok: boolean; out: string } => withLandLock(root, () => landLocked(root, base, tree));
 
-function landLocked(root: string, base: string, tree: string, change: string | undefined, sign: boolean): { ok: boolean; out: string } {
+function landLocked(root: string, base: string, tree: string): { ok: boolean; out: string } {
   const patch = gitRaw(root, [...DIFF, '--binary', base, tree]);
   if (!patch) return { ok: true, out: '' };
-  const apply = (args: string[]) => execFileSync('git', ['apply', '--whitespace=nowarn', ...args, '-'], { cwd: root, input: patch, stdio: ['pipe', 'pipe', 'pipe'] });
   try {
-    if (change === undefined) apply([]);
-    else {
-      apply(['--check']);
-      jj(root, ['new']);
-      apply([]);
-      jj(root, [...(sign ? jjSigning(root) : []), 'describe', '-m', change]);
-      jj(root, ['new']);
-    }
+    execFileSync('git', ['apply', '--whitespace=nowarn', '-'], { cwd: root, input: patch, stdio: ['pipe', 'pipe', 'pipe'] });
     return { ok: true, out: '' };
   } catch (e) {
     return { ok: false, out: String((e as { stderr?: Buffer }).stderr ?? e) };

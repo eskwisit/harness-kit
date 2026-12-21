@@ -22,7 +22,7 @@ export type Ticket = {
   costUsd?: number;
   reviewOf?: string;
   fixOf?: string;
-  merge?: { base: string; tree: string; change?: string };
+  merge?: { base: string; tree: string };
   mergeOf?: string;
 };
 

@@ -65,10 +65,10 @@ test('never deletes dirty or unlanded work: sessionWork sees changes after the b
   const { r, profile, dir } = setup();
   startSession(profile, 's4');
   const state = readSession(r.root, 's4')!;
-  assert.equal(sessionWork(r.root, dir('s4'), state, 'git'), null);
+  assert.equal(sessionWork(dir('s4'), state), null);
   writeFileSync(join(dir('s4'), 'a.txt'), 'changed\n');
-  assert.equal(sessionWork(r.root, dir('s4'), state, 'git'), 'changes that did not land');
-  assert.equal(sessionWork(r.root, join(r.root, 'missing'), state, 'git'), 'a state that hk cannot read');
+  assert.equal(sessionWork(dir('s4'), state), 'changes that did not land');
+  assert.equal(sessionWork(join(r.root, 'missing'), state), 'a state that hk cannot read');
   endSession(profile, 's4', () => undefined);
   assert.equal(readFileSync(join(r.root, 'a.txt'), 'utf8'), 'changed\n');
   assert.equal(existsSync(dir('s4')), false);

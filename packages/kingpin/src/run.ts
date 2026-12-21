@@ -1,4 +1,4 @@
-import { attachHead, context, effortFor, loadPlugins, role as getRole, usesJj, writeTree, type Profile } from '@eskwisit/core';
+import { context, effortFor, loadPlugins, role as getRole, writeTree, type Profile } from '@eskwisit/core';
 import { argv, type Host } from './host.ts';
 import { launchWithFallback } from './fallback.ts';
 import { candidates, cliModel } from './models.ts';
@@ -11,7 +11,6 @@ import { pool } from './pool.ts';
 import { landTickets, learn, next } from './land-tickets.ts';
 import { shim } from './worktree.ts';
 import { backendFor, dropTree, prepareTree } from './tree-backend.ts';
-import { conflictedPaths } from './jj-ops.ts';
 import { logWorker } from './log-worker.ts';
 import { applyMerge, releaseOrigins } from './merge.ts';
 import { watchCancel } from './watch-cancel.ts';
@@ -82,8 +81,8 @@ async function attempts(profile: Profile, ticket: Ticket, bin: string, opts: Run
   const root = profile.root;
   const r = getRole(ticket.role, profile);
   const local = !ticket.merge && inCheckout(ticket, profile.worktrees.exclude);
-  const backend = backendFor(profile);
-  const tree = local ? { dir: root, base: writeTree(root) } : prepareTree(backend, root, ticket.id, ticket.merge?.change);
+  const backend = backendFor();
+  const tree = local ? { dir: root, base: writeTree(root) } : prepareTree(backend, root, ticket.id);
   for (const w of 'warnings' in tree ? tree.warnings ?? [] : []) opts.log(`${ticket.id} warning: ${w}`);
   let t = save(root, { ...ticket, status: 'running', base: tree.base });
   const merged = mergeInto(tree.dir, ticket);
@@ -119,7 +118,7 @@ async function attempts(profile: Profile, ticket: Ticket, bin: string, opts: Run
 
 function mergeInto(dir: string, t: Ticket): { out: string; conflicted: string[] } {
   if (!t.merge) return { out: '', conflicted: [] };
-  return t.merge.change ? { out: '', conflicted: conflictedPaths(dir) } : applyMerge(dir, t.merge);
+  return applyMerge(dir, t.merge);
 }
 
 async function accept(profile: Profile, t: Ticket, writes: boolean, local: boolean, opts: RunOptions) {
@@ -155,8 +154,7 @@ async function recover(profile: Profile, bin: string, opts: RunOptions): Promise
 }
 
 function done(profile: Profile, all: Ticket[], log: (l: string) => void): boolean {
-  if (profile.worktrees.cleanup) for (const w of backendFor(profile).removeTickets(profile.root)) log(`warning: ${w}`);
-  if (usesJj(profile)) attachHead(profile.root);
+  if (profile.worktrees.cleanup) for (const w of backendFor().removeTickets(profile.root)) log(`warning: ${w}`);
   return report(all, log);
 }
 
