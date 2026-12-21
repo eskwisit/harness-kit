@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { landSession, load, type Command } from '@eskwisit/core';
 import { commit, plan, validate } from './commit.ts';
-import { describe } from './describe.ts';
 import { orderHint } from './order.ts';
 import { commitGroups } from './commit-groups.ts';
 
@@ -21,15 +20,9 @@ const commitCommand: Command = async (args, ctx) => {
     return 0;
   }
   const split = args.indexOf('--');
-  const describing = args[0] === 'describe';
-  const rev = describing && args[1] && !args[1].startsWith('-') ? args[1] : '';
-  const flags = (split < 0 ? args : args.slice(0, split)).slice(describing ? (rev ? 2 : 1) : 0);
+  const flags = split < 0 ? args : args.slice(0, split);
   const { values } = parseArgs({ args: flags, options: { message: { type: 'string', short: 'm' }, single: { type: 'boolean' } } });
   if (!values.message) return ctx.fail('give -m "<type>(<scope>): <summary>" -- <paths>');
-  if (describing) {
-    ctx.out(describe(profile, rev, values.message));
-    return 0;
-  }
   const paths = split < 0 ? [] : args.slice(split + 1);
   (values.single ? [commit(profile, values.message, paths)] : commitGroups(profile, values.message, paths)).forEach(ctx.out);
   await landSession(ctx.root(), ctx.out);

@@ -1,7 +1,6 @@
 import { matchesGlob } from 'node:path';
-import { attachHead, fileset, git, gitRaw, hasCommitlint, jj, jjSigning, usesJj } from '@eskwisit/core';
+import { git, gitRaw, hasCommitlint } from '@eskwisit/core';
 import type { Profile } from '@eskwisit/core';
-import { fillAuthor } from './fill-author.ts';
 import { commitlint } from './commitlint.ts';
 import { sortGroups } from './order.ts';
 
@@ -97,7 +96,7 @@ export function commit(profile: Profile, message: string, paths: string[]): stri
   if (!paths.length) throw new Error('give the paths of this commit after --');
   const sign = profile.commit.sign !== false;
   try {
-    return usesJj(profile) ? jjCommit(profile.root, clean(message), paths, sign) : gitCommit(profile.root, clean(message), paths, sign);
+    return gitCommit(profile.root, clean(message), paths, sign);
   } catch (e) {
     if (sign && /sign|gpg/i.test(String(e))) throw new Error(`the commit was not signed. Set up a gpg key for git (user.signingkey, gpg.program).\n${String(e)}`, { cause: e });
     throw e;
@@ -116,14 +115,4 @@ function gitCommit(root: string, message: string, paths: string[], sign: boolean
   if (extra.length) throw new Error(`staged files outside this commit: ${extra.join(', ')}. Unstage them first.`);
   git(root, ['commit', ...(sign ? ['-S'] : []), '-m', message]);
   return git(root, ['log', '--oneline', '-1']);
-}
-
-function jjCommit(root: string, message: string, paths: string[], sign: boolean): string {
-  const set = fileset(paths);
-  if (!jj(root, ['diff', '--name-only', '-r', '@', set])) throw new Error(`no change in: ${paths.join(', ')}`);
-  fillAuthor(root, '@');
-  jj(root, [...(sign ? jjSigning(root) : []), 'commit', '-m', message, set]);
-  const line = jj(root, ['log', '--no-graph', '-r', '@-', '-T', 'change_id.short() ++ " " ++ description.first_line()']);
-  attachHead(root);
-  return line;
 }
