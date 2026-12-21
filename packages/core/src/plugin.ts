@@ -15,7 +15,7 @@ import type { Upstream } from './upstream.ts';
 export type Lesson = { paths: string[]; text: string; sig?: string };
 
 /** The agent programs that hk writes subagents for. */
-export type AgentHost = 'claude' | 'pi';
+export type AgentHost = 'claude' | 'pi' | 'pi-desktop';
 
 /** What one harness gives to hk: an id, a stack test, agent rules, roles, subcommands, gate checks, context lines, a store for the lessons of the workers, a recall of the gotchas of a gate error signature, new messages for the session, a step at the start of a session, the worktree of an agent session and the models of a role and the upstream best practices of the library. */
 export type Plugin = {

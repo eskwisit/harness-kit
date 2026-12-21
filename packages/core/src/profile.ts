@@ -9,7 +9,7 @@ import { nodeCommands } from './node-commands.ts';
 import { findPlugins, mergePlugins } from './find-plugins.ts';
 import { DEFAULT_PLUGINS } from './plugin.ts';
 import type { RoleOverride } from './roles.ts';
-import type { Thinking } from './thinking.ts';
+import { DEFAULT_THINKING, type Thinking } from './thinking.ts';
 import { DEFAULT_AGENTS, mergeAgentSettings, type AgentSettings } from './agent-settings.ts';
 import type { UserSettings } from './user-settings.ts';
 
@@ -66,6 +66,9 @@ export const PROFILE_SCHEMA = './node_modules/@eskwisit/core/harness.schema.json
 export const DEFAULT_CHECKS = ['protected', 'bypass', 'comments', 'docs', 'limits', 'notes', 'ste'];
 
 export const DEFAULT_LIMITS: Limits = { ts: 200, fn: 40, html: 80, scss: 120, spec: 300, md: 60, llm: 40 };
+
+/** The models that hk uses when harness.json does not set them: the newest Opus for the large tier. */
+export const DEFAULT_MODELS: Record<string, string | string[]> = { large: ['opus'] };
 
 export const COMMIT_TYPES = ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test'];
 
@@ -128,8 +131,8 @@ export function detect(root: string): Profile {
     ignore: {},
     protected: DEFAULT_PROTECTED,
     catalogs: {},
-    models: {},
-    thinking: {},
+    models: DEFAULT_MODELS,
+    thinking: DEFAULT_THINKING,
     roles: { 'e2e-tester': { write: e2e.write } },
     plugins: existsSync(root) ? findPlugins(root) : DEFAULT_PLUGINS,
     worktrees: { exclude: [], cleanup: true, sessions: true },
@@ -174,6 +177,8 @@ export function load(root: string, user: UserSettings = {}): Profile {
     limits: { ...base.limits, ...(file['limits'] as object) },
     ste: { ...base.ste, ...(file['ste'] as object) },
     roles: { ...base.roles, ...(file['roles'] as object) },
+    models: { ...base.models, ...(file['models'] as object) },
+    thinking: { ...base.thinking, ...(file['thinking'] as object) },
     worktrees: { ...base.worktrees, ...user.worktrees, ...(file['worktrees'] as object) },
     run: { ...base.run, ...user.run, ...(file['run'] as object) },
     protected: [...new Set([...base.protected, ...((file['protected'] as string[] | undefined) ?? [])])],

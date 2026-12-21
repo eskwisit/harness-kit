@@ -82,12 +82,12 @@
     "models": {
       "type": "object",
       "additionalProperties": { "anyOf": [{ "type": "string" }, { "$ref": "#/$defs/strings" }] },
-      "description": "The models of a role id or a tier (small, mid, large), best first. A value is an exact provider/id, an exact id, or a part of an id. When a model fails or hits a rate limit, the agent uses the next model. By default, kingpin selects the models of the tier from the models of the user: the price gives the tier and the newest model is first."
+      "description": "The models of a role id or a tier (small, mid, large), best first. A value is an exact provider/id, an exact id, or a part of an id. When a model fails or hits a rate limit, the agent uses the next model. The default is `{ \"large\": [\"opus\"] }`. The keys of harness.json add to the default keys. After these models, kingpin selects the models of the tier from the models of the user: the price gives the tier and the newest model is first."
     },
     "thinking": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The thinking level of the agents. By default, the tier gives the level: small low, mid medium, large high.",
+      "description": "The thinking level of the agents and their subagent files. The tier gives the level: small low, mid medium, large high. The default is `{ \"max\": \"medium\" }`. The keys of harness.json add to the default keys.",
       "properties": {
         "max": { "$ref": "#/$defs/effort", "description": "The highest level that an agent can use." },
         "roles": { "type": "object", "additionalProperties": { "$ref": "#/$defs/effort" }, "description": "The level of a role id or a tier." },

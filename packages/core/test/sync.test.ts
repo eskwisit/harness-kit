@@ -8,7 +8,7 @@ import { context } from '../src/context.ts';
 import { hkRules, subagentRules } from '../src/hk-rules.ts';
 import { role, roles } from '../src/roles.ts';
 import { AGENTS, repoSubagentFolders, subagentPath } from '../src/agent-registry.ts';
-import { PI_AGENTS_DIR, piSubagent } from '../src/subagents.ts';
+import { codexAgent, PI_AGENTS_DIR, piSubagent, subagent } from '../src/subagents.ts';
 import { repo } from '../src/testing/repo.ts';
 
 test('mergeAgents keeps the text of the user and replaces only the hk block', () => {
@@ -38,8 +38,8 @@ test('sync writes AGENTS.md, CLAUDE.md and one subagent file for each role, then
   const agents = readFileSync(join(r.root, 'AGENTS.md'), 'utf8');
   assert.ok(agents.startsWith('# Team\n\nOur rules.\n') && agents.includes(block(profile)));
   const explorer = readFileSync(join(r.root, '.claude/agents/hk-explorer.md'), 'utf8');
-  assert.match(explorer, /name: hk-explorer\n[\s\S]*description: .*\ntools: Read, Glob, Grep, Bash\n/);
-  assert.match(readFileSync(join(r.root, '.claude/agents/hk-implementer.md'), 'utf8'), /description: .*\n---[\s\S]*hk gate implementer/);
+  assert.match(explorer, /name: hk-explorer\n[\s\S]*description: .*\neffort: low\ntools: Read, Glob, Grep, Bash\n/);
+  assert.match(readFileSync(join(r.root, '.claude/agents/hk-implementer.md'), 'utf8'), /description: .*\nmodel: opus\neffort: medium\n---[\s\S]*hk gate implementer/);
   assert.deepEqual(sync(profile, true), []);
 });
 
@@ -50,11 +50,23 @@ test('sync removes the subagent file of a role that the repo does not have', () 
   assert.equal(existsSync(join(r.root, '.claude/agents/mine.md')), true);
 });
 
-test('the Claude subagent file has only the model of the role in the profile', () => {
+test('the Claude subagent file has the Claude model of the role, else of its tier, and the thinking level of the role', () => {
   const r = repo();
-  sync(r.profile({ models: { reviewer: 'p/large-1', large: 'p/large-2' } }), false);
-  assert.match(readFileSync(join(r.root, '.claude/agents/hk-reviewer.md'), 'utf8'), /model: large-1\n/);
-  assert.doesNotMatch(readFileSync(join(r.root, '.claude/agents/hk-explorer.md'), 'utf8'), /model:/);
+  sync(r.profile({ models: { reviewer: 'anthropic/large-1', large: ['google/g-1', 'anthropic/large-2'] } }), false);
+  const read = (id: string) => readFileSync(join(r.root, `.claude/agents/hk-${id}.md`), 'utf8');
+  assert.match(read('reviewer'), /model: large-1\neffort: medium\n/);
+  assert.match(read('implementer'), /model: large-2\neffort: medium\n/);
+  assert.doesNotMatch(read('explorer'), /model:/);
+  assert.match(read('explorer'), /effort: low\n/);
+});
+
+test('a subagent file of each agent gets the thinking level that the agent knows, and none for off', () => {
+  const profile = repo().profile({ thinking: { max: 'max', roles: { explorer: 'max', docs: 'off' } } });
+  const [explorer, docs] = [role('explorer', profile), role('docs', profile)];
+  assert.match(subagent(profile, explorer), /effort: max\n/);
+  assert.match(piSubagent(profile, explorer, []), /thinkingLevel: xhigh\n/);
+  assert.match(codexAgent(profile, explorer), /model_reasoning_effort = "xhigh"\n/);
+  assert.doesNotMatch(subagent(profile, docs) + piSubagent(profile, docs, []) + codexAgent(profile, docs), /effort|thinkingLevel/);
 });
 
 test('syncPi writes a PI-Desktop subagent file for each role and keeps the other files', () => {
@@ -126,7 +138,7 @@ test('no subagent file has a shared rule line, and hk context gives each of them
 test('a PI-Desktop subagent gets its first model and the next models as fallback models', () => {
   const profile = repo().profile();
   const text = piSubagent(profile, role('explorer', profile), ['p/a-1', 'q/b-1', 'p/a-0']);
-  assert.match(text, /model: p\/a-1\nfallbackModels: \[q\/b-1, p\/a-0\]\ntools: \[Read, Glob, Grep, Bash\]\n/);
+  assert.match(text, /model: p\/a-1\nfallbackModels: \[q\/b-1, p\/a-0\]\nthinkingLevel: low\ntools: \[Read, Glob, Grep, Bash\]\n/);
   assert.doesNotMatch(piSubagent(profile, role('explorer', profile), []), /model/);
 });
 
@@ -135,7 +147,7 @@ test('sync writes the hook config and subagent files of Codex, Cursor and Antigr
   const stale = sync(r.profile(), false);
   for (const rel of ['.codex/hooks.json', '.cursor/hooks.json', '.agents/hooks.json', '.codex/agents/hk-explorer.toml', '.agents/agents/hk-implementer.md']) assert.ok(stale.includes(rel), rel);
   const codex = readFileSync(join(r.root, '.codex/agents/hk-explorer.toml'), 'utf8');
-  assert.match(codex, /^name = "hk-explorer"\ndescription = ".*"\nsandbox_mode = "read-only"\ndeveloper_instructions = '''\n/);
+  assert.match(codex, /^name = "hk-explorer"\ndescription = ".*"\nmodel_reasoning_effort = "low"\nsandbox_mode = "read-only"\ndeveloper_instructions = '''\n/);
   const cursor = JSON.parse(readFileSync(join(r.root, '.cursor/hooks.json'), 'utf8'));
   assert.equal(cursor.version, 1);
   assert.match(cursor.hooks.preToolUse[0].command, /hk hook --agent cursor/);

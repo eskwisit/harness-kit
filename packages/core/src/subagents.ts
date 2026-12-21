@@ -4,6 +4,7 @@ import { hkCommand } from './hk-command.ts';
 import { pluginModels } from './plugin.ts';
 import type { Profile } from './profile.ts';
 import { roles, type Role } from './roles.ts';
+import { effortFor, type Effort } from './thinking.ts';
 
 export { hkCommand };
 
@@ -27,6 +28,10 @@ const WRITE_TOOLS = [...READ_TOOLS, 'Edit', 'Write'];
 const AG_READ = ['read_file', 'run_command', 'send_message'];
 const AG_WRITE = [...AG_READ, 'edit_file', 'write_file'];
 
+const CLAUDE_PREFIX = 'anthropic/';
+const capped = (e: Effort): Effort => (e === 'max' ? 'xhigh' : e);
+const effortLine = (e: Effort, line: (e: Effort) => string): string[] => (e === 'off' ? [] : [line(e)]);
+
 const code = (items: string[]) => items.map((i) => `\`${i}\``).join(', ');
 
 /**
@@ -45,27 +50,39 @@ export function roleBody(profile: Profile, r: Role): string[] {
 
 /**
  * Gives the Claude Code subagent file of one role: its name, its work, its model and its tools.
- * The repo keeps this file in git, so its model comes only from the profile: the `models` entry of the role. Without a model, the subagent uses the model of the session.
+ * The repo keeps this file in git, so its model and its thinking level come only from the profile: the `models` entry of the role or of its tier, and `thinking`. Without a model, the subagent uses the model of the session.
  * @param profile - The repo profile.
  * @param r - The role.
- * @param models - The models of the role, best first. By default, the `models` entry of the role in the profile.
+ * @param models - The models of the role, best first. By default, the Anthropic models of the `models` entry of the role, then of its tier.
  * @returns The text of the file.
  */
-export function subagent(profile: Profile, r: Role, models: string[] = [profile.models[r.id] ?? []].flat()): string {
+export function subagent(profile: Profile, r: Role, models: string[] = claudeModels(profile, r)): string {
   const first = models[0];
-  const head = ['---', `name: ${AGENT_PREFIX}${r.id}`, `description: Use for ${r.does}.`, ...(first ? [`model: ${first.slice(first.indexOf('/') + 1)}`] : [])];
+  const model = first ? [`model: ${first.slice(first.indexOf('/') + 1)}`] : [];
+  const head = ['---', `name: ${AGENT_PREFIX}${r.id}`, `description: Use for ${r.does}.`, ...model, ...effortLine(effortFor(r, profile), (e) => `effort: ${e}`)];
   if (!r.write.length) head.push(`tools: ${READ_TOOLS.join(', ')}`);
   return [...head, '---', '', ...roleBody(profile, r), ''].join('\n');
 }
 
 /**
- * Gives the Codex subagent file of one role.
+ * Gives the Claude models of a role from the profile: the `models` entry of the role, then of its tier. A model of an other provider is not a Claude model.
+ * @param profile - The repo profile.
+ * @param r - The role.
+ * @returns The models, best first.
+ */
+export function claudeModels(profile: Profile, r: Role): string[] {
+  return [profile.models[r.id] ?? [], profile.models[r.tier] ?? []].flat().filter((m) => !m.includes('/') || m.startsWith(CLAUDE_PREFIX));
+}
+
+/**
+ * Gives the Codex subagent file of one role, with the thinking level of the role.
  * @param profile - The repo profile.
  * @param r - The role.
  * @returns The TOML text of the file.
  */
 export function codexAgent(profile: Profile, r: Role): string {
   const head = [`name = ${JSON.stringify(AGENT_PREFIX + r.id)}`, `description = ${JSON.stringify(`Use for ${r.does}.`)}`];
+  head.push(...effortLine(capped(effortFor(r, profile)), (e) => `model_reasoning_effort = ${JSON.stringify(e)}`));
   if (!r.write.length) head.push('sandbox_mode = "read-only"');
   const text = roleBody(profile, r).join('\n');
   const value = text.includes("'''") ? JSON.stringify(text) : `'''\n${text}\n'''`;
@@ -86,13 +103,13 @@ export function antigravityAgent(profile: Profile, r: Role): string {
 
 /**
  * Gives the PI-Desktop subagent file of one role. PI-Desktop shares the file between all repos, so the file has no rule of one repo: `hk context` gives these rules.
- * The first model is the model of the subagent. PI-Desktop uses the next models when the first model fails or hits a rate limit.
+ * The first model is the model of the subagent. PI-Desktop uses the next models when the first model fails or hits a rate limit. The thinking level comes from `thinking`.
  * @param profile - The repo profile.
  * @param r - The role.
  * @param models - The models of the role, best first. By default, the models that the plugins select.
  * @returns The text of the file.
  */
-export function piSubagent(profile: Profile, r: Role, models: string[] = pluginModels(profile, r, 'pi')): string {
+export function piSubagent(profile: Profile, r: Role, models: string[] = pluginModels(profile, r, 'pi-desktop')): string {
   const [first, ...fallback] = models;
   const head = [
     '---',
@@ -100,6 +117,7 @@ export function piSubagent(profile: Profile, r: Role, models: string[] = pluginM
     `description: hk role ${r.id}. Use for ${r.does}.`,
     ...(first ? [`model: ${first}`] : []),
     ...(fallback.length ? [`fallbackModels: [${fallback.join(', ')}]`] : []),
+    ...effortLine(capped(effortFor(r, profile)), (e) => `thinkingLevel: ${e}`),
     `tools: [${(r.write.length ? WRITE_TOOLS : READ_TOOLS).join(', ')}]`,
     '---',
   ];

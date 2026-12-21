@@ -26,7 +26,8 @@ test('shrinkProfile keeps the changed values, the unknown keys and the load resu
   const mixed = {
     ...JSON.parse(serialize(p)),
     custom: { a: 1 },
-    models: { large: ['opus'] },
+    models: { large: ['opus'], reviewer: 'sonnet' },
+    thinking: { max: 'medium', retry: true },
     commands: { ...p.commands, lint: 'eslint .' },
     limits: { ...p.limits, ts: 300 },
     commit: { ...p.commit, scopes: ['core'], map: { 'src/**': 'core' } },
@@ -42,7 +43,8 @@ test('shrinkProfile keeps the changed values, the unknown keys and the load resu
   assert.deepEqual(read(r.root), {
     $schema: PROFILE_SCHEMA,
     custom: { a: 1 },
-    models: { large: ['opus'] },
+    models: { reviewer: 'sonnet' },
+    thinking: { retry: true },
     commands: { ...p.commands, lint: 'eslint .' },
     limits: { ts: 300 },
     commit: { scopes: ['core'], map: { 'src/**': 'core' } },

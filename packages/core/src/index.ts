@@ -8,11 +8,11 @@ export { DIFF, EMPTY_TREE, git, gitRaw, hashFiles, resolveBase, snapshot, writeT
 export { addCommand, installCommand, packageManager, type PackageManager } from './package-manager.ts';
 export { DEFAULT_PLUGINS, loadPlugins, pluginModels, pluginRoles, pluginRules, resolvePlugins, type AgentHost, type Lesson, type Plugin } from './plugin.ts';
 export { commitlintRules, hasCommitlint, type CommitRules } from './commitlint-rules.ts';
-export { COMMIT_TYPES, DEFAULT_CHECKS, DEFAULT_LIMITS, DEFAULT_PROTECTED, DEFAULT_RUN, detect, load, PROFILE_FILE, PROFILE_SCHEMA, serialize, type Limits, type Profile, type RunDefaults } from './profile.ts';
+export { COMMIT_TYPES, DEFAULT_CHECKS, DEFAULT_LIMITS, DEFAULT_MODELS, DEFAULT_PROTECTED, DEFAULT_RUN, detect, load, PROFILE_FILE, PROFILE_SCHEMA, serialize, type Limits, type Profile, type RunDefaults } from './profile.ts';
 export { scaffold } from './scaffold.ts';
 export { shrinkProfile } from './shrink-profile.ts';
 export { ROLES, role, roles, type Role, type RoleOverride, type Tier } from './roles.ts';
-export { EFFORTS, effortFor, type Effort, type Thinking } from './thinking.ts';
+export { DEFAULT_THINKING, EFFORTS, effortFor, type Effort, type Thinking } from './thinking.ts';
 export { llmMarkdown } from './llm-markdown.ts';
 export { hasMumble } from './has-mumble.ts';
 export { hkVersion } from './hk-version.ts';

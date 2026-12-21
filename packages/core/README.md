@@ -14,7 +14,7 @@ TypeScript 7 does not have the JavaScript API that `core` uses. Use TypeScript 5
 
 | Command | Result |
 | --- | --- |
-| `hk init` | Optional. Writes a small `harness.json`. It holds the detected `commands`, plus examples of `models` and `thinking`. |
+| `hk init` | Optional. Writes a small `harness.json`. It holds the detected `commands`. |
 | `hk rules` | Shows the hk rules. The hooks give them to the agent at the start of each session. Use it in an agent that does not run `hk hook`. |
 | `hk roles` | Shows the agent roles. A role has a task, the paths that it can change and its gate commands. |
 | `hk context <paths> --role <role>` | Shows the rules for these paths and this role, then the context lines of each harness. |
@@ -45,7 +45,7 @@ On the first `hk sync` after an update, hk removes each value of an old `harness
 - `commit.sign` is `true` by default. Then `hk commit` and `hk run` make only signed commits.
 - `roles` in `harness.json` changes a role: its paths, deny paths, tier, commands or lines. For a new role, `does` and `write` are necessary. `hk init` finds the e2e tool, Playwright or Cypress. Then it sets the `e2e` command and the paths of the `e2e-tester` role.
 - `deny` of a role has path globs. `hk gate <role>` flags each existing file in `deny` that the role changes. A new file is not flagged.
-- `thinking` sets the thinking level of the agents. The tier gives the default: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. `thinking.max` sets the upper limit of the level. Example: `"thinking": { "max": "medium", "roles": { "reviewer": "high" } }`. An agent does not use a level above `max`. With `"retry": true`, each new try of an `hk run` worker uses one level more, up to `max`.
+- `thinking` sets the thinking level of the agents. The tier gives the default: `small` gets `low`, `mid` gets `medium`, `large` gets `high`. `thinking.max` sets the upper limit of the level. The default is `"max": "medium"`. Example: `"thinking": { "max": "medium", "roles": { "reviewer": "high" } }`. An agent does not use a level above `max`. With `"retry": true`, each new try of an `hk run` worker uses one level more, up to `max`. The subagent files get the level: `effort` for Claude Code, `thinkingLevel` for PI-Desktop and `model_reasoning_effort` for Codex.
 - `run` sets the defaults of `hk run`. `parallel` is the maximum number of tickets that run at the same time (default 4). A new ticket starts when a slot is free. `retries` is the number of new tries after a failed gate (default 1). `timeout` is the time limit of a worker in minutes (default 30). The flags of `hk run` change these values.
 - `agents` sets the rules of the coding agents. The hooks give them to the agent at the start of each session. They are also in the subagent files and `hk context`. The hooks of each agent apply them before a tool call:
   - `shell.deny` has command patterns. In a pattern, `*` matches all text. The hook stops each command that a pattern matches.

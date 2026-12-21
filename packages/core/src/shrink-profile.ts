@@ -5,7 +5,7 @@ import { detect, PROFILE_FILE } from './profile.ts';
 
 type Json = Record<string, unknown>;
 
-const SPREAD_KEYS = ['commit', 'limits', 'ste', 'roles'];
+const SPREAD_KEYS = ['commit', 'limits', 'ste', 'roles', 'models', 'thinking'];
 const MERGED_KEYS = [...SPREAD_KEYS, 'protected', 'plugins'];
 const USER_KEYS = ['root', 'worktrees', 'run', 'agents'];
 
