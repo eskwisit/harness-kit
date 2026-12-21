@@ -15,7 +15,7 @@ if (!workspaceVersion) {
   process.exit(0);
 }
 
-await releaseChangelog({ version: workspaceVersion, versionData: projectsVersionData, releaseGraph, replaceExistingContents: false, dryRun, verbose });
+await releaseChangelog({ version: workspaceVersion, versionData: projectsVersionData, releaseGraph, replaceExistingContents: true, dryRun, verbose });
 
 if (!dryRun) {
   const manifests = Object.keys(projectsVersionData).map((name) => `packages/${name.replace('@eskwisit/', '')}/package.json`);
