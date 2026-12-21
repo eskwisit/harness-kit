@@ -2,21 +2,16 @@
 
 ## Structure
 
-- `core` gives the profile, git and jj, the `hk` CLI and the contracts: `Command`, `Check`, `Plugin` and `Proof`. `ste` is a library: the dictionary and the prose check.
+- `core` gives the profile, git, the `hk` CLI and the contracts: `Command`, `Check`, `Plugin` and `Proof`. `ste` is a library: the dictionary and the prose check.
 - Each harness (`gate`, `commit`, `notes`, `kingpin`, `mumble`, `ast`) imports only `core` and `ste`. A harness does not import a different harness. The test in `tools/test/layers.test.ts` makes sure of this.
 - `core` and `ste` are peer dependencies. Each harness gives one plugin: its commands, its gate checks and its context lines.
 
-## Git and jj
+## Git
 
-When `jj` is installed, the hooks make the repo a colocated jj repo at the start of a session. Then hk uses jj. Else it uses git. The hooks do not start jj in a linked worktree or during a merge or a rebase.
-
-- `hk commit` runs `jj commit` with the given paths. The subject check stays the same.
-- `hk run` puts each ticket in one jj change, with the ticket id in the description. Then it starts a new empty change for your work.
-- Each worker and each session works in a jj workspace, because each one needs its own folder. A workspace starts on a frozen copy of your working change. Your uncommitted work is in it. hk moves a finished change into your working change with `jj squash`. If the change cannot go in, your files stay clean. hk keeps the change apart. It adds a merger ticket for it. Without jj, the workers stay in git worktrees.
+- `hk commit` makes a git commit with the given paths. The subject check stays the same.
+- `hk run` puts the commits of each ticket on the branch that the session started from. Each commit keeps its author, date and message.
+- Each worker and each session works in a git worktree, because each one needs its own folder.
 - A worktree does not install packages. It links the `node_modules` folders of the main checkout. The workspace packages link to the sources of the worktree.
-- After a jj operation, git HEAD is not on a branch. After `hk commit`, `hk commit describe` and `hk run`, hk moves the nearest bookmark to `@-` and puts git back on that branch. When two bookmarks are nearest, HEAD stays off the branches.
-- At the start of a session, the hooks do the same step when git HEAD is not on a branch. A `jj new` moves `@-` and HEAD goes off the branch again.
-- jj does not run git hooks.
 
 ## Build and release
 

@@ -42,7 +42,7 @@ The hk hook runs commands in the hk sessions folder `<main checkout>/.hk-session
 | Cursor | `.cursor/cli.json` | `permissions.allow` and `deny`, for example `Shell(pnpm:add *)` |
 | Antigravity, pi, PI-Desktop | none | The hooks apply the rules. |
 
-hk also allows some commands in these files, so that the agent does not ask the user for each command: hk, the commands of harness.json, the scripts of the package manager, and git and jj commands that do not remove data (for example `git status`, `git diff`, `git add`). The hooks do not use this list.
+In these files, hk also lets the agent run some commands without a question to the user. The commands are: hk, the commands of harness.json and the scripts of the package manager. Also, git commands that do not remove data are listed (for example `git status`, `git diff`, `git add`). The hooks do not use this list.
 
 The entries of the user stay in these files. A record in `.git/hk` tells which entries hk wrote, so `hk sync` removes the old entries of hk. A Codex rule matches the start of a command, so a pattern with `*` before its last word gets no Codex rule. Cursor has no `ask` list, so the hooks of Cursor get the approval of the user.
 

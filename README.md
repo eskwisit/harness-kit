@@ -62,7 +62,7 @@ Each package works alone. The hooks do nothing when the repo has no `node_module
 
 ## Development
 
-Nx, ESLint, jj and the release steps: see [Development](docs/development.md).
+Nx, ESLint and the release steps: see [Development](docs/development.md).
 
 ## License
 
