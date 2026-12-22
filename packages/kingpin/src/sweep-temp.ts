@@ -6,6 +6,7 @@ import { capLog, rotateLog } from './cap-log.ts';
 import { dirEntries, pathAge, removePaths } from './path-age.ts';
 import { sessionIds } from './session-state.ts';
 import { hkDir } from './store.ts';
+import { oldLeftovers } from './old-leftovers.ts';
 import { runLocked, sweepTickets } from './sweep-tickets.ts';
 
 /** Options of `sweepTemp`: the time now, the temporary folder of the system, the age in days after which old files go, and `force` to ignore the hourly limit. */
@@ -87,7 +88,7 @@ const throttled = (hk: string, now: number, force: boolean): boolean => {
 
 /**
  * Removes the temporary files of sessions, chats and hk runs that are over. It runs at most one time each hour for each repo, and never fails.
- * It keeps the files of a live session, of an open ticket, of a ticket that an open ticket names, and all the files that it does not know.
+ * It also removes `hk-bench-*` folders older than the age and `*.kept-<time>` worktree folders older than 14 days. It keeps the files of a live session, of an open ticket, of a ticket that an open ticket names, and all the files that it does not know.
  * @param root - The repo root.
  * @param opts - The time now, the temporary folder, the age in days (7 by default), and `force` to ignore the hourly limit.
  * @returns The paths that it removed or cut.
@@ -103,6 +104,7 @@ export function sweepTemp(root: string, opts: SweepOptions = {}): string[] {
     return [
       ...step(() => removePaths(sessionFiles(root, tmp, now, age))),
       ...step(() => removePaths(nodeWrappers(tmp, now))),
+      ...step(() => removePaths(oldLeftovers(tmp, now, age))),
       ...step(() => sweepTickets(root, hk, now, age)),
       ...step(() => removePaths(jobFiles(hk, now, age))),
       ...step(() => removePaths(landedTree(root, hk, now))),

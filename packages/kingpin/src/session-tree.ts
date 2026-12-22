@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { DIFF, git, gitRaw, writeTree } from '@eskwisit/core';
+import { DIFF, git, gitLimits, gitRaw, writeTree } from '@eskwisit/core';
 
 /**
  * Merges two trees that both changed from a common base, without touching a working tree.
@@ -28,7 +28,7 @@ export function applyDiff(dir: string, from: string, to: string): boolean {
   const patch = gitRaw(dir, [...DIFF, '--binary', from, to]);
   if (!patch) return true;
   try {
-    execFileSync('git', ['apply', '--whitespace=nowarn', '-'], { cwd: dir, input: patch, stdio: ['pipe', 'pipe', 'pipe'] });
+    execFileSync('git', ['apply', '--whitespace=nowarn', '-'], { cwd: dir, input: patch, stdio: ['pipe', 'pipe', 'pipe'], ...gitLimits() });
     return true;
   } catch {
     return false;

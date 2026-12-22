@@ -2,6 +2,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { git, type Profile } from '@eskwisit/core';
 import type { Ticket } from './store.ts';
 import { landGit, type Landing } from './land-git.ts';
+import { keptNotices } from './kept-notices.ts';
 import { keptLine } from './kept-line.ts';
 import { moveAside } from './move-aside.ts';
 import type { SessionState } from './session-state.ts';
@@ -73,7 +74,7 @@ export function prepareTree(backend: TreeBackend, root: string, id: string): Tre
 export function dropTree(profile: Pick<Profile, 'root'>, id: string, log: (line: string) => void): void {
   const dir = treeDir(profile.root, id);
   const kept = existsSync(dir) ? keptOld(backendFor(), profile.root, id, dir) : null;
-  if (kept) log(`${id} warning: ${kept}`);
+  for (const line of kept ? keptNotices(profile.root, [kept]) : []) log(`${id} warning: ${line}`);
 }
 
 function keptOld(backend: TreeBackend, root: string, id: string, dir: string): string | null {

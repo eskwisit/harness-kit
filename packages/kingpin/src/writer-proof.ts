@@ -1,5 +1,6 @@
 import { writeTree, type Proof } from '@eskwisit/core';
 import { citations } from './citations.ts';
+import { dropRejects } from './drop-rejects.ts';
 import { hasMarkers } from './merge.ts';
 import { proveWithGate } from './prove-with-gate.ts';
 import type { Ticket } from './store.ts';
@@ -16,6 +17,7 @@ type Verdict = { ok: boolean; out: string; proof?: Proof };
  * @returns The verdict, with the proof when the gate ran.
  */
 export async function writerProof(bin: string, dir: string, t: Ticket, env: NodeJS.ProcessEnv, conflicted: string[]): Promise<Verdict> {
+  if (t.merge) dropRejects(dir);
   const tree = writeTree(dir);
   if (tree === t.base) return { ok: false, out: 'no file changed: do the ticket, or reply BLOCKED: <reason>' };
   if (t.merge && t.base && hasMarkers(dir, t.base, tree, conflicted)) return { ok: false, out: 'conflict markers (<<<<<<< or >>>>>>>) remain in changed files: resolve each one and keep both sides' };

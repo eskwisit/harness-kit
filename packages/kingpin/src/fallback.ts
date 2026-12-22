@@ -1,4 +1,6 @@
-import { launch, type Run } from './host.ts';
+import type { Run } from './host.ts';
+import { launchRetrying } from './launch-retrying.ts';
+import { usageLimit } from './transient-failure.ts';
 
 const LIMIT = /rate.?limit|too many requests|\b429\b|\b529\b|\b503\b|overloaded|quota|capacity|unavailable/i;
 
@@ -8,7 +10,7 @@ const LIMIT = /rate.?limit|too many requests|\b429\b|\b529\b|\b503\b|overloaded|
  * @returns True when an other model can do the same work.
  */
 export function modelFailed(run: Run): boolean {
-  return run.code !== 0 && run.code !== 127 && (run.modelError === true || LIMIT.test(run.text));
+  return run.code !== 0 && run.code !== 127 && (run.modelError === true || LIMIT.test(run.text) || usageLimit(run.text));
 }
 
 /** The result of a run with fallback models: the run, and the model that made it. */
@@ -23,6 +25,7 @@ export type FallbackRun = Run & { model?: string };
  * @param timeoutMs - The time limit of each run.
  * @param onFallback - Receives the failed model, the next model and the failure.
  * @param signal - Stops the run. A stopped run tries no next model.
+ * @param onRetry - Receives the retry number and the reason when a network error makes the same model run again.
  * @returns The last run, with its model.
  */
 export async function launchWithFallback(
@@ -33,11 +36,12 @@ export async function launchWithFallback(
   timeoutMs: number,
   onFallback: (failed: string, next: string, reason: string) => void = () => {},
   signal?: AbortSignal,
+  onRetry?: (n: number, reason: string) => void,
 ): Promise<FallbackRun> {
   const list = models.length ? models : [undefined];
   let cost = 0;
   for (const [i, model] of list.entries()) {
-    const run = await launch(command(model), cwd, env, timeoutMs, signal);
+    const run = await launchRetrying(command(model), cwd, env, timeoutMs, signal, onRetry);
     cost += run.cost ?? 0;
     const next = list[i + 1];
     if (!next || !model || signal?.aborted || !modelFailed(run)) return { ...run, cost, ...(model ? { model } : {}) };

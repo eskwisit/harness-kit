@@ -13,7 +13,7 @@ const WRITER = [
 const MERGER = [
   'The change of this ticket was applied with a three-way merge. Conflict markers (<<<<<<<, =======, >>>>>>>) are in the files.',
   'Resolve every conflict marker. Keep the intent of both sides. Do not drop a change. Leave no marker in any file.',
-  'When git rejected hunks, .rej files are left and the goal holds the full patch: apply it by hand and delete every .rej file.',
+  'When git rejected hunks, .rej files are left and the goal holds the full patch: apply it by hand. Do not delete the .rej files: hk deletes them.',
 ];
 
 const READER = [

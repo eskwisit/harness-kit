@@ -22,7 +22,7 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/kingpin
 | `hk ticket cancel <id>` | Stops the ticket. A running worker stops in about 1 second. Its worktree stays. |
 | `hk run` | Runs the `todo` tickets that do not wait for other tickets. Draft and cancelled tickets stay. |
 
-`hk run` flags: `--host claude` or `pi`, `--parallel <n>` (default 4), `--retries <n>` (default 1), `--timeout <minutes>` (default 30). `run` in `harness.json` changes these defaults.
+`hk run` flags: `--host claude` or `pi`, `--parallel <n>` (default 4), `--retries <n>` (default 1), `--timeout <minutes>` (default 60). `run` in `harness.json` changes these defaults.
 
 ## How `hk run` works
 

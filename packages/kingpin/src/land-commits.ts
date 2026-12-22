@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { git, gitRaw } from '@eskwisit/core';
+import { git, gitLimits, gitRaw } from '@eskwisit/core';
 import type { SessionState } from './session-state.ts';
 import { mergeTrees } from './session-tree.ts';
 
@@ -33,7 +33,7 @@ function copyOnto(root: string, commit: string, parent: string, tree: string, si
   const [name, email, date] = git(root, ['log', '-1', '--format=%an%x00%ae%x00%ad', '--date=raw', commit]).split('\0');
   const env = { ...process.env, GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_AUTHOR_DATE: date };
   const input = gitRaw(root, ['log', '-1', '--format=%B', commit]);
-  return execFileSync('git', ['commit-tree', ...(sign ? ['-S'] : []), tree, '-p', parent, '-F', '-'], { cwd: root, env, input, encoding: 'utf8' }).trim();
+  return execFileSync('git', ['commit-tree', ...(sign ? ['-S'] : []), tree, '-p', parent, '-F', '-'], { cwd: root, env, input, encoding: 'utf8', ...gitLimits() }).trim();
 }
 
 /**

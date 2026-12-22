@@ -26,3 +26,7 @@ test('without models, the worker uses the default model of the agent CLI', async
   assert.equal(run.model, undefined);
   assert.match(run.text, /ok default/);
 });
+
+test('a usage limit makes another model run', () => {
+  assert.equal(modelFailed({ code: 1, text: "You've hit your weekly limit · resets 10am (Europe/Zurich)" }), true);
+});

@@ -144,3 +144,32 @@ test('applyMerge falls back to reject files when git rejects the whole patch, an
   assert.match(merger?.goal ?? '', /\+b changed/);
   assert.match(merger?.goal ?? '', /\+new line/);
 });
+
+const NOTE = '.agents/notes/src/any.md';
+
+test('applyMerge resolves a notes-only conflict without markers and reports it clean', () => {
+  const r = repo({ [NOTE]: '- a (2026-01-01)\n', 'b.txt': 'b\n' });
+  const base = writeTree(r.root);
+  r.write({ [NOTE]: '- a (2026-01-01)\n- theirs (2026-01-03)\n- c (2026-01-03, seen 3)\n' });
+  const tree = writeTree(r.root);
+  git(r.root, ['checkout', '-q', '--', '.']);
+  r.write({ [NOTE]: '- a (2026-01-01)\n- ours (2026-01-02)\n- c (2026-01-02, seen 2)\n' });
+  git(r.root, ['commit', '-qam', 'main notes']);
+  const wt = prepare(r.root, 'T9');
+  assert.deepEqual(applyMerge(wt.dir, { base, tree }), { out: '', conflicted: [] });
+  assert.equal(readFileSync(join(wt.dir, NOTE), 'utf8'), '- a (2026-01-01)\n- ours (2026-01-02)\n- c (2026-01-03, seen 3)\n- theirs (2026-01-03)\n');
+});
+
+test('applyMerge keeps non-notes conflicts when notes conflict too', () => {
+  const r = repo({ [NOTE]: '- a (2026-01-01)\n', 'a.txt': 'one\ntwo\nthree\n' });
+  const base = writeTree(r.root);
+  r.write({ [NOTE]: '- a (2026-01-01)\n- theirs (2026-01-03)\n', 'a.txt': 'one\nTWO\nthree\n' });
+  const tree = writeTree(r.root);
+  git(r.root, ['checkout', '-q', '--', '.']);
+  r.write({ [NOTE]: '- a (2026-01-01)\n- ours (2026-01-02)\n', 'a.txt': 'one\ntwo main\nthree\n' });
+  git(r.root, ['commit', '-qam', 'main']);
+  const wt = prepare(r.root, 'T9');
+  const { conflicted } = applyMerge(wt.dir, { base, tree });
+  assert.deepEqual(conflicted, ['a.txt']);
+  assert.equal(readFileSync(join(wt.dir, NOTE), 'utf8'), '- a (2026-01-01)\n- ours (2026-01-02)\n- theirs (2026-01-03)\n');
+});

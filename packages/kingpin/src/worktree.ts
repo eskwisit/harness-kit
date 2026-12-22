@@ -3,8 +3,9 @@ import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFile
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { DIFF, git, gitRaw, writeTree } from '@eskwisit/core';
+import { DIFF, git, gitFailure, gitLimits, gitRaw, writeTree } from '@eskwisit/core';
 import { ignoredFiles } from './ignored-files.ts';
+import { landNotes } from './land-notes.ts';
 import { keptLine } from './kept-line.ts';
 import { withLandLock } from './land-lock.ts';
 import { linkModules } from './link-modules.ts';
@@ -35,7 +36,7 @@ export function create(root: string, dir: string, ignore: string[] = []): Tree {
   const base = writeTree(root);
   git(root, ['worktree', 'add', '--detach', dir, 'HEAD']);
   const patch = gitRaw(root, [...DIFF, '--binary', 'HEAD', base]);
-  if (patch) execFileSync('git', ['apply', '--whitespace=nowarn', '-'], { cwd: dir, input: patch });
+  if (patch) execFileSync('git', ['apply', '--whitespace=nowarn', '-'], { cwd: dir, input: patch, ...gitLimits() });
   const warnings = linkModules(root, dir);
   return { dir, base, warnings };
 }
@@ -128,10 +129,11 @@ function landLocked(root: string, base: string, tree: string): { ok: boolean; ou
   const patch = gitRaw(root, [...DIFF, '--binary', base, tree]);
   if (!patch) return { ok: true, out: '' };
   try {
-    execFileSync('git', ['apply', '--whitespace=nowarn', '-'], { cwd: root, input: patch, stdio: ['pipe', 'pipe', 'pipe'] });
+    execFileSync('git', ['apply', '--whitespace=nowarn', '-'], { cwd: root, input: patch, stdio: ['pipe', 'pipe', 'pipe'], ...gitLimits() });
     return { ok: true, out: '' };
   } catch (e) {
-    return { ok: false, out: String((e as { stderr?: Buffer }).stderr ?? e) };
+    if (landNotes(root, patch, base, tree)) return { ok: true, out: '' };
+    return { ok: false, out: gitFailure(e, String(e)) };
   }
 }
 

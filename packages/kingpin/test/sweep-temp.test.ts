@@ -214,3 +214,15 @@ test('keeps the approvals, the owned settings, the version and the files that it
 test('never throws outside a git repo', () => {
   assert.deepEqual(sweepTemp(mkdtempSync(join(tmpdir(), 'nogit-')), { force: true }), []);
 });
+
+test('removes old hk-bench folders and old kept worktree folders only', () => {
+  const s = setup();
+  const oldBench = dir(join(s.tmp, 'hk-bench-A-old'), 8);
+  const newBench = dir(join(s.tmp, 'hk-bench-A-new'), 2);
+  const oldKept = dir(join(s.tmp, 'hk-worktrees', 'repo-1', 'T1.kept-1'), 15);
+  const newKept = dir(join(s.tmp, 'hk-worktrees', 'repo-1', 'T2.kept-2'), 10);
+  const plain = dir(join(s.tmp, 'hk-worktrees', 'repo-1', 'T3'), 30);
+  s.sweep();
+  assert.deepEqual([oldBench, oldKept].map(existsSync), [false, false]);
+  assert.deepEqual([newBench, newKept, plain].map(existsSync), [true, true, true]);
+});

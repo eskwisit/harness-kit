@@ -40,3 +40,7 @@ test('a lesson counts only after a failed gate and in the form cause -> fix', ()
   assert.equal(lessonOf(report, false), undefined);
   assert.equal(lessonOf('GOTCHA: no arrow here\nDONE', true), undefined);
 });
+
+test('a reader and a writer may run hk notes', () => {
+  for (const id of ['reviewer', 'implementer', 'merger']) assert.match(after(argv('claude', role(id), 's', 'm', undefined), '--allowedTools') ?? '', /Bash\(hk notes:\*\)/);
+});

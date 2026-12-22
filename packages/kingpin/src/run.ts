@@ -10,6 +10,7 @@ import { inCheckout, nextStart } from './in-checkout.ts';
 import { pool } from './pool.ts';
 import { landTickets, learn, next } from './land-tickets.ts';
 import { shim } from './worktree.ts';
+import { keptNotices } from './kept-notices.ts';
 import { backendFor, dropTree, prepareTree } from './tree-backend.ts';
 import { logWorker } from './log-worker.ts';
 import { applyMerge, releaseOrigins } from './merge.ts';
@@ -19,6 +20,9 @@ import { acceptedTree, stopChanged } from './accepted-tree.ts';
 import { relative } from 'node:path';
 import { workerMcp } from './worker-mcp.ts';
 import { withoutSession } from './without-session.ts';
+import { limitSummary, usageLimit } from './transient-failure.ts';
+
+type Halt = { limit?: string };
 
 export type RunOptions = { host: Host; parallel: number; retries: number; timeoutMin: number; cli: string; log: (line: string) => void };
 
@@ -46,7 +50,9 @@ async function locked(profile: Profile, opts: RunOptions): Promise<boolean> {
     const all = list(root);
     return all.filter((t) => t.status === 'todo' && !running.some((r) => r.id === t.id) && t.after.every((a) => FINISHED.includes(all.find((x) => x.id === a)?.status ?? '')));
   };
+  const halt: Halt = {};
   const pick = (running: Ticket[]) => {
+    if (halt.limit) return [];
     const start = nextStart(ready(running), running, exclude, opts.parallel);
     if (start.length) opts.log(`start${inCheckout(start[0]!, exclude) ? ' (main checkout)' : ''}: ${start.map((t) => `${t.id} ${t.role}`).join(', ')}`);
     return start;
@@ -62,28 +68,30 @@ async function locked(profile: Profile, opts: RunOptions): Promise<boolean> {
     return (await wave.settle(drained)) !== 'stop';
   };
   for (;;) {
-    if (!(await pool({ pick, work: (t) => work(profile, t, bin, opts), settle }))) break;
-    if ((await wave.flush()) !== 'fixes' || !ready([]).length) break;
+    if (!(await pool({ pick, work: (t) => work(profile, t, bin, opts, halt), settle }))) break;
+    if (halt.limit || (await wave.flush()) !== 'fixes' || !ready([]).length) break;
   }
+  if (halt.limit) await wave.flush();
+  if (halt.limit) opts.log(halt.limit);
   return done(profile, list(root), opts.log);
 }
 
-async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOptions) {
+async function work(profile: Profile, ticket: Ticket, bin: string, opts: RunOptions, halt: Halt) {
   const cancel = watchCancel(profile.root, ticket.id);
   try {
-    return await attempts(profile, ticket, bin, opts, cancel.signal);
+    return await attempts(profile, ticket, bin, opts, cancel.signal, halt);
   } finally {
     cancel.stop();
   }
 }
 
-async function attempts(profile: Profile, ticket: Ticket, bin: string, opts: RunOptions, signal: AbortSignal) {
+async function attempts(profile: Profile, ticket: Ticket, bin: string, opts: RunOptions, signal: AbortSignal, halt: Halt) {
   const root = profile.root;
   const r = getRole(ticket.role, profile);
   const local = !ticket.merge && inCheckout(ticket, profile.worktrees.exclude);
   const backend = backendFor();
   const tree = local ? { dir: root, base: writeTree(root) } : prepareTree(backend, root, ticket.id);
-  for (const w of 'warnings' in tree ? tree.warnings ?? [] : []) opts.log(`${ticket.id} warning: ${w}`);
+  for (const w of keptNotices(root, 'warnings' in tree ? tree.warnings ?? [] : [])) opts.log(`${ticket.id} warning: ${w}`);
   let t = save(root, { ...ticket, status: 'running', base: tree.base });
   const merged = mergeInto(tree.dir, ticket);
   if (merged.out) opts.log(`${t.id} merge: ${merged.out.split('\n')[0]}`);
@@ -98,10 +106,11 @@ async function attempts(profile: Profile, ticket: Ticket, bin: string, opts: Run
   const switched = (failed: string, next: string, reason: string) => opts.log(logWorker(root, 'update', t, { model: next, note: `${failed} failed, fallback to ${next}: ${reason}` }));
   for (let attempt = 0; attempt <= opts.retries; attempt++) {
     const command = (m: string | undefined) => argv(opts.host, r, sys, message(t, ctx, feedback), m && cliModel(opts.host, m), effortFor(r, profile, attempt), mcp);
-    const res = await launchWithFallback(models, command, tree.dir, env, opts.timeoutMin * 60_000, switched, signal);
+    const res = await launchWithFallback(models, command, tree.dir, env, opts.timeoutMin * 60_000, switched, signal, (n, reason) => opts.log(`${t.id} retry ${n}: ${reason}`));
     if (res.model) models = [res.model, ...models.filter((m) => m !== res.model)];
     t = { ...t, attempts: attempt + 1, report: res.text, costUsd: (t.costUsd ?? 0) + (res.cost ?? 0) };
     if (signal.aborted) return finish(profile, { ...t, status: 'cancelled', note: CANCELLED }, opts, false);
+    if (res.code !== 0 && usageLimit(res.text)) return holdForLimit(profile, t, res.text, opts, halt, !local);
     if (res.code !== 0) return finish(profile, { ...t, status: 'failed', note: `${opts.host} exit ${res.code}: ${res.text.split('\n')[0]}` }, opts, !local);
     const blocked = /^BLOCKED:.*$/m.exec(res.text)?.[0];
     if (blocked) return finish(profile, { ...t, status: 'blocked', note: blocked }, opts, !local);
@@ -114,6 +123,12 @@ async function attempts(profile: Profile, ticket: Ticket, bin: string, opts: Run
     if (attempt < opts.retries) opts.log(logWorker(root, 'update', t, { attempt: attempt + 2, note: feedback.split('\n')[0] }));
   }
   return finish(profile, { ...t, status: 'failed', note: feedback?.split('\n')[0] }, opts, false);
+}
+
+function holdForLimit(profile: Profile, t: Ticket, text: string, opts: RunOptions, halt: Halt, cleanup: boolean) {
+  const { line, resets } = limitSummary(text);
+  halt.limit ??= `provider limit reached: ${line}. No new ticket starts. Run hk run again${resets ? ` after the reset (${resets})` : ' after the limit resets'}. The ticket ${t.id} is back in todo.`;
+  return finish(profile, { ...t, status: 'todo', attempts: 0, note: `provider limit: ${line}` }, opts, cleanup);
 }
 
 function mergeInto(dir: string, t: Ticket): { out: string; conflicted: string[] } {
@@ -154,7 +169,7 @@ async function recover(profile: Profile, bin: string, opts: RunOptions): Promise
 }
 
 function done(profile: Profile, all: Ticket[], log: (l: string) => void): boolean {
-  if (profile.worktrees.cleanup) for (const w of backendFor().removeTickets(profile.root)) log(`warning: ${w}`);
+  if (profile.worktrees.cleanup) for (const w of keptNotices(profile.root, backendFor().removeTickets(profile.root))) log(`warning: ${w}`);
   return report(all, log);
 }
 

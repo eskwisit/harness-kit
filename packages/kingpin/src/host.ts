@@ -6,7 +6,7 @@ export type Run = { code: number; text: string; cost?: number; modelError?: bool
 
 const READ_TOOLS = ['Read', 'Glob', 'Grep', 'Bash'];
 const WRITE_TOOLS = [...READ_TOOLS, 'Edit', 'Write'];
-const READ_ALLOW = ['Read', 'Glob', 'Grep', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git status:*)', 'Bash(git show:*)'];
+const READ_ALLOW = ['Read', 'Glob', 'Grep', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(git status:*)', 'Bash(git show:*)', 'Bash(hk notes:*)'];
 const WRITE_ALLOW = ['Edit', 'Write', 'Bash(hk gate:*)', 'Bash(hk ste:*)'];
 
 /**

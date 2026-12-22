@@ -3,6 +3,7 @@ import { existsSync, openSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { git, piAlive, sessionAlive, sessionDir, sessionName, SESSIONS_DIR, type Profile, type SessionCall, type SessionHooks } from '@eskwisit/core';
 import { guardMessage } from './guard-message.ts';
+import { keptNotices } from './kept-notices.ts';
 import { keptLine } from './kept-line.ts';
 import { acquireLandLock, withLandLock } from './land-lock.ts';
 import { isMainCheckout } from './is-main-checkout.ts';
@@ -100,7 +101,7 @@ function sweep(profile: Profile, keep: string): void {
     const state = readSession(profile.root, name);
     if (!state || (!ended(state.id ?? name) && (Date.now() - state.touched < STALE_MS || sessionAlive(state.id ?? name)))) continue;
     landInto(profile, name, startRun);
-    warn(close(profile, name));
+    warn(keptNotices(profile.root, close(profile, name)));
   }
 }
 
@@ -141,7 +142,7 @@ export function endSession(profile: Profile, id: string, run: (root: string) => 
   if (!isMainCheckout(profile.root)) return;
   withLandLock(profile.root, () => {
     landInto(profile, id, run);
-    warn(close(profile, id));
+    warn(keptNotices(profile.root, close(profile, id)));
   });
 }
 

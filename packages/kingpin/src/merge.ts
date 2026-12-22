@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { DIFF, git, gitRaw, type Profile } from '@eskwisit/core';
+import { DIFF, git, gitFailure, gitLimits, gitRaw, type Profile } from '@eskwisit/core';
 import { logWorker } from './log-worker.ts';
+import { resolveNotes } from './resolve-notes.ts';
 import { add, get, save, type Ticket } from './store.ts';
 
 /** The most merger tickets in one chain: a merger that conflicts at this level stays in status conflict. */
@@ -94,11 +95,10 @@ export function patchText(dir: string, m: { base: string; tree: string }): strin
 
 function tryApply(dir: string, args: string[], patch: string): string | undefined {
   try {
-    execFileSync('git', ['apply', '--whitespace=nowarn', ...args, '-'], { cwd: dir, input: patch, stdio: ['pipe', 'pipe', 'pipe'] });
+    execFileSync('git', ['apply', '--whitespace=nowarn', ...args, '-'], { cwd: dir, input: patch, stdio: ['pipe', 'pipe', 'pipe'], ...gitLimits() });
     return undefined;
   } catch (e) {
-    const err = e as { stderr?: Buffer; stdout?: Buffer };
-    return `${err.stderr ?? ''}${err.stdout ?? ''}`.trim() || 'git apply failed';
+    return gitFailure(e, 'git apply failed');
   }
 }
 
@@ -119,10 +119,14 @@ export function applyMerge(dir: string, m: { base: string; tree: string }): Merg
     const out = tryApply(dir, ['--3way'], patch);
     if (out === undefined) return { out: '', conflicted: [] };
     const unmerged = lines(git(dir, ['diff', '--name-only', '--diff-filter=U']));
-    if (unmerged.length) return { out, conflicted: unmerged };
+    if (unmerged.length) {
+      const left = resolveNotes(dir, m.tree, unmerged, 'index');
+      return left.length ? { out, conflicted: left } : { out: '', conflicted: [] };
+    }
     const rejected = tryApply(dir, ['--reject'], patch);
     const rej = lines(git(dir, ['ls-files', '-o', '--exclude-standard'])).filter((f) => f.endsWith('.rej'));
-    return { out: `${out}\n${rejected ?? ''}`.trim(), conflicted: rej.map((f) => f.slice(0, -4)) };
+    const left = resolveNotes(dir, m.tree, rej.map((f) => f.slice(0, -4)), 'disk');
+    return left.length || left.length === rej.length ? { out: `${out}\n${rejected ?? ''}`.trim(), conflicted: left } : { out: '', conflicted: [] };
   } finally {
     git(dir, ['reset', '-q']);
   }

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
-import { SESSIONS_DIR, type SessionCall } from '@eskwisit/core';
+import { gitLimits, SESSIONS_DIR, type SessionCall } from '@eskwisit/core';
 
 function real(path: string): string {
   if (existsSync(path)) return realpathSync(path);
@@ -16,7 +16,7 @@ const inside = (dir: string, path: string): boolean => {
 
 const ignored = (main: string, path: string): boolean => {
   try {
-    execFileSync('git', ['check-ignore', '-q', '--', path], { cwd: main, stdio: 'ignore' });
+    execFileSync('git', ['check-ignore', '-q', '--', path], { cwd: main, stdio: 'ignore', ...gitLimits() });
     return true;
   } catch {
     return false;
