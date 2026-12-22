@@ -85,9 +85,9 @@ test('with thinking.retry, each retry adds one level, not above the maximum', ()
 
 test('harness.json run sets the defaults of hk run, the other values stay', () => {
   const r = repo({ 'package.json': JSON.stringify({ name: 'lib' }) });
-  assert.deepEqual(load(r.root).run, { parallel: 4, retries: 1, timeout: 30 });
+  assert.deepEqual(load(r.root).run, { parallel: 4, retries: 1, timeout: 60 });
   writeFileSync(join(r.root, 'harness.json'), JSON.stringify({ run: { parallel: 2 } }));
-  assert.deepEqual(load(r.root).run, { parallel: 2, retries: 1, timeout: 30 });
+  assert.deepEqual(load(r.root).run, { parallel: 2, retries: 1, timeout: 60 });
 });
 
 test('the implementer role must not change the UI files, the designer role writes only them', () => {

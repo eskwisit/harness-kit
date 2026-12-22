@@ -7,6 +7,37 @@ export type Change = { path: string; status: 'A' | 'M' | 'D' };
 export type Added = Map<string, { line: number; text: string }[]>;
 export type Snapshot = { base: string; tree: string; changes: Change[]; added: Added };
 
+const DEFAULT_GIT_TIMEOUT_MS = 120_000;
+
+/**
+ * Gives the time limit of one git call. The env var HK_GIT_TIMEOUT_MS overrides the default of 120000 ms when it is a positive number.
+ * @param env - The environment to read.
+ * @returns The limit in milliseconds.
+ */
+export function gitTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const value = Number(env['HK_GIT_TIMEOUT_MS']);
+  return Number.isFinite(value) && value > 0 ? value : DEFAULT_GIT_TIMEOUT_MS;
+}
+
+/**
+ * Gives the options that bound a git child process: a time limit and a SIGKILL when it passes.
+ * @param env - The environment to read.
+ * @returns The `timeout` and `killSignal` options.
+ */
+export const gitLimits = (env: NodeJS.ProcessEnv = process.env): { timeout: number; killSignal: 'SIGKILL' } => ({ timeout: gitTimeoutMs(env), killSignal: 'SIGKILL' });
+
+/**
+ * Tells why a git child process failed. A process that the time limit killed gives a message that names the limit.
+ * @param e - The error that execFileSync threw.
+ * @param fallback - The text to use when the error has no output.
+ * @returns The failure text.
+ */
+export function gitFailure(e: unknown, fallback: string): string {
+  const err = e as { code?: string; stderr?: Buffer | string; stdout?: Buffer | string };
+  if (err.code === 'ETIMEDOUT') return `git timed out after ${gitTimeoutMs()} ms`;
+  return `${err.stderr ?? ''}${err.stdout ?? ''}`.trim() || fallback;
+}
+
 export const gitRaw = (cwd: string, args: string[], env?: NodeJS.ProcessEnv, input?: string): string =>
   execFileSync('git', ['-c', 'core.quotePath=false', '-c', 'color.ui=false', ...args], {
     cwd,
@@ -15,6 +46,7 @@ export const gitRaw = (cwd: string, args: string[], env?: NodeJS.ProcessEnv, inp
     encoding: 'utf8',
     stdio: ['pipe', 'pipe', 'pipe'],
     maxBuffer: 256 * 1024 * 1024,
+    ...gitLimits(),
   });
 
 export const git = (cwd: string, args: string[], env?: NodeJS.ProcessEnv): string => gitRaw(cwd, args, env).trimEnd();
@@ -117,7 +149,7 @@ function addedLines(cwd: string, base: string, tree: string, scope: string[]): A
  */
 export function defaultBase(cwd: string): string {
   try {
-    const ref = execFileSync('git', ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const ref = execFileSync('git', ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], ...gitLimits() }).trim();
     return ref || 'origin/main';
   } catch {
     return 'origin/main';

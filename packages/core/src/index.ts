@@ -4,7 +4,7 @@ export { commandContext, type Command, type CommandContext } from './command-con
 export { context } from './context.ts';
 export { BASELINE_TTL_MS, baselineFile, baselineKey, dirtyHashes, readBaseline, recordBaseline, saveBaseline, splitByBaseline, type Baseline } from './baseline.ts';
 export { exportNames } from './export-names.ts';
-export { DIFF, EMPTY_TREE, git, gitRaw, hashFiles, resolveBase, snapshot, writeTree, type Added, type Change, type Snapshot } from './git.ts';
+export { DIFF, EMPTY_TREE, git, gitFailure, gitLimits, gitRaw, gitTimeoutMs, hashFiles, resolveBase, snapshot, writeTree, type Added, type Change, type Snapshot } from './git.ts';
 export { addCommand, installCommand, packageManager, type PackageManager } from './package-manager.ts';
 export { DEFAULT_PLUGINS, loadPlugins, pluginModels, pluginRoles, pluginRules, resolvePlugins, type AgentHost, type Lesson, type Plugin } from './plugin.ts';
 export { commitlintRules, hasCommitlint, type CommitRules } from './commitlint-rules.ts';

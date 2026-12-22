@@ -56,7 +56,7 @@ export type Profile = {
 export type RunDefaults = { parallel: number; retries: number; timeout: number };
 
 /** The defaults of hk run when harness.json does not set them. */
-export const DEFAULT_RUN: RunDefaults = { parallel: 4, retries: 1, timeout: 30 };
+export const DEFAULT_RUN: RunDefaults = { parallel: 4, retries: 1, timeout: 60 };
 
 export const PROFILE_FILE = 'harness.json';
 
