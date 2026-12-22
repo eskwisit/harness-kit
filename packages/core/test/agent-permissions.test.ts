@@ -15,14 +15,14 @@ import { repo } from '../src/testing/repo.ts';
 const agents = { shell: { allow: ['pnpm add *', 'git status'], deny: ['curl *', 'x * y'] }, push: false, ask: 'destructive' };
 const harness = JSON.stringify({ agents });
 const settings = mergeAgentSettings(agents as never);
-const HK_ALLOW = ['pnpm hk', 'pnpm hk *', 'pnpm exec hk', 'pnpm exec hk *', 'npx hk', 'npx hk *', 'hk', 'hk *'];
+const HK_ALLOW = ['node_modules/.bin/hk', 'node_modules/.bin/hk *', './node_modules/.bin/hk', './node_modules/.bin/hk *', 'pnpm hk', 'pnpm hk *', 'pnpm exec hk', 'pnpm exec hk *', 'npx hk', 'npx hk *', 'hk', 'hk *'];
 const HK_BASH = HK_ALLOW.map((p) => `Bash(${p})`);
-const HK_APPROVE = ['pnpm hk approve', 'pnpm exec hk approve', 'npx hk approve', 'hk approve'];
+const HK_APPROVE = ['node_modules/.bin/hk approve', './node_modules/.bin/hk approve', 'pnpm hk approve', 'pnpm exec hk approve', 'npx hk approve', 'hk approve'];
 const HK_ASK_BASH = HK_APPROVE.flatMap((p) => [`Bash(${p})`, `Bash(${p} *)`]);
 const codexRule = (words: string[], decision: string) => `pattern = ${JSON.stringify(words).replace(/","/g, '", "')},\n    decision = "${decision}"`;
 
 test('HK_STARTS names the starts of an hk command, and the core index exports it', () => {
-  assert.deepEqual(HK_STARTS, ['pnpm hk', 'pnpm exec hk', 'npx hk', 'hk']);
+  assert.deepEqual(HK_STARTS, ['node_modules/.bin/hk', './node_modules/.bin/hk', 'pnpm hk', 'pnpm exec hk', 'npx hk', 'hk']);
   assert.equal(core.HK_STARTS, HK_STARTS);
 });
 
@@ -30,7 +30,7 @@ test('shellTiers allows the hk commands after the allow rules of harness.json, w
   assert.deepEqual(shellTiers(DEFAULT_AGENTS).allow, HK_ALLOW);
   assert.deepEqual(shellTiers(settings).allow, ['pnpm add *', 'git status', ...HK_ALLOW]);
   const dup = mergeAgentSettings({ shell: { allow: ['hk *', 'git status', 'pnpm hk'], deny: [] } });
-  assert.deepEqual(shellTiers(dup).allow, ['hk *', 'git status', 'pnpm hk', 'pnpm hk *', 'pnpm exec hk', 'pnpm exec hk *', 'npx hk', 'npx hk *', 'hk']);
+  assert.deepEqual(shellTiers(dup).allow, ['hk *', 'git status', 'pnpm hk', 'node_modules/.bin/hk', 'node_modules/.bin/hk *', './node_modules/.bin/hk', './node_modules/.bin/hk *', 'pnpm hk *', 'pnpm exec hk', 'pnpm exec hk *', 'npx hk', 'npx hk *', 'hk']);
   assert.deepEqual(DEFAULT_AGENTS.shell.allow, []);
 });
 

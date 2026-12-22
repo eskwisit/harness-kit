@@ -16,7 +16,7 @@ export const DESTRUCTIVE_STARTS = ['rm -r', 'rm -rf', 'rm -fr', 'git reset --har
 const PUSH_STARTS = ['git push'];
 
 /** The command starts of hk. The native settings of the agents always allow them, so that the agents do not ask before an hk command. The hk hooks still ask before an hk command that needs the user. */
-export const HK_STARTS = ['pnpm hk', 'pnpm exec hk', 'npx hk', 'hk'];
+export const HK_STARTS = ['node_modules/.bin/hk', './node_modules/.bin/hk', 'pnpm hk', 'pnpm exec hk', 'npx hk', 'hk'];
 
 /** The hk approval commands. The user approves each one: the agent cannot approve its own change. */
 const HK_APPROVE = HK_STARTS.map((p) => `${p} approve`);
