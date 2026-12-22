@@ -11,6 +11,10 @@
     "file": ".agents/notes/any.md",
     "cause": "gate test step ran run-many over all projects and hit the 10 min timeout under host load"
   },
+  "89ea635f40ad": {
+    "file": ".agents/notes/packages/gate/test/any.md",
+    "cause": "agents-contract hook tests ran as concurrent async spawns and timed out after 60 s under nx load"
+  },
   "92de231d479b": {
     "file": ".agents/notes/packages/skills/any.md",
     "cause": "\"covers\" is not ste"
