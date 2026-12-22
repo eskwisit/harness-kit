@@ -105,7 +105,7 @@ test('the hk rules tell the agent to work in its session checkout, and never to 
 
 test('the hk rules send a request of more than one role to plan and run', () => {
   const text = hkRules(repo().profile()).join('\n');
-  assert.match(text, /more than one role, run: `.+ plan "<request>"`, then `.+ run`\./);
+  assert.match(text, /more than one role, run: `.+ plan "<request>"`, then start the run with `.+ run --background`\./);
 });
 
 test('the hk section of AGENTS.md is one line, and sync replaces the long section of an old release', () => {

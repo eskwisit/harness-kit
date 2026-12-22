@@ -3,6 +3,8 @@ export { BYPASS_MARKERS, CODE_FILE, type BypassMarker, type MarkerSite } from '.
 export { commandContext, type Command, type CommandContext } from './command-context.ts';
 export { context } from './context.ts';
 export { BASELINE_TTL_MS, baselineFile, baselineKey, dirtyHashes, readBaseline, recordBaseline, saveBaseline, splitByBaseline, type Baseline } from './baseline.ts';
+export { alive, hkDir } from './hk-dir.ts';
+export { STILL_RUNNING, jobRunning, startJob, waitJob } from './background-job.ts';
 export { exportNames } from './export-names.ts';
 export { DIFF, EMPTY_TREE, git, gitFailure, gitLimits, gitRaw, gitTimeoutMs, hashFiles, resolveBase, snapshot, writeTree, type Added, type Change, type Snapshot } from './git.ts';
 export { addCommand, installCommand, packageManager, type PackageManager } from './package-manager.ts';

@@ -50,7 +50,7 @@ export function hkRules(profile: Profile): string[] {
     `A subagent runs \`${hk} gate <role> --fast --background\` before it stops. This gate runs the checks, the typecheck and the lint of the changed files of the subagent. Correct each finding. Do not bypass a check.`,
     `The coordinator runs \`${hk} gate all\` one time, after all subagents end. If the gate fails, the coordinator gives the findings to the subagent that changed the failing files, and resumes it. If no such subagent exists, the coordinator gives the findings to a new \`hk-implementer\`. Then the coordinator runs \`${hk} gate all\` again. After 2 failed loops, the coordinator tells the user.`,
     `Commit only with: \`${hk} commit -m "<type>(<scope>): <summary>" -- <paths>\`.`,
-    `For a request that changes files of more than one role, run: \`${hk} plan "<request>"\`, then \`${hk} run\`.`,
+    `For a request that changes files of more than one role, run: \`${hk} plan "<request>"\`, then start the run with \`${hk} run --background\`. Then run \`${hk} run --wait\` until it ends. Each call returns within 1 min.`,
     ...worktreeRule(profile, hk),
     `Divide each request into parts. Give each independent part to a subagent \`hk-<role>\`. Start all of them in one message, so that they run at the same time. Roles: \`${hk} roles\`.`,
     `If your agent does not run \`${hk} hook\`, run \`${hk} agents start --role <role> --goal "<goal>"\` for each subagent, then \`${hk} agents end <id>\`. To see all agents, run: \`${hk} agents\`.`,
