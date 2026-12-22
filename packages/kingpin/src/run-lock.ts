@@ -94,3 +94,13 @@ export async function acquireRunLock(root: string, opts: LockOptions): Promise<(
   for (const s of signals) process.once(s, onSignal);
   return release;
 }
+
+/**
+ * Gives the pid of the live process that holds the run lock of the repo.
+ * @param root - The repo root.
+ * @returns The pid, or undefined when no live process holds the lock.
+ */
+export function lockHolder(root: string): number | undefined {
+  const pid = holder(lockPath(root));
+  return pid && alive(pid) ? pid : undefined;
+}

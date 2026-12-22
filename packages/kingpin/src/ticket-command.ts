@@ -42,7 +42,7 @@ const subs: Record<string, Sub> = {
     if (wrong) throw new Error(`${wrong.id} is ${wrong.status}, not draft`);
     if (!drafts.length) throw new Error('no draft tickets');
     for (const t of drafts) save(root, { ...t, status: 'todo' });
-    out(`${drafts.map((t) => t.id).join(', ')} todo. Start them with: hk run`);
+    out(`${drafts.map((t) => t.id).join(', ')} todo. Start them with: hk run --background. Then run hk run --wait until it ends.`);
   },
   cancel: (root, { ids }, out) => {
     const t = one(root, ids);

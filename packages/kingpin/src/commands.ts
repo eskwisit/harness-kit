@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { load, userSettings, type Command } from '@eskwisit/core';
+import { hkCommand, load, userSettings, type Command } from '@eskwisit/core';
 import { busCommand } from './bus-command.ts';
 import { plan } from './plan.ts';
 import { run } from './run.ts';
+import { startRunJob, waitRunJob } from './run-job.ts';
 import { sessionCommands } from './session-commands.ts';
 import { ticketCommand } from './ticket-command.ts';
 import { brief, cliSpeak } from './brief.ts';
@@ -35,11 +36,16 @@ const briefCommand: Command = async (args, ctx) => {
   return 0;
 };
 
+const RUN_HELP = 'hk run [--background] [--wait [id]] [--host claude|pi] [--parallel n] [--retries n] [--timeout min]: Run the todo tickets. --background starts the run as a job and returns at once. hk run --wait [id] waits at most 40 s and shows the new log lines; without id it waits for the last run job of the repo. Exit 75 means the run still runs. The exit code at the end is the exit code of the run.';
+
 const runCommand: Command = async (args, ctx) => {
-  const { values } = parseArgs({
+  const { values, positionals } = parseArgs({
     args,
-    options: { host: { type: 'string' }, parallel: { type: 'string' }, retries: { type: 'string' }, timeout: { type: 'string' } },
+    options: { host: { type: 'string' }, parallel: { type: 'string' }, retries: { type: 'string' }, timeout: { type: 'string' }, background: { type: 'boolean' }, wait: { type: 'boolean' } },
+    allowPositionals: true,
   });
+  if (values.wait) return waitRunJob(ctx.root(), positionals[0] ?? '', hkCommand(load(ctx.root())), ctx.out);
+  if (values.background) return startRunJob(ctx.root(), args.filter((a) => a !== '--background'), hkCommand(load(ctx.root())), ctx.out);
   const profile = load(ctx.root(), userSettings());
   const ok = await run(profile, {
     host: hostOf(values.host),
@@ -53,4 +59,4 @@ const runCommand: Command = async (args, ctx) => {
 };
 
 /** The hk subcommands of the kingpin harness. */
-export const commands: Record<string, Command> = { ticket: ticketCommand, brief: briefCommand, plan: planCommand, run: runCommand, bus: busCommand, session: sessionCommands };
+export const commands: Record<string, Command> = { ticket: ticketCommand, brief: briefCommand, plan: planCommand, run: Object.assign(runCommand, { help: RUN_HELP }), bus: busCommand, session: sessionCommands };

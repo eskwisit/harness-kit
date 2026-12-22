@@ -21,8 +21,10 @@ pnpm add -D @eskwisit/core @eskwisit/gate @eskwisit/notes @eskwisit/kingpin
 | `hk ticket ls`, `hk ticket show <id>`, `hk ticket reset <id>` | Shows, or starts again, the tickets. |
 | `hk ticket cancel <id>` | Stops the ticket. A running worker stops in about 1 second. Its worktree stays. |
 | `hk run` | Runs the `todo` tickets that do not wait for other tickets. Draft and cancelled tickets stay. |
+| `hk run --background` | Starts the run as a job and gives a job id. When a run is active, it shows that job id. |
+| `hk run --wait [id]` | Waits at most 40 seconds for the run job, and shows the new log lines. Exit 75 means that the run continues. At the end, the exit code is the exit code of the run. Without an id, it waits for the last run job of the repo. |
 
-`hk run` flags: `--host claude` or `pi`, `--parallel <n>` (default 4), `--retries <n>` (default 1), `--timeout <minutes>` (default 60). `run` in `harness.json` changes these defaults.
+`hk run` flags: `--host claude` or `pi`, `--parallel <n>` (default 4), `--retries <n>` (default 1), `--timeout <minutes>` (default 60). `run` in `harness.json` changes these defaults.  An agent starts the run with `hk run --background`, then runs `hk run --wait` until it ends. Each call returns in 1 minute or less.
 
 ## How `hk run` works
 
