@@ -53,20 +53,24 @@ outer: for (let repeat = 1; repeat <= Number(values.repeats); repeat++) {
       if (spent >= budget) break;
       const t = loadTask(tasksDir, task);
       const dir = t.base ? cloneRepo(root, t.base, arm) : prepareRepo(root, arm, t);
-      const trace = join(traces, `${task}-${arm}-${repeat}.jsonl`);
-      const pluginDirs = [...(/[MU]/.test(arm) ? [mumble] : []), ...(arm.includes('C') ? [values.caveman] : []), ...(arm.includes('B') && !t.base ? [hooks] : [])];
-      const voice = arm.includes('U') ? 'ultra' : undefined;
-      const env = arm.includes('C') ? { CAVEMAN_DEFAULT_MODE: 'caveman' } : undefined;
-      const agentOpts = { model: values.model, maxUsd: Math.min(Number(values['max-run']), budget - spent), timeoutMin: Number(values.timeout), pluginDirs, trace, voice, env };
-      const run = arm.includes('S') ? await runSuper(dir, t.prompt, agentOpts) : await runAgent(dir, t.prompt, agentOpts);
-      const score = scoreRun(dir, t, run.reply);
-      const replyWords = run.reply?.split(/\s+/).filter(Boolean).length ?? 0;
-      const row = { at: new Date().toISOString(), task, arm, repeat, ...run, replyWords, ...score };
-      rows.push(row);
-      spent += run.costUsd;
-      appendFileSync(file, `${JSON.stringify(row)}\n`);
-      console.log(`${task} ${arm} #${repeat}: solved ${score.hiddenFail === 0 && score.hiddenPass > 0}, suite ${score.testsOk && score.lintOk}, findings ${score.findings}, commit errors ${score.commitErrors}, $${run.costUsd.toFixed(3)}${run.error ? `, error: ${run.error}` : ''}${values.keep ? `, ${dir}` : ''}`);
-      if (!values.keep) rmSync(dir, { recursive: true, force: true });
+      let run: Awaited<ReturnType<typeof runAgent>>;
+      try {
+        const trace = join(traces, `${task}-${arm}-${repeat}.jsonl`);
+        const pluginDirs = [...(/[MU]/.test(arm) ? [mumble] : []), ...(arm.includes('C') ? [values.caveman] : []), ...(arm.includes('B') && !t.base ? [hooks] : [])];
+        const voice = arm.includes('U') ? 'ultra' : undefined;
+        const env = arm.includes('C') ? { CAVEMAN_DEFAULT_MODE: 'caveman' } : undefined;
+        const agentOpts = { model: values.model, maxUsd: Math.min(Number(values['max-run']), budget - spent), timeoutMin: Number(values.timeout), pluginDirs, trace, voice, env };
+        run = arm.includes('S') ? await runSuper(dir, t.prompt, agentOpts) : await runAgent(dir, t.prompt, agentOpts);
+        const score = scoreRun(dir, t, run.reply);
+        const replyWords = run.reply?.split(/\s+/).filter(Boolean).length ?? 0;
+        const row = { at: new Date().toISOString(), task, arm, repeat, ...run, replyWords, ...score };
+        rows.push(row);
+        spent += run.costUsd;
+        appendFileSync(file, `${JSON.stringify(row)}\n`);
+        console.log(`${task} ${arm} #${repeat}: solved ${score.hiddenFail === 0 && score.hiddenPass > 0}, suite ${score.testsOk && score.lintOk}, findings ${score.findings}, commit errors ${score.commitErrors}, $${run.costUsd.toFixed(3)}${run.error ? `, error: ${run.error}` : ''}${values.keep ? `, ${dir}` : ''}`);
+      } finally {
+        if (!values.keep) rmSync(dir, { recursive: true, force: true });
+      }
       if (run.error && /hit your .*limit|rate limit/i.test(run.error)) {
         console.error('Usage limit: the benchmark stops.');
         break outer;
