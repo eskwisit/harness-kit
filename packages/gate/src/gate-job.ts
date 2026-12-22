@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { hkDir } from './gate-lock.ts';
+import { alive, hkDir } from './gate-lock.ts';
 
 const WAIT_MS = Number(process.env.HK_GATE_WAIT_MS) || 40000;
 const POLL_MS = 500;
@@ -27,6 +27,7 @@ export function startJob(root: string, args: string[]): string {
   const log = openSync(join(dir, `${id}.log`), 'a');
   const script = 'const{spawnSync:s}=require("node:child_process");const r=s(process.argv[1],process.argv.slice(3),{stdio:"inherit",cwd:process.argv[2]});require("node:fs").writeFileSync(process.env.HK_JOB_EXIT,String(r.status??1));';
   const child = spawn(process.execPath, ['-e', script, process.execPath, root, ...process.execArgv, process.argv[1]!, 'gate', ...args], { cwd: root, detached: true, stdio: ['ignore', log, log], env: { ...process.env, HK_JOB_EXIT: join(dir, `${id}.exit`) } });
+  if (child.pid) writeFileSync(join(dir, `${id}.pid`), String(child.pid));
   child.unref();
   closeSync(log);
   return id;
@@ -51,12 +52,19 @@ export async function waitJob(root: string, id: string, cli: string, out: (line:
   const t0 = Date.now();
   const offsetFile = join(dir, `${id}.offset`);
   const offset = existsSync(offsetFile) ? Number(readFileSync(offsetFile, 'utf8')) : 0;
-  while (!existsSync(exitFile) && Date.now() - t0 < WAIT_MS) await new Promise((r) => setTimeout(r, POLL_MS));
+  const pidFile = join(dir, `${id}.pid`);
+  const pid = existsSync(pidFile) ? Number(readFileSync(pidFile, 'utf8')) : 0;
+  const dead = (): boolean => pid > 0 && !existsSync(exitFile) && !alive(pid);
+  while (!existsSync(exitFile) && !dead() && Date.now() - t0 < WAIT_MS) await new Promise((r) => setTimeout(r, POLL_MS));
   const done = existsSync(exitFile);
   const size = statSync(logFile).size;
   const text = readFileSync(logFile).subarray(offset, size).toString('utf8').trimEnd();
   writeFileSync(offsetFile, String(size));
   if (text) out(text);
+  if (!done && dead()) {
+    out(`gate job ${id} stopped without result (pid ${pid})`);
+    return 1;
+  }
   if (!done) {
     out(`gate job ${id} still running (${Math.round((Date.now() - t0) / 1000)}s). Run again: ${cli} gate --wait ${id}`);
     return STILL_RUNNING;

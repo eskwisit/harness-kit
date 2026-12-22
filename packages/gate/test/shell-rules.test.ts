@@ -90,6 +90,9 @@ test('shellDecision asks the user before hk ticket ok starts draft tickets', () 
   assert.equal(d({}, "pnpm hk ticket 'ok'"), 'ask');
   assert.equal(d({}, 'pnpm hk ticket list'), 'allow');
   assert.equal(d({}, 'pnpm hk ticket ls'), 'allow');
+  assert.equal(d({}, 'node_modules/.bin/hk ticket ok'), 'ask');
+  assert.equal(d({}, './node_modules/.bin/hk ticket list'), 'allow');
+  assert.equal(d({}, 'node_modules/.bin/hk commit -m "feat(a): b" -- a.ts'), 'allow');
 });
 
 test('shellDecision blocks the real commit subcommands and --no-verify', () => {

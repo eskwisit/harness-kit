@@ -7,7 +7,7 @@ import { claudeHook } from '../src/claude-hook.ts';
 import { hookInput } from '../src/pi-extension.ts';
 
 const FLAT = { 'harness.json': '{"worktrees":{"sessions":false}}\n', 'src/a.ts': 'export const a = 1;\n' };
-const COMMANDS = ['hk context src', 'pnpm hk context src --role implementer', 'pnpm exec hk context src', 'npx hk context src', 'node --conditions=hk-source packages/core/src/cli.ts context src'];
+const COMMANDS = ['hk context src', 'pnpm hk context src --role implementer', 'pnpm exec hk context src', 'node_modules/.bin/hk context src --role implementer', './node_modules/.bin/hk context src', 'npx hk context src', 'node --conditions=hk-source packages/core/src/cli.ts context src'];
 
 const denied = (out: unknown) => (out as { hookSpecificOutput?: { permissionDecision?: string } } | null)?.hookSpecificOutput?.permissionDecision === 'deny';
 const reason = (out: unknown) => (out as { hookSpecificOutput: { permissionDecisionReason: string } }).hookSpecificOutput.permissionDecisionReason;

@@ -57,7 +57,8 @@ test('a waited gate reuses a passing proof of the same tree', async () => {
 test('a waited gate runs again when the tree differs', async () => {
   const x = await waitedRun('t3', 't2');
   assert.equal(x.ran, 1);
-  assert.deepEqual(x.lines, []);
+  assert.equal(x.lines.length, 1);
+  assert.match(x.lines[0]!, /queued behind/);
 });
 
 test('a dead lock owner is taken over and its registry procs are killed', async () => {
@@ -86,10 +87,50 @@ test('a waiter prints the waiting line, then gets the lock after release', async
   delete process.env.HK_GATE_REPORT_MS;
   const lines: string[] = [];
   const p = fresh.withGateLock(r.root, 'docs', () => 't', async () => okProof('t'), (l) => lines.push(l));
-  for (let i = 0; i < 40 && lines.length === 0; i++) await sleep(100);
-  assert.match(lines[0] ?? '', /gate docs: waiting for gate all \(pid \d+/);
+  for (let i = 0; i < 40 && lines.length < 2; i++) await sleep(100);
+  assert.match(lines[0] ?? '', /gate docs: queued behind gate all \(pid \d+/);
+  assert.match(lines[1] ?? '', /gate docs: waiting for gate all \(pid \d+/);
   rmSync(join(dir, 'gate.lock'));
   assert.equal((await p).ok, true);
   owner.kill();
   assert.equal(existsSync(join(dir, 'gate.lock')), false);
+});
+
+test('a waiter logs the queued line at once', async () => {
+  const r = repo();
+  const owner = spawn('sleep', ['30'], { stdio: 'ignore' });
+  writeFileSync(join(hkDir(r.root), 'gate.lock'), JSON.stringify(lockOf(r.root, owner.pid!)));
+  const lines: string[] = [];
+  const p = withGateLock(r.root, 'docs', () => 't', async () => okProof('t'), (l) => lines.push(l));
+  await sleep(200);
+  assert.equal(lines[0], `gate docs: queued behind gate all (pid ${owner.pid}, root ${r.root})`);
+  rmSync(join(hkDir(r.root), 'gate.lock'));
+  await p;
+  owner.kill();
+});
+
+test('the lock deadline fails with owner role, pid, root, age and hk ps hint', async () => {
+  const r = repo();
+  const owner = spawn('sleep', ['30'], { stdio: 'ignore' });
+  writeFileSync(join(hkDir(r.root), 'gate.lock'), JSON.stringify(lockOf(r.root, owner.pid!)));
+  process.env.HK_GATE_LOCK_MS = '700';
+  try {
+    await assert.rejects(withGateLock(r.root, 'docs', () => 't', async () => okProof('t'), () => {}), (e: Error) => {
+      assert.match(e.message, new RegExp(`gate all \\(pid ${owner.pid}, root .*age \\d+s\\).*hk ps`));
+      return true;
+    });
+  } finally {
+    delete process.env.HK_GATE_LOCK_MS;
+    owner.kill();
+  }
+});
+
+test('a live lock older than deadline plus 10 minutes is stale', async () => {
+  const r = repo();
+  const owner = spawn('sleep', ['30'], { stdio: 'ignore' });
+  writeFileSync(join(hkDir(r.root), 'gate.lock'), JSON.stringify({ ...lockOf(r.root, owner.pid!), started: Date.now() - 2000000 }));
+  let ran = 0;
+  await withGateLock(r.root, 'docs', () => 't', async () => (ran++, okProof('t')), () => {});
+  owner.kill();
+  assert.equal(ran, 1);
 });

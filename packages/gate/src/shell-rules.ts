@@ -15,7 +15,7 @@ export const RAW_COMMIT = [
 ];
 
 const HK_COMMIT = /\bhk\s+commit\b/;
-const HK_PART = /^(pnpm (exec )?|npx |yarn |bunx )?hk\b/;
+const HK_PART = /^(pnpm (exec )?|npx |yarn |bunx |(\.\/)?node_modules\/\.bin\/)?hk\b/;
 const runner = (pm: string) => (pm === 'npm' ? 'npx' : pm === 'pnpm' ? 'pnpm exec' : pm);
 const ask = (reason: string): ShellDecision => ({ decision: 'ask', reason });
 const deny = (reason: string): ShellDecision => ({ decision: 'deny', reason });

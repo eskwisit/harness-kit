@@ -73,19 +73,35 @@ export function covers(last: LastGate | null, role: string, tree: string): last 
   return Boolean(last && last.proof.ok && last.tree === tree && (last.role === role || last.role === 'all'));
 }
 
+const STALE_EXTRA_MS = 600000;
+
+/**
+ * Gives the longest time a gate waits for the gate lock.
+ * @returns The value of HK_GATE_LOCK_MS, or 20 minutes.
+ */
+export function lockDeadlineMs(): number {
+  return Number(process.env.HK_GATE_LOCK_MS) || 1200000;
+}
+
 async function acquire(root: string, file: string, info: LockInfo, log: (line: string) => void): Promise<boolean> {
   const t0 = Date.now();
+  const deadline = lockDeadlineMs();
   let reported = t0;
   let waited = false;
   while (!tryCreate(file, info)) {
     const owner = readJson<LockInfo>(file);
-    if (owner && !alive(owner.pid)) clearStale(root, file, owner.pid);
+    const now = Date.now();
+    if (owner && (!alive(owner.pid) || now - owner.started > deadline + STALE_EXTRA_MS)) clearStale(root, file, owner.pid);
     else if (owner) {
-      waited = true;
-      if (Date.now() - reported >= REPORT_MS) {
-        reported = Date.now();
-        log(`gate ${info.role}: waiting for gate ${owner.role} (pid ${owner.pid}, ${Math.round((reported - t0) / 1000)}s)`);
+      if (now - t0 >= deadline) {
+        throw new Error(`gate ${info.role}: lock held by gate ${owner.role} (pid ${owner.pid}, root ${owner.root}, age ${Math.round((now - owner.started) / 1000)}s) for over ${Math.round(deadline / 1000)}s. Run: hk ps`);
       }
+      if (!waited) log(`gate ${info.role}: queued behind gate ${owner.role} (pid ${owner.pid}, root ${owner.root})`);
+      else if (now - reported >= REPORT_MS) {
+        reported = now;
+        log(`gate ${info.role}: waiting for gate ${owner.role} (pid ${owner.pid}, ${Math.round((now - t0) / 1000)}s)`);
+      }
+      waited = true;
     }
     await new Promise((r) => setTimeout(r, POLL_MS));
   }

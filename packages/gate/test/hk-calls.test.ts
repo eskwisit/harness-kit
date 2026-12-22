@@ -67,6 +67,8 @@ test('hkCalls reads the literal subcommand of each hk call', () => {
 
 test('approveCall finds only a literal approve subcommand, and hidesHkSubcommand finds the others', () => {
   assert.ok(approveCall('cd x && pnpm hk approve a.ts'));
+  assert.deepEqual(approveCall('./node_modules/.bin/hk approve a.ts'), { sub: 'approve', args: ['a.ts'] });
+  assert.equal(hidesHkSubcommand('node_modules/.bin/hk status'), false);
   assert.ok(approveCall('hk approve"" a.ts'));
   assert.equal(approveCall("pnpm hk 'approve' a.ts"), undefined);
   assert.ok(hidesHkSubcommand("pnpm hk 'approve' a.ts"));
