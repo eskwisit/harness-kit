@@ -1,6 +1,6 @@
-import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { git, type Proof } from '@eskwisit/core';
+import { alive, hkDir, type Proof } from '@eskwisit/core';
 import { killProc, listProcs } from './proc-registry.ts';
 
 /** The owner of the gate lock. */
@@ -12,30 +12,7 @@ export type LastGate = { role: string; tree: string; proof: Proof };
 const POLL_MS = 500;
 const REPORT_MS = Number(process.env.HK_GATE_REPORT_MS) || 15000;
 
-/**
- * Gives the directory where hk keeps the lock, results and jobs of the gate.
- * @param root - The repo root.
- * @returns The absolute path of `<git-common-dir>/hk`.
- */
-export function hkDir(root: string): string {
-  const dir = join(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'hk');
-  mkdirSync(dir, { recursive: true });
-  return dir;
-}
-
-/**
- * Tells if a process is alive.
- * @param pid - The process id.
- * @returns True if the process exists.
- */
-export function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return (e as NodeJS.ErrnoException).code === 'EPERM';
-  }
-}
+export { alive, hkDir };
 
 function readJson<T>(file: string): T | null {
   try {
