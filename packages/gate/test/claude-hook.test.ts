@@ -50,6 +50,17 @@ test('postTool gives the gotchas of the repo files that a Bash command names', (
   assert.equal(postTool(r.profile(), bash('echo hello -n'), { folders: [], blocks: 0 }, () => ['- x']), null);
 });
 
+test('postTool prints a gotcha line one time in a session, also for ancestor gotchas and an old state', () => {
+  const r = repo({ 'src/a.ts': '', 'lib/b.ts': '' });
+  const read = (f: string) => ({ hook_event_name: 'PostToolUse', tool_name: 'Read', tool_input: { file_path: `${r.root}/${f}` } });
+  const state = { folders: [], blocks: 0 } as HookState;
+  const lines = (paths: string[]) => ['- root', ...(paths[0]?.startsWith('lib') ? ['- lib'] : [])];
+  assert.equal(postTool(r.profile(), read('src/a.ts'), state, lines), 'Gotchas for src:\n- root');
+  assert.equal(postTool(r.profile(), read('lib/b.ts'), state, lines), 'Gotchas for lib:\n- lib');
+  assert.deepEqual(state.folders, ['src', 'lib']);
+  assert.equal(postTool(r.profile(), read('src/a.ts'), state, lines), null);
+});
+
 test('postTool finds the folder when the agent uses a path through a link to the repo', () => {
   const r = repo();
   const link = join(mkdtempSync(join(tmpdir(), 'hk-link-')), 'repo');
@@ -57,7 +68,7 @@ test('postTool finds the folder when the agent uses a path through a link to the
   const tool = (tool_name: string, file_path: string) => ({ hook_event_name: 'PostToolUse', tool_name, tool_input: { file_path } });
   const state: HookState = { folders: [], blocks: 0 };
   assert.match(postTool(r.profile(), tool('Read', `${link}/package.json`), state, () => ['- x']) ?? '', /Gotchas for \./);
-  assert.match(postTool(r.profile(), tool('Write', `${link}/src/new/b.ts`), state, () => ['- x']) ?? '', /Gotchas for src\/new/);
+  assert.match(postTool(r.profile(), tool('Write', `${link}/src/new/b.ts`), state, () => ['- y']) ?? '', /Gotchas for src\/new/);
 });
 
 test('stop sends the agent back on findings, at most MAX_BLOCKS times', () => {

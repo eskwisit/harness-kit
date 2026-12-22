@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { hookStateFile as stateFile } from '@eskwisit/core';
 
-/** What the hook keeps for one session: the folders with gotchas shown, the number of blocked stops in this turn, the protected files that the Stop checks accept, the lines for the agent that wait for its next prompt, and whether the session ran `hk context`. */
-export type HookState = { folders: string[]; blocks: number; known?: string[]; news?: string[]; context?: boolean };
+/** What the hook keeps for one session: the folders with gotchas shown, the gotcha lines shown, the number of blocked stops in this turn, the protected files that the Stop checks accept, the lines for the agent that wait for its next prompt, and whether the session ran `hk context`. */
+export type HookState = { folders: string[]; blocks: number; lines?: string[]; known?: string[]; news?: string[]; context?: boolean };
 
 /**
  * Reads the hook state of a session.

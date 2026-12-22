@@ -13,7 +13,7 @@ function toolPaths(root: string, input: HookInput): string[] {
 }
 
 /**
- * Gives the gotchas of the folders of the files that the agent reads or changes, one time for each folder in a session.
+ * Gives the gotchas of the folders of the files that the agent reads or changes, one time for each folder in a session. A line that the session printed before is not printed again.
  * For a Bash call, the files are the words of the command that are files of the repo.
  * @param profile - The repo profile.
  * @param input - The hook input.
@@ -26,6 +26,15 @@ export function postTool(profile: Profile, input: HookInput, state: HookState, g
   const fresh = rels.filter((r, i) => !state.folders.includes(dirname(r)) && rels.findIndex((o) => dirname(o) === dirname(r)) === i);
   if (!fresh.length) return null;
   state.folders.push(...fresh.map((r) => dirname(r)));
-  const lines = [...new Set(gotchas(fresh))];
-  return lines.length ? `Gotchas for ${fresh.map((r) => dirname(r)).join(', ')}:\n${lines.join('\n')}` : null;
+  const printed = (state.lines ??= []);
+  const heads: string[] = [];
+  const out: string[] = [];
+  for (const r of fresh) {
+    const added = [...new Set(gotchas([r]))].filter((l) => !printed.includes(l));
+    if (!added.length) continue;
+    printed.push(...added);
+    heads.push(dirname(r));
+    out.push(...added);
+  }
+  return out.length ? `Gotchas for ${heads.join(', ')}:\n${out.join('\n')}` : null;
 }
