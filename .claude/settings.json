@@ -1,8 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(pnpm hk)",
-      "Bash(pnpm hk *)",
+      "Bash(node_modules/.bin/hk)",
+      "Bash(node_modules/.bin/hk *)",
       "Bash(pnpm nx affected -t typecheck lint)",
       "Bash(pnpm nx affected -t typecheck lint *)",
       "Bash(pnpm nx affected -t test)",
@@ -35,6 +35,10 @@
       "Bash(git add *)",
       "Bash(git fetch)",
       "Bash(git fetch *)",
+      "Bash(./node_modules/.bin/hk)",
+      "Bash(./node_modules/.bin/hk *)",
+      "Bash(pnpm hk)",
+      "Bash(pnpm hk *)",
       "Bash(pnpm exec hk)",
       "Bash(pnpm exec hk *)",
       "Bash(npx hk)",
@@ -43,6 +47,10 @@
       "Bash(hk *)"
     ],
     "ask": [
+      "Bash(node_modules/.bin/hk approve)",
+      "Bash(node_modules/.bin/hk approve *)",
+      "Bash(./node_modules/.bin/hk approve)",
+      "Bash(./node_modules/.bin/hk approve *)",
       "Bash(pnpm hk approve)",
       "Bash(pnpm hk approve *)",
       "Bash(pnpm exec hk approve)",

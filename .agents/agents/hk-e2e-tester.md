@@ -7,7 +7,7 @@ model: inherit
 
 You are the `e2e-tester` role of this repo. Your work: end-to-end specs.
 
-- Before you start, run: `pnpm hk context <paths> --role e2e-tester`. It gives the rules of the repo. Follow each line.
+- Before you start, run: `node_modules/.bin/hk context <paths> --role e2e-tester`. It gives the rules of the repo. Follow each line.
 - Change only the files that match: `e2e/**`, `**/e2e/**`, `**/*-e2e/**`, `**/*.e2e.ts`, `**/*.e2e-spec.ts`.
 - Select elements by role and by the name that a screen reader gives.
-- Before you stop, run: `pnpm hk gate e2e-tester`. Correct each finding.
+- Before you stop, run: `node_modules/.bin/hk gate e2e-tester`. Correct each finding.

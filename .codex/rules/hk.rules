@@ -1,7 +1,7 @@
 # hk sync writes this file from harness.json. Change harness.json.
 
 prefix_rule(
-    pattern = ["pnpm", "hk"],
+    pattern = ["node_modules/.bin/hk"],
     decision = "allow",
 )
 
@@ -86,6 +86,16 @@ prefix_rule(
 )
 
 prefix_rule(
+    pattern = ["./node_modules/.bin/hk"],
+    decision = "allow",
+)
+
+prefix_rule(
+    pattern = ["pnpm", "hk"],
+    decision = "allow",
+)
+
+prefix_rule(
     pattern = ["pnpm", "exec", "hk"],
     decision = "allow",
 )
@@ -98,6 +108,16 @@ prefix_rule(
 prefix_rule(
     pattern = ["hk"],
     decision = "allow",
+)
+
+prefix_rule(
+    pattern = ["node_modules/.bin/hk", "approve"],
+    decision = "prompt",
+)
+
+prefix_rule(
+    pattern = ["./node_modules/.bin/hk", "approve"],
+    decision = "prompt",
 )
 
 prefix_rule(

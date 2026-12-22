@@ -1,7 +1,6 @@
 {
   "permissions": {
     "allow": [
-      "Shell(pnpm:hk*)",
       "Shell(pnpm:nx affected -t typecheck lint*)",
       "Shell(pnpm:nx affected -t test*)",
       "Shell(pnpm:nx affected -t build*)",
@@ -18,6 +17,8 @@
       "Shell(git:blame*)",
       "Shell(git:add*)",
       "Shell(git:fetch*)",
+      "Shell(node_modules/.bin/hk)",
+      "Shell(./node_modules/.bin/hk)",
       "Shell(pnpm:hk)",
       "Shell(pnpm:hk *)",
       "Shell(pnpm:exec hk)",

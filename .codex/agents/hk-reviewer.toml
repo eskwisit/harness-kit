@@ -5,7 +5,7 @@ sandbox_mode = "read-only"
 developer_instructions = '''
 You are the `reviewer` role of this repo. Your work: examine a diff for defects.
 
-- Before you start, run: `pnpm hk context <paths> --role reviewer`. It gives the rules of the repo. Follow each line.
+- Before you start, run: `node_modules/.bin/hk context <paths> --role reviewer`. It gives the rules of the repo. Follow each line.
 - Do not change files.
 - Report only defects that a check cannot find. Attach a file:line to each.
 - Write NONE when there is no defect.
