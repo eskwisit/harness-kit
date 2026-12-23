@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -149,6 +149,15 @@ test('start does not make a .jj folder', () => {
   const r = repo();
   start(r.profile(), []);
   assert.equal(existsSync(join(r.root, '.jj')), false);
+});
+
+test('start writes the models that the agent found into harness.json, and the gate accepts this change of hk', () => {
+  const r = repo({ 'harness.json': '{}\n' });
+  const out = start(r.profile(), [{ discover: () => ({ models: { large: ['anthropic/big-1'] } }) }]);
+  assert.match(out, /hk wrote harness\.json, /);
+  assert.match(readFileSync(join(r.root, 'harness.json'), 'utf8'), /"large": \[\n\s+"anthropic\/big-1"\n\s+\]/);
+  assert.match(readFileSync(join(r.root, '.claude/agents/hk-implementer.md'), 'utf8'), /model: big-1\n/);
+  assert.equal(checkGate(r.profile(), { role: 'all', base: 'HEAD', commands: false }).steps[0]?.out ?? '', '');
 });
 
 test('preTool asks the user before hk approve, and the gate accepts an approved file until it changes', () => {

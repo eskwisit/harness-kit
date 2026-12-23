@@ -1,4 +1,4 @@
-import { hkRules, load, loadPlugins, mainRoot, resolveBase, snapshot, sync, userSettings, type Check, type Plugin, type Profile } from '@eskwisit/core';
+import { hkRules, load, loadPlugins, mainRoot, pinProfile, resolveBase, snapshot, sync, syncPi, userSettings, type Check, type Plugin, type Profile } from '@eskwisit/core';
 import { approve } from './approvals.ts';
 import { editPrompt } from './approval-prompt.ts';
 import { shellDecision } from './shell-rules.ts';
@@ -96,14 +96,19 @@ export function remember(profile: Profile, input: HookInput, state: HookState, c
 }
 
 /**
- * Keeps the repo current at the start of a session: the start step of each plugin, then AGENTS.md, CLAUDE.md and the subagent files. Then gives the rules of hk.
+ * Keeps the repo current at the start of a session: the start step of each plugin, the models that the agent can use in harness.json, then AGENTS.md, CLAUDE.md and the subagent files of all agents. Then gives the rules of hk.
+ * hk approves its own change to harness.json, so that the gate accepts it.
  * @param profile - The repo profile.
  * @param plugins - The plugins of the repo.
  * @returns The context text for the agent: the changes of hk, then the rules of hk.
  */
 export function start(profile: Profile, plugins: Plugin[]): string {
   const lines = plugins.flatMap((p) => p.start?.(profile.root) ?? []);
-  const written = sync(load(profile.root), false);
+  const pins = plugins.map((p) => p.discover?.(profile.root)).find((p) => p && Object.keys(p).length);
+  const pinned = pins ? pinProfile(profile.root, pins) : [];
+  approve(profile.root, pinned);
+  const now = load(profile.root);
+  const written = [...pinned, ...sync(now, false), ...syncPi(now)];
   if (written.some((p) => /^\.(claude|codex|cursor|agents\/agents)\//.test(p))) lines.push('The changed subagent files start in the next session.');
   if (written.length) lines.push(`hk wrote ${written.join(', ')}.`);
   return [...lines, RULES_HEAD, ...hkRules(profile), ...steRules(profile)].join('\n');
