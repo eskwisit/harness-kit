@@ -17,7 +17,8 @@ import { scaffold } from './scaffold.ts';
 import { userSettings } from './user-settings.ts';
 import { roles } from './roles.ts';
 import { landSession, lockLanding } from './land-session.ts';
-import { sync, syncPi } from './sync.ts';
+import { sync } from './sync.ts';
+import { syncPi } from './sync-pi.ts';
 import { mcpCommand } from './mcp/mcp-command.ts';
 
 const builtins: Record<string, Command> = {

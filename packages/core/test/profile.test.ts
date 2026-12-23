@@ -34,9 +34,9 @@ test('the protected globs of harness.json add to the default globs', async () =>
   assert.deepEqual(p, [...DEFAULT_PROTECTED, 'secrets/**']);
 });
 
-test('the models and thinking of harness.json add to the defaults, key by key', () => {
+test('hk has no default model and no default thinking maximum, so harness.json gives them', () => {
   const r = repo({ 'harness.json': '{"models":{"reviewer":"sonnet"},"thinking":{"retry":true}}\n' });
   const p = load(r.root);
-  assert.deepEqual(p.models, { large: ['opus'], reviewer: 'sonnet' });
-  assert.deepEqual(p.thinking, { max: 'medium', retry: true });
+  assert.deepEqual(p.models, { reviewer: 'sonnet' });
+  assert.deepEqual(p.thinking, { retry: true });
 });

@@ -11,7 +11,7 @@ import { migrateRelease } from './migrate-release.ts';
 import { sessionsOn } from './session.ts';
 import type { Profile } from './profile.ts';
 import { staleSkills, upstreamFiles } from './upstream-files.ts';
-import { AGENT_PREFIX, hkCommand, PI_AGENTS_DIR, piSubagents } from './subagents.ts';
+import { AGENT_PREFIX, hkCommand } from './subagents.ts';
 
 /** The first line of the hk section in AGENTS.md. */
 export const BLOCK_START = '<!-- hk:start -->';
@@ -154,17 +154,4 @@ export function sync(profile: Profile, check: boolean): string[] {
     migrateRelease(profile.root);
   }
   return [...stale.map(([rel]) => rel), ...gone];
-}
-
-/**
- * Writes the PI-Desktop subagent files of the roles of the repo. All repos share the folder, so hk removes no file in it.
- * @param profile - The repo profile.
- * @param dir - The folder of the PI-Desktop subagent files.
- * @returns The paths of the files that hk wrote.
- */
-export function syncPi(profile: Profile, dir: string = PI_AGENTS_DIR): string[] {
-  const stale = Object.entries(piSubagents(profile)).filter(([name, text]) => read(join(dir, name)) !== text);
-  if (stale.length) mkdirSync(dir, { recursive: true });
-  for (const [name, text] of stale) writeFileSync(join(dir, name), text);
-  return stale.map(([name]) => join(dir, name));
 }

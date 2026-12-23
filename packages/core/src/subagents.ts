@@ -14,6 +14,15 @@ export const AGENTS_DIR = '.claude/agents';
 /** The folder of the PI-Desktop subagent files that hk writes. PI-Desktop reads subagents only from this folder of the user. */
 export const PI_AGENTS_DIR = join(homedir(), '.agents', 'subagents');
 
+/**
+ * Gives the folder of the PI-Desktop subagent files for this process: `HK_PI_AGENTS_DIR`, else {@link PI_AGENTS_DIR}.
+ * @returns The folder, or null when `HK_PI_AGENTS_DIR` is `none`.
+ */
+export function piAgentsDir(): string | null {
+  const dir = process.env['HK_PI_AGENTS_DIR'];
+  return dir === 'none' ? null : (dir ?? PI_AGENTS_DIR);
+}
+
 /** The folder of the Codex subagent files that hk writes. */
 export const CODEX_AGENTS_DIR = '.codex/agents';
 

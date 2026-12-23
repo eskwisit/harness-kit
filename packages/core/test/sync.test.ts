@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { block, BLOCK_END, BLOCK_START, generated, mergeAgents, mergeClaude, outdated, sync, syncPi } from '../src/sync.ts';
+import { block, BLOCK_END, BLOCK_START, generated, mergeAgents, mergeClaude, outdated, sync } from '../src/sync.ts';
 import { context } from '../src/context.ts';
 import { hkRules, subagentRules } from '../src/hk-rules.ts';
 import { role, roles } from '../src/roles.ts';
@@ -39,7 +38,7 @@ test('sync writes AGENTS.md, CLAUDE.md and one subagent file for each role, then
   assert.ok(agents.startsWith('# Team\n\nOur rules.\n') && agents.includes(block(profile)));
   const explorer = readFileSync(join(r.root, '.claude/agents/hk-explorer.md'), 'utf8');
   assert.match(explorer, /name: hk-explorer\n[\s\S]*description: .*\neffort: low\ntools: Read, Glob, Grep, Bash\n/);
-  assert.match(readFileSync(join(r.root, '.claude/agents/hk-implementer.md'), 'utf8'), /description: .*\nmodel: opus\neffort: medium\n---[\s\S]*hk gate implementer/);
+  assert.match(readFileSync(join(r.root, '.claude/agents/hk-implementer.md'), 'utf8'), /description: .*\neffort: high\n---[\s\S]*hk gate implementer/);
   assert.deepEqual(sync(profile, true), []);
 });
 
@@ -54,8 +53,8 @@ test('the Claude subagent file has the Claude model of the role, else of its tie
   const r = repo();
   sync(r.profile({ models: { reviewer: 'anthropic/large-1', large: ['google/g-1', 'anthropic/large-2'] } }), false);
   const read = (id: string) => readFileSync(join(r.root, `.claude/agents/hk-${id}.md`), 'utf8');
-  assert.match(read('reviewer'), /model: large-1\neffort: medium\n/);
-  assert.match(read('implementer'), /model: large-2\neffort: medium\n/);
+  assert.match(read('reviewer'), /model: large-1\neffort: high\n/);
+  assert.match(read('implementer'), /model: large-2\neffort: high\n/);
   assert.doesNotMatch(read('explorer'), /model:/);
   assert.match(read('explorer'), /effort: low\n/);
 });
@@ -67,16 +66,6 @@ test('a subagent file of each agent gets the thinking level that the agent knows
   assert.match(piSubagent(profile, explorer, []), /thinkingLevel: xhigh\n/);
   assert.match(codexAgent(profile, explorer), /model_reasoning_effort = "xhigh"\n/);
   assert.doesNotMatch(subagent(profile, docs) + piSubagent(profile, docs, []) + codexAgent(profile, docs), /effort|thinkingLevel/);
-});
-
-test('syncPi writes a PI-Desktop subagent file for each role and keeps the other files', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'hk-pi-'));
-  writeFileSync(join(dir, 'hk-other.md'), 'x\n');
-  const profile = repo().profile();
-  assert.ok(syncPi(profile, dir).includes(join(dir, 'hk-explorer.md')));
-  assert.match(readFileSync(join(dir, 'hk-implementer.md'), 'utf8'), /name: hk-implementer\n[\s\S]*tools: \[Read, Glob, Grep, Bash, Edit, Write\]/);
-  assert.equal(existsSync(join(dir, 'hk-other.md')), true);
-  assert.deepEqual(syncPi(profile, dir), []);
 });
 
 test('generated accepts the files that hk wrote, and not a change of the user text', () => {

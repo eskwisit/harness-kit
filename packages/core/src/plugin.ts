@@ -5,6 +5,7 @@ import { missingPackage } from './missing-package.ts';
 import { addCommand } from './package-manager.ts';
 import type { Check } from './check.ts';
 import type { Command } from './command-context.ts';
+import type { Pins } from './pin-profile.ts';
 import type { Profile } from './profile.ts';
 import type { Role } from './roles.ts';
 import { forVersions, type Rule } from './rules.ts';
@@ -17,7 +18,7 @@ export type Lesson = { paths: string[]; text: string; sig?: string };
 /** The agent programs that hk writes subagents for. */
 export type AgentHost = 'claude' | 'pi' | 'pi-desktop';
 
-/** What one harness gives to hk: an id, a stack test, agent rules, roles, subcommands, gate checks, context lines, a store for the lessons of the workers, a recall of the gotchas of a gate error signature, new messages for the session, a step at the start of a session, the worktree of an agent session and the models of a role and the upstream best practices of the library. */
+/** What one harness gives to hk: an id, a stack test, agent rules, roles, subcommands, gate checks, context lines, a store for the lessons of the workers, a recall of the gotchas of a gate error signature, new messages for the session, a step at the start of a session, the worktree of an agent session, the models of a role, the models and the thinking level that the agent can use, and the upstream best practices of the library. */
 export type Plugin = {
   id?: string;
   detect?: (root: string) => boolean;
@@ -32,6 +33,7 @@ export type Plugin = {
   start?: (root: string) => string[];
   session?: SessionHooks;
   models?: (profile: Profile, role: Role, host: AgentHost) => string[];
+  discover?: (root: string) => Pins;
   upstream?: Upstream;
 };
 

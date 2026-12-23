@@ -12,9 +12,9 @@ test('scaffold writes only the schema link and the detected commands', () => {
   assert.equal(text, `${JSON.stringify(JSON.parse(text), null, 2)}\n`);
 });
 
-test('the profile of a scaffold is the detected profile, with the default models and thinking', () => {
+test('the profile of a scaffold is the detected profile, without a model pin and a thinking maximum', () => {
   const r = repo();
   r.write({ 'harness.json': scaffold(r.root) });
   assert.deepEqual(load(r.root), detect(r.root));
-  assert.deepEqual([load(r.root).models, load(r.root).thinking], [{ large: ['opus'] }, { max: 'medium' }]);
+  assert.deepEqual([load(r.root).models, load(r.root).thinking], [{}, {}]);
 });

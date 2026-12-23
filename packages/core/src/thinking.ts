@@ -10,8 +10,8 @@ export type Effort = (typeof EFFORTS)[number];
 /** The thinking setting of the profile: a maximum level, a level for each role or tier, and a higher level for each retry. */
 export type Thinking = { max?: Effort; roles?: Record<string, Effort>; retry?: boolean };
 
-/** The thinking setting that hk uses when harness.json does not set it: at most medium. */
-export const DEFAULT_THINKING: Thinking = { max: 'medium' };
+/** The thinking setting that hk uses when harness.json does not set it: no maximum. The tier of the role gives the level. */
+export const DEFAULT_THINKING: Thinking = {};
 
 const BY_TIER: Record<Tier, Effort> = { small: 'low', mid: 'medium', large: 'high' };
 

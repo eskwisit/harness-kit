@@ -67,8 +67,8 @@ export const DEFAULT_CHECKS = ['protected', 'bypass', 'comments', 'docs', 'limit
 
 export const DEFAULT_LIMITS: Limits = { ts: 200, fn: 40, html: 80, scss: 120, spec: 300, md: 60, llm: 40 };
 
-/** The models that hk uses when harness.json does not set them: the newest Opus for the large tier. */
-export const DEFAULT_MODELS: Record<string, string | string[]> = { large: ['opus'] };
+/** The models that hk uses when harness.json does not set them: none. The agent finds its models at the start of a session and hk writes them to harness.json. */
+export const DEFAULT_MODELS: Record<string, string | string[]> = {};
 
 export const COMMIT_TYPES = ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test'];
 
