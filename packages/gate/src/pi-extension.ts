@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { hookEnv } from './hook-env.ts';
 import { failureWarning, missingWarning } from './install-hint.ts';
 import { pickSession } from './pick-session.ts';
+import { withPrompt } from './without-host-delegation.ts';
 
 type Part = { type?: string; text?: string };
 type Event = { toolName?: string; toolCallId?: string; input?: Record<string, unknown>; content?: Part[]; systemPrompt?: string; messageType?: string };
@@ -163,7 +164,7 @@ export default function hkExtension(pi: Pi): void {
     const out = ours || current.shared ? null : await runHook(root(ctx), hookInput('UserPromptSubmit', current.id), TOOL_TIMEOUT, warn(ctx));
     tell(ctx, out);
     const text = [first || (await rules), context(out)].filter(Boolean).join('\n');
-    return text ? { systemPrompt: `${e.systemPrompt ?? ''}\n\n${text}` } : undefined;
+    return withPrompt(e.systemPrompt, text, current.shared);
   });
   pi.on('agent_end', async (_e, ctx) => {
     if (current.shared) return;

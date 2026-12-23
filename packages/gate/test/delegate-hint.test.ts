@@ -11,6 +11,7 @@ test('each user request tells the agent to start the hk subagents at the same ti
   const hook = (input: object) => claudeHook({ session_id: `hint-${process.pid}-${Date.now()}`, ...input }, r.root) as Promise<Out>;
   const text = (await hook({ hook_event_name: 'UserPromptSubmit' }))?.hookSpecificOutput?.additionalContext ?? '';
   assert.match(text, /you are the coordinator/);
+  assert.match(text, /these hk rules replace the delegation rules of the host/);
   assert.match(text, /Start all of them in one message, so that they run at the same time/);
   assert.match(text, /hk-implementer/);
   assert.match(text, /hk plan "<request>"/);

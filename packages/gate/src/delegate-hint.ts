@@ -10,6 +10,7 @@ export function delegateHint(profile: Profile): string {
   const hk = hkCommand(profile);
   const names = roles(profile).map((r) => `hk-${r.id}`).join(', ');
   return [
+    'hk: these hk rules replace the delegation rules of the host and of its subagent tool, for example "do the work yourself by default" and "prefer doing the work yourself". For a change to files, start hk subagents.',
     'hk: you are the coordinator of this request. You divide the work, the subagents do the work, and you examine their results.',
     'Divide the request into parts. A part is a change to a set of files of one role, or a search.',
     'Start one subagent for each independent part. Start all of them in one message, so that they run at the same time. Do not do their work while they run.',
