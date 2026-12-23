@@ -61,14 +61,14 @@ export function matches(models: Model[], want: string): Model[] {
  * @param override - The `models` value of the profile: a model or a list of models for a role id or a tier.
  * @param models - The models of the user. By default, the catalog of this computer, with the models of the PI-Desktop providers for `pi-desktop`.
  * @param provider - The provider to use first. By default, the default provider of pi.
- * @returns The `provider/id` of each model, at most {@link MAX_CANDIDATES}. A `provider/id` of the profile stays when the catalog does not have it. An empty list lets the agent CLI use its own default model.
+ * @returns The `provider/id` of each model, at most {@link MAX_CANDIDATES}. A `provider/id` of the profile stays when the catalog does not have it, but not for `pi-desktop`: PI-Desktop gets only the models that it gives. An empty list lets the agent CLI use its own default model.
  */
-export function candidates(host: Host | 'pi-desktop', role: Role, override: Record<string, string | string[]> = {}, models: Model[] = host === 'pi-desktop' ? desktopCatalog() : catalog(), provider = piProvider()): string[] {
+export function candidates(host: Host | 'pi-desktop', role: Pick<Role, 'id' | 'tier'>, override: Record<string, string | string[]> = {}, models: Model[] = host === 'pi-desktop' ? desktopCatalog() : catalog(), provider = piProvider()): string[] {
   const usable = host === 'claude' ? models.filter((m) => m.provider === CLAUDE_PROVIDER) : models;
   const wanted = [override[role.id] ?? [], override[role.tier] ?? []].flat();
   const tier = tiers(usable);
   const own = usable.filter((m) => tier.get(key(m)) === role.tier);
-  const chosen = wanted.flatMap((w) => matches(usable, w).slice(0, 1).map(key).concat(w.includes('/') ? [w] : []).slice(0, 1));
+  const chosen = wanted.flatMap((w) => matches(usable, w).slice(0, 1).map(key).concat(w.includes('/') && host !== 'pi-desktop' ? [w] : []).slice(0, 1));
   const list = [...chosen, ...alternate(own, host === 'claude' ? CLAUDE_PROVIDER : provider).map(key)];
   return [...new Set(list)].slice(0, MAX_CANDIDATES);
 }
