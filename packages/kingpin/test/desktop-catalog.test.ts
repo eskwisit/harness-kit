@@ -10,10 +10,20 @@ const facts = new Map([
   ['google/gemini-4-neon', { price: 12 }],
 ]);
 
-test('the PI-Desktop catalog adds the models of the PI-Desktop providers that pi does not list', () => {
-  const listed = [{ provider: 'google', id: 'gemini-4-neon', price: 12 }];
+test('the PI-Desktop catalog has only the models of the PI-Desktop providers', () => {
+  const listed = [{ provider: 'google', id: 'gemini-4-neon', price: 12 }, { provider: 'anthropic', id: 'claude-opus-5', price: 30 }];
   const all = withDesktopModels(listed, ['anthropic'], facts);
-  assert.deepEqual(all.map((m) => `${m.provider}/${m.id}`), ['google/gemini-4-neon', 'anthropic/claude-opus-5', 'anthropic/claude-opus-5-5']);
+  assert.deepEqual(all.map((m) => `${m.provider}/${m.id}`), ['anthropic/claude-opus-5', 'anthropic/claude-opus-5-5']);
+});
+
+test('without a PI-Desktop provider, the PI-Desktop catalog keeps the models of pi', () => {
+  const listed = [{ provider: 'google', id: 'gemini-4-neon', price: 12 }];
+  assert.deepEqual(withDesktopModels(listed, [], facts), listed);
+});
+
+test('a model of the profile on a different provider does not go into a PI-Desktop subagent file', () => {
+  const all = withDesktopModels([{ provider: 'google', id: 'gemini-4-neon', price: 12 }], ['anthropic'], facts);
+  assert.ok(!candidates('pi-desktop', { id: 'ui', tier: 'large' } as never, { large: ['gemini-4-neon'] }, all, 'google').includes('google/gemini-4-neon'));
 });
 
 test('a tier model of the profile selects the newest model of a PI-Desktop provider', () => {

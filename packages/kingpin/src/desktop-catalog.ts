@@ -22,18 +22,19 @@ export function desktopProviders(db: string = desktopDb()): string[] {
 }
 
 /**
- * Adds to a list of models the models of the PI-Desktop providers that the list does not have.
+ * Gives the models of the PI-Desktop providers: the models of pi and the known models of these providers. PI-Desktop cannot start a subagent on a model of a different provider.
  * @param listed - The models of pi.
- * @param providers - The vendor keys of the PI-Desktop providers.
+ * @param providers - The vendor keys of the PI-Desktop providers. An empty list keeps all models of pi.
  * @param facts - The price and the release date of each known model, by `provider/id`.
- * @returns The models of pi, then the other models of the PI-Desktop providers.
+ * @returns The models of pi of the PI-Desktop providers, then the other models of these providers.
  */
 export function withDesktopModels(listed: Model[], providers: string[], facts: ReturnType<typeof modelFacts>): Model[] {
-  const known = new Set(listed.map((m) => `${m.provider}/${m.id}`));
+  const own = providers.length ? listed.filter((m) => providers.includes(m.provider)) : listed;
+  const known = new Set(own.map((m) => `${m.provider}/${m.id}`));
   const added = [...facts.entries()]
     .map(([key, fact]): Model => ({ provider: key.slice(0, key.indexOf('/')), id: key.slice(key.indexOf('/') + 1), ...fact }))
     .filter((m) => providers.includes(m.provider) && !known.has(`${m.provider}/${m.id}`));
-  return [...listed, ...added];
+  return [...own, ...added];
 }
 
 let cached: Model[] | undefined;
