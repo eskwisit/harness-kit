@@ -16,7 +16,7 @@ export type AgentRun = {
 };
 
 /** The options of one agent run. */
-export type AgentOptions = { model: string; maxUsd: number; timeoutMin: number; pluginDirs?: string[]; trace?: string; voice?: string; env?: Record<string, string> };
+export type AgentOptions = { model?: string; maxUsd: number; timeoutMin: number; pluginDirs?: string[]; trace?: string; voice?: string; env?: Record<string, string> };
 
 const TOOLS = 'Read,Edit,Write,Glob,Grep,Bash';
 
@@ -63,7 +63,7 @@ export function parseRun(out: string, err: string): AgentRun {
  */
 export function runAgent(dir: string, prompt: string, opts: AgentOptions): Promise<AgentRun> {
   const plugins = (opts.pluginDirs ?? []).flatMap((p) => ['--plugin-dir', p]);
-  const args = ['-p', prompt, '--model', opts.model, '--output-format', 'stream-json', '--verbose', '--include-hook-events', '--setting-sources', 'project,local', '--strict-mcp-config', '--no-session-persistence', '--permission-mode', 'dontAsk', '--allowedTools', TOOLS, '--max-budget-usd', String(opts.maxUsd), ...plugins];
+  const args = ['-p', prompt, ...(opts.model ? ['--model', opts.model] : []), '--output-format', 'stream-json', '--verbose', '--include-hook-events', '--setting-sources', 'project,local', '--strict-mcp-config', '--no-session-persistence', '--permission-mode', 'dontAsk', '--allowedTools', TOOLS, '--max-budget-usd', String(opts.maxUsd), ...plugins];
   const config = mkdtempSync(join(tmpdir(), 'hk-bench-config-'));
   if (opts.voice) {
     mkdirSync(join(config, 'mumble'));

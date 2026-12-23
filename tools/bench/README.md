@@ -5,7 +5,7 @@ The benchmark measures the effect of hk on an agent. A change to the behavior of
 ## Run
 
 ```sh
-pnpm bench --model sonnet --repeats 3 --budget 20 --label baseline
+pnpm bench --repeats 3 --budget 20 --label baseline
 ```
 
 | Flag | Default | Result |
@@ -13,7 +13,7 @@ pnpm bench --model sonnet --repeats 3 --budget 20 --label baseline
 | `--tasks <a,b>` | all | The tasks in `tasks/`. |
 | `--arms <A,B>` | `A,B` | Each letter adds one thing to the repo. A: nothing. R: the hk rules and the gotchas of the task as text in `AGENTS.md`, without hk. B: hk, `harness.json`, `AGENTS.md`, the gotchas of the task in the notes tree and the hooks of `packages/gate`. M: the mumble plugin with the `ste` voice. U: the mumble plugin with the `ultra` voice. C: the caveman plugin (give `--caveman <dir>` or `CAVEMAN_DIR`). In `claude -p`, caveman does not start without `CAVEMAN_DEFAULT_MODE`, so arm C sets it to `caveman`. S: hk, and `hk run` does the task as one ticket. Example: `A,AM,B,BM,S`. |
 | `--repeats <n>` | 1 | The number of runs for each task and arm. |
-| `--model <name>` | `sonnet` | The model of Claude Code. The results show the full model name. |
+| `--model <name>` | none | The model of Claude Code. Without it, Claude Code uses its default model. The results show the full model name. |
 | `--budget <usd>` | 5 | The benchmark stops when the cost gets to this limit. |
 | `--max-run <usd>` | 2 | The cost limit of one run. |
 | `--keep` | off | Keep the repo of each run. |

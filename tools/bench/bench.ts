@@ -17,7 +17,7 @@ const { values } = parseArgs({
     tasks: { type: 'string' },
     arms: { type: 'string', default: 'A,B' },
     repeats: { type: 'string', default: '1' },
-    model: { type: 'string', default: 'sonnet' },
+    model: { type: 'string' },
     budget: { type: 'string', default: '5' },
     'max-run': { type: 'string', default: '2' },
     timeout: { type: 'string', default: '20' },
