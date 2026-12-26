@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { claudeHook, mumble } from '../src/index.ts';
-import { shrinkDeep, shrinkText, shrinkWithOriginal } from '../src/shrink.ts';
+import { DEFAULTS, readsOriginal, shrinkDeep, shrinkText, shrinkWithOriginal } from '../src/shrink.ts';
 
 const ORIGINAL = /\[mumble\] original \(\d+ chars\): (.+)$/gm;
-const log = Array.from({ length: 300 }, (_, i) => (i === 150 ? 'TypeError: boom "quoted"' : `line ${i} ${'x'.repeat(20)}`)).join('\n');
+const log = Array.from({ length: 300 }, (_, i) => (i === 150 ? 'TypeError: boom "quoted"' : `line ${i} ${'x'.repeat(90)}`)).join('\n');
 const passing = [...Array.from({ length: 30 }, (_, i) => `✔ case ${i} returns the sum (1.2ms)`), 'ℹ tests 30', 'ℹ pass 30', 'ℹ fail 0'].join('\n');
 const shell = (extra: Record<string, unknown> = {}) => ({ commandShellId: 'bash', exitCode: 0, stderr: '', stdout: log, truncated: false, ...extra });
 
@@ -24,8 +24,13 @@ test('a wrapped stdout shrinks by line, keeps its error and its other fields', (
   assert.deepEqual({ ...result, stdout: '' }, shell({ exitCode: 2, stdout: '' }));
   const lines = result.stdout.split('\n');
   assert.ok(lines.includes('TypeError: boom "quoted"'));
-  assert.ok(lines.includes('[mumble] 110 lines elided'));
-  assert.ok(lines.includes('[mumble] 109 lines elided'));
+  const marks = lines.filter((l) => /^\[mumble\] lines \d+-\d+ elided$/.test(l));
+  assert.equal(marks.length, 2);
+  const kept = new Set(lines);
+  const missing = log.split('\n').flatMap((l, i) => (kept.has(l) ? [] : [i + 1]));
+  const ranges = marks.map((m) => m.match(/\d+/g)!.map(Number));
+  assert.deepEqual([missing[0], missing.at(-1)], [ranges[0]![0], ranges[1]![1]]);
+  assert.equal(missing.length, ranges.reduce((sum, [a, b]) => sum + b! - a! + 1, 0));
 });
 
 test('pretty-printed input gives the same result as compact input', () => {
@@ -33,16 +38,11 @@ test('pretty-printed input gives the same result as compact input', () => {
   assert.equal(shrinkText(JSON.stringify(value, null, 2)), shrinkText(JSON.stringify(value)));
 });
 
-test('the original is complete, has real line breaks and has one path for two streams', (t) => {
-  const stderr = log.replaceAll('line', 'warned');
-  const result = JSON.parse(shrinkWithOriginal('s', `${JSON.stringify(shell({ stderr }))}\nGotcha: a trap`, undefined, tempCwd(t))!.replace(/\nGotcha: a trap$/, '')) as ReturnType<typeof shell>;
-  assert.ok(result.stderr.length < stderr.length);
-  const found = [...paths(result.stdout), ...paths(result.stderr)];
-  assert.equal(found.length, 1);
-  assert.equal(
-    readFileSync(found[0]!, 'utf8'),
-    `{"commandShellId":"bash","exitCode":0,"truncated":false}\n--- stdout ---\n${log}\n--- stderr ---\n${stderr}\n--- text after the result ---\nGotcha: a trap`,
-  );
+test('each short stream has the path of its own full text', (t) => {
+  const stderr = log.replaceAll('line', 'text');
+  const result = JSON.parse(shrinkWithOriginal('s', JSON.stringify(shell({ stderr })), undefined, tempCwd(t))!) as ReturnType<typeof shell>;
+  assert.equal(readFileSync(paths(result.stdout)[0]!, 'utf8'), log);
+  assert.equal(readFileSync(paths(result.stderr)[0]!, 'utf8'), stderr);
 });
 
 test('trailing text stays exact and a second shell result shrinks too', (t) => {
@@ -53,44 +53,56 @@ test('trailing text stays exact and a second shell result shrinks too', (t) => {
   const two = shrinkWithOriginal('s', `${JSON.stringify(shell())}\n${JSON.stringify(shell())}${tail}`, undefined, tempCwd(t))!;
   const values = two.slice(0, -tail.length).split('\n').map((line) => JSON.parse(line) as ReturnType<typeof shell>);
   assert.equal(values.length, 2);
-  assert.equal(values.flatMap((v) => paths(v.stdout)).length, 1);
+  assert.equal(values.flatMap((v) => paths(v.stdout)).length, 2);
 });
 
 test('a wrapped passing test log keeps its summary, but not when the command failed', () => {
   const short = JSON.parse(shrinkText(JSON.stringify(shell({ stdout: passing })))!) as ReturnType<typeof shell>;
-  assert.equal(short.stdout, 'ℹ tests 30\nℹ pass 30\nℹ fail 0\n[mumble] 30 lines of passing tests elided');
+  assert.equal(short.stdout, '[mumble] 30 lines of passing tests elided\nℹ tests 30\nℹ pass 30\nℹ fail 0');
   assert.equal(shrinkText(JSON.stringify(shell({ stdout: passing, exitCode: 1 }))), null);
 });
 
-test('plain text and other JSON keep the plain path', () => {
-  const lines = log.split('\n');
-  const expected = [...lines.slice(0, 40), '[mumble] 110 lines elided', lines[150], '[mumble] 109 lines elided', ...lines.slice(-40)].join('\n');
-  assert.equal(shrinkText(log), expected);
-  assert.equal(shrinkText('z'.repeat(5000)), `${'z'.repeat(600)}\n[mumble] 3800 characters elided\n${'z'.repeat(600)}`);
-  assert.match(shrinkText(JSON.stringify({ data: 'z'.repeat(5000) }))!, /characters elided/);
+test('a text in the limit stays byte for byte, also with errors, colors and repeated lines', () => {
+  const text = `\u001b[31mred\u001b[0m\n${'same\n'.repeat(1000)}Error: boom\n`.padEnd(DEFAULTS.limit, 'z');
+  assert.equal(shrinkText(text), null);
+  assert.equal(shrinkText(JSON.stringify(shell({ stdout: text }))), null);
+  assert.ok(shrinkText(`${text}z`));
 });
 
-test('malformed JSON falls back to a cut by character and keeps the error', () => {
+test('noise goes first, and no fact is cut when the rest is in the limit', () => {
+  const facts = Array.from({ length: 100 }, (_, i) => `fact ${i}`);
+  const short = shrinkText(['10%\r90%\r\u001b[32mdone\u001b[0m', ...'waiting for the lock'.concat('\n').repeat(2000).trim().split('\n'), ...facts].join('\n'))!;
+  assert.equal(short, ['done', 'waiting for the lock', '[mumble] the line above occurs 1999 more times', ...facts].join('\n'));
+});
+
+test('malformed JSON and one very long line stay bounded and keep the error', () => {
   const broken = JSON.stringify(shell({ stdout: log.replace('TypeError: boom', 'failed: boom') })).slice(0, -20);
-  const short = shrinkText(broken)!;
-  assert.match(short, /characters elided/);
-  assert.match(short, /failed: boom/);
-  assert.ok(short.length < 2400);
-});
-
-test('one very long line stays bounded and keeps its error', () => {
   const long = `${'a '.repeat(20000)}Error: deep${' b'.repeat(20000)}`;
-  for (const stdout of [long, `${long}\n${log}`]) {
-    const short = JSON.parse(shrinkText(JSON.stringify(shell({ stdout })))!) as ReturnType<typeof shell>;
-    assert.ok(short.stdout.includes('Error: deep'));
-    assert.ok(short.stdout.length < 6000);
+  for (const [text, fact] of [[broken, 'failed: boom'], [long, 'Error: deep'], [`${long}\n${log}`, 'Error: deep']] as const) {
+    const short = shrinkText(text)!;
+    assert.ok(short.includes(fact));
+    assert.ok(short.length < DEFAULTS.limit * 1.1);
   }
 });
 
-test('many important segments stay in the size limit', () => {
-  const short = shrinkText('error '.repeat(20000))!;
-  assert.ok(short.length < 2400);
-  assert.ok(shrinkText(Array.from({ length: 60 }, () => `error ${'e'.repeat(60)}`).join('\n'))!.length < 2400);
+test('a mark counts the error lines that do not fit', () => {
+  const text = Array.from({ length: 1000 }, (_, i) => `error ${i} ${'e'.repeat(60)}`).join('\n');
+  const short = shrinkText(text)!;
+  assert.ok(short.length < DEFAULTS.limit * 1.1);
+  const marks = [...short.matchAll(/lines (\d+)-(\d+) elided, (\d+) with error words/g)];
+  assert.ok(marks.length > 0);
+  for (const [, from, to, count] of marks) assert.equal(Number(count), Number(to) - Number(from) + 1);
+});
+
+test('a tool call that reads a full text gets it complete', (t) => {
+  const cwd = tempCwd(t);
+  const short = shrinkDeep('s', shell(), undefined, cwd).value.stdout;
+  const input = { command: `sed -n 1,300p ${paths(short)[0]!}` };
+  const event = { hook_event_name: 'PostToolUse', session_id: 's', cwd, tool_name: 'Bash', tool_response: shell() };
+  assert.equal(claudeHook({ ...event, tool_input: input }), '');
+  assert.notEqual(claudeHook({ ...event, tool_input: { command: 'cat log.txt' } }), '');
+  assert.equal(readsOriginal({ command: 'ls packages/mumble/src' }), false);
+  assert.equal(readsOriginal(undefined), false);
 });
 
 test('the Claude hook, shrinkDeep and the pi extension give the same result', (t) => {
@@ -106,7 +118,8 @@ test('the Claude hook, shrinkDeep and the pi extension give the same result', (t
   const result = handlers.get('tool_result')!({ toolName: 'Bash', content }, { cwd }) as { content: { text: string }[] };
   const text = result.content[0]!.text;
   assert.ok(text.endsWith('\nGotcha: a trap'));
-  assert.equal((JSON.parse(text.split('\n')[0]!) as ReturnType<typeof shell>).stderr, deep.stderr);
+  const withoutPath = (stream: string) => stream.replace(ORIGINAL, '');
+  assert.equal(withoutPath((JSON.parse(text.split('\n')[0]!) as ReturnType<typeof shell>).stderr), withoutPath(deep.stderr));
 });
 
 test('a short result does not shrink again', (t) => {

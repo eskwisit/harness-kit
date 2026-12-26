@@ -2,17 +2,20 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { lexicon, loadDictionary, type Lexicon } from '@eskwisit/ste';
+import { DEFAULTS } from './shrink.ts';
 import { VOICES, type Voice } from './voice.ts';
 
-export type Config = { voice: Voice; min: number };
+export type Config = { voice: Voice; limit: number };
 
 export const CONFIG_FILE = join(process.env['XDG_CONFIG_HOME'] ?? join(homedir(), '.config'), 'mumble', 'config.json');
+
+const MIN_LIMIT = 4000;
 
 export function readConfig(file = CONFIG_FILE): Config {
   const raw = parse(file);
   return {
     voice: VOICES.includes(raw.voice as Voice) ? (raw.voice as Voice) : 'ste',
-    min: Number.isFinite(raw.min) ? Math.max(500, Number(raw.min)) : 1200,
+    limit: Number.isFinite(raw.limit) ? Math.max(MIN_LIMIT, Number(raw.limit)) : DEFAULTS.limit,
   };
 }
 

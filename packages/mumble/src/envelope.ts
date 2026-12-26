@@ -1,17 +1,17 @@
-/** The result of a shell command as an object with the text of `stdout`, `stderr` or the two. */
+/** The result of a tool as an object with its text in one or more of the {@link STREAMS}. */
 export type Envelope = Record<string, unknown>;
 
 /** The shell results at the start of a text and the text after them. */
 export type Wrapped = { parts: { value: Envelope; source: string }[]; tail: string };
 
-/** The fields of a shell result that hold long text. */
-export const STREAMS = ['stdout', 'stderr'] as const;
+/** The fields of a tool result that hold long text. */
+export const STREAMS = ['stdout', 'stderr', 'content', 'output'] as const;
 
 /**
- * Tells if a value is the result of a shell command.
+ * Tells if a value is a tool result with its text in a field.
  *
  * @param value - The value.
- * @returns True when the value is an object with a string in `stdout` or `stderr`.
+ * @returns True when the value is an object with a string in one of the {@link STREAMS}.
  */
 export function isEnvelope(value: unknown): value is Envelope {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -59,19 +59,4 @@ export function readEnvelopes(text: string): Wrapped | null {
     from = end;
   }
   return parts.length ? { parts, tail: text.slice(from) } : null;
-}
-
-/**
- * Writes shell results as text with real line breaks.
- *
- * @param wrapped - The shell results and the text after them.
- * @returns For each result, one JSON line with the short fields and then each stream below its name. The text after the results comes last.
- */
-export function readable({ parts, tail }: Wrapped): string {
-  const blocks = parts.flatMap(({ value }) => {
-    const streams = STREAMS.filter((key) => typeof value[key] === 'string' && value[key]);
-    const fields = Object.fromEntries(Object.entries(value).filter(([key]) => !streams.some((s) => s === key)));
-    return [JSON.stringify(fields), ...streams.map((key) => `--- ${key} ---\n${String(value[key])}`)];
-  });
-  return [...blocks, ...(tail.trim() ? [`--- text after the result ---\n${tail.trimStart()}`] : [])].join('\n');
 }

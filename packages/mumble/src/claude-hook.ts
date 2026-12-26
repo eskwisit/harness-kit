@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readConfig, repoVoice, steLexicon, writeConfig, EXEMPT } from './config.ts';
 import { feedback, measure } from './discipline.ts';
-import { shrinkDeep } from './shrink.ts';
+import { readsOriginal, shrinkDeep } from './shrink.ts';
 import { parseSwitch, reminder, section, SHRINK_NOTE, VOICES, type Voice } from './voice.ts';
 
 type Input = {
@@ -13,6 +13,7 @@ type Input = {
   prompt?: string;
   transcript_path?: string;
   tool_name?: string;
+  tool_input?: unknown;
   tool_response?: unknown;
 };
 
@@ -54,8 +55,8 @@ export function handle(input: Input): string {
     if (text) writeFileSync(stateFile(session), feedback(cfg.voice, measure(text, steLexicon()), steLexicon()));
     return '';
   }
-  if (event === 'PostToolUse' && !EXEMPT.has(String(input.tool_name ?? '').toLowerCase())) {
-    const r = shrinkDeep(session, input.tool_response, { min: cfg.min, head: 40, tail: 40, keep: 60 }, input.cwd);
+  if (event === 'PostToolUse' && !EXEMPT.has(String(input.tool_name ?? '').toLowerCase()) && !readsOriginal(input.tool_input)) {
+    const r = shrinkDeep(session, input.tool_response, { limit: cfg.limit }, input.cwd);
     return r.changed ? reply(event, { updatedToolOutput: r.value }) : '';
   }
   return '';

@@ -23,7 +23,10 @@ To change the voice, send `/mumble <voice>`. The voice is kept in `~/.config/mum
 
 - It adds the voice rules to the system instructions and a short reminder to each message.
 - It checks each final reply against the voice.
-- It makes each text tool result of more than 1200 characters shorter. The errors, the start and the end stay.
+- It does not change a tool result of at most 16,000 characters, approximately 4000 tokens. But in the log of a passing test run, a count replaces the names of the tests.
+- In a longer tool result, it first removes colors, expired status text and equal lines that follow each other. If the result is then too long, it cuts full lines from the middle. The start, the end and the lines with error words stay while they are in the limit.
+- Each cut has a mark with the line numbers and the number of removed lines with error words. The full text is on disk, and its path is in the result. When the agent reads that file, mumble does not cut it again.
+- To change the limit, set `limit` in `~/.config/mumble/config.json`. The minimum is 4000. Mumble ignores the old `min` setting.
 - A shell result can be JSON with `stdout` and `stderr`. Mumble makes the two texts shorter by line. The result is correct JSON, and the other fields do not change.
 - When all the tests of a test run are correct, only the summary lines of the test log stay.
 - It keeps the full output in `.hk/mumble/<session>/` of the working folder. The short result gives its path. The agent can read this file without an approval prompt. The folder has a `.gitignore` with `*`, so git ignores the files. Each write removes the files that are older than 7 days. When mumble cannot write to the working folder, it uses a temporary folder that only you can read.

@@ -1,11 +1,11 @@
 import { readConfig, repoVoice, steLexicon, writeConfig, EXEMPT } from './config.ts';
 import { feedback, measure } from './discipline.ts';
 import { addToSystem, remind } from './payload.ts';
-import { shrinkWithOriginal } from './shrink.ts';
+import { readsOriginal, shrinkWithOriginal } from './shrink.ts';
 import { parseSwitch, reminder, section, SHRINK_NOTE, VOICES, type Voice } from './voice.ts';
 
 type Content = { type?: string; text?: string };
-type Event = { prompt?: string; payload?: Record<string, unknown>; message?: { role?: string; content?: Content[] }; toolName?: string; content?: Content[] };
+type Event = { prompt?: string; payload?: Record<string, unknown>; message?: { role?: string; content?: Content[] }; toolName?: string; input?: unknown; content?: Content[] };
 type Ctx = { cwd?: string; ui?: { notify?: (text: string, kind: string) => void } };
 type Pi = {
   on: (event: string, handler: (event: Event, ctx?: Ctx) => unknown) => void;
@@ -39,9 +39,9 @@ function onRequest(state: State, e: Event) {
 }
 
 function onToolResult(state: State, e: Event, cwd?: string) {
-  if (EXEMPT.has(String(e.toolName ?? '').toLowerCase()) || !Array.isArray(e.content)) return undefined;
+  if (EXEMPT.has(String(e.toolName ?? '').toLowerCase()) || !Array.isArray(e.content) || readsOriginal(e.input)) return undefined;
   const text = e.content.filter((c) => c?.type === 'text').map((c) => c.text ?? '').join('\n');
-  const short = text ? shrinkWithOriginal(state.session, text, { min: readConfig().min, head: 40, tail: 40, keep: 60 }, cwd) : null;
+  const short = text ? shrinkWithOriginal(state.session, text, { limit: readConfig().limit }, cwd) : null;
   return short ? { content: [{ type: 'text', text: short }, ...e.content.filter((c) => c?.type !== 'text')] } : undefined;
 }
 

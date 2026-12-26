@@ -74,7 +74,7 @@ test('store gives an absolute path for a relative cwd', (t) => {
 
 test('the original line has the absolute path of the full text', (t) => {
   const cwd = tempCwd(t);
-  const text = Array.from({ length: 300 }, (_, i) => `l${i} ${'y'.repeat(30)}`).join('\n');
+  const text = Array.from({ length: 300 }, (_, i) => `l${i} ${'y'.repeat(90)}`).join('\n');
   const out = shrinkWithOriginal('session-a', text, undefined, relative(process.cwd(), cwd))!;
   const path = join(cwd, '.hk', 'mumble', 'session-a', hashName(text));
   assert.ok(out.endsWith(`original (${text.length} chars): ${path}`));

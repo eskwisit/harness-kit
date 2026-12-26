@@ -9,7 +9,8 @@ const KEEP = 'Keep code, commands, paths, API names, numbers, units and errors e
 const PLAIN = 'Use full sentences for a safety warning, an action that you cannot undo and a question to the user.';
 const LANG = 'Reply in the language of the user.';
 const DIFF = 'For a code change in a reply, show only the changed lines and one or two lines of context.';
-const QUIET = 'Do not write text between routine tool calls. Write one line before a long task and one line with the result.';
+const QUIET = 'Do not write text between routine tool calls. Write one line before a long task.';
+const FACTS = 'Cut words, not facts. The last reply gives each result, number, path, error, failed check and open problem. If short and complete are in conflict, be complete.';
 
 const TEXT: Record<Voice, string[]> = {
   ste: [
@@ -22,6 +23,7 @@ const TEXT: Record<Voice, string[]> = {
     '- Use the active voice, simple tenses and articles. Do not use contractions.',
     '- Use one term for one thing and approved STE words.',
     `- Replace common rejected words: ${hintLine()}.`,
+    `- ${FACTS}`,
     `- ${KEEP}`,
     `- ${DIFF}`,
     `- ${QUIET}`,
@@ -31,6 +33,7 @@ const TEXT: Record<Voice, string[]> = {
     'Terse. Keep all technical facts. Drop the fluff.',
     '- Answer, then reason, then next step. No greeting, hedging, recap or closer.',
     '- Short words. Articles optional when the sentence still reads in one pass. Max 20 words in a sentence.',
+    `- ${FACTS}`,
     `- ${KEEP}`,
     `- ${DIFF}`,
     `- ${QUIET}`,
@@ -42,6 +45,7 @@ const TEXT: Record<Voice, string[]> = {
     '- Fragments fine. Pattern: `[thing] [action] [reason]. [next step].`',
     '- Short words: fix, not "implement a solution for". Common abbreviations fine: DB, auth, config, req, res, fn, impl.',
     '- Arrows for cause and effect: X -> Y. Each fact once. No summary, no closer.',
+    `- ${FACTS}`,
     `- ${KEEP}`,
     `- ${DIFF}`,
     `- ${QUIET}`,
@@ -56,7 +60,7 @@ export function section(voice: Voice, shrinkNote: string): string {
 }
 
 export const SHRINK_NOTE = `## Mumble: shrunk tool output
-"${MARK} N lines elided" marks a cut in a long tool result. Errors stay. The "${MARK} original" line gives the path of the full original: read it when you need it.`;
+"${MARK} lines A-B elided" marks a cut in a very long tool result. The mark counts the lines with error words that it removed. The "${MARK} original" line gives the path of the full original, with the same line numbers: read the lines that you need. Mumble does not change a tool result that has no mark.`;
 
 const REMIND: Record<Voice, string> = {
   ste: `${MARK} Voice STE: answer first, short active sentences, approved words, no filler or recap.`,
