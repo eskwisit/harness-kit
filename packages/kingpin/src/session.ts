@@ -1,21 +1,20 @@
 import { spawn } from 'node:child_process';
 import { existsSync, openSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { git, piAlive, sessionAlive, sessionDir, sessionName, SESSIONS_DIR, type Profile, type SessionCall, type SessionHooks } from '@eskwisit/core';
-import { guardMessage } from './guard-message.ts';
+import { git, sessionDir, SESSIONS_DIR, type Profile, type SessionCall, type SessionHooks } from '@eskwisit/core';
+import { guardMessage, readsOnly } from './guard-message.ts';
 import { keptNotices } from './kept-notices.ts';
 import { keptLine } from './kept-line.ts';
 import { acquireLandLock, withLandLock } from './land-lock.ts';
 import { isMainCheckout } from './is-main-checkout.ts';
 import { moveAside } from './move-aside.ts';
-import { dropSession, readSession, sessionIds, writeSession, type SessionState } from './session-state.ts';
+import { dropSession, readSession, writeSession, type SessionState } from './session-state.ts';
 import { hasWork, sessionWork } from './session-work.ts';
 import { hkDir } from './store.ts';
+import { sweepSessions } from './sweep-sessions.ts';
 import { currentBranch, returnToBranch } from './session-branch.ts';
 import { backendFor, type TreeBackend } from './tree-backend.ts';
 import { withoutSession } from './without-session.ts';
-
-const STALE_MS = 7 * 24 * 3600 * 1000;
 
 /**
  * Starts `hk run` in the background. A running `hk run` holds the run lock and starts new todo tickets itself, so a second one waits for the lock and then finds nothing to do.
@@ -93,20 +92,14 @@ function landLocked(profile: Profile, id: string, run: (root: string) => void): 
   return [...before, ...landing.lines];
 }
 
-const ended = (id: string): boolean => piAlive(id) === false;
-
-function sweep(profile: Profile, keep: string): void {
-  if (!isMainCheckout(profile.root)) return;
-  for (const name of sessionIds(profile.root).filter((i) => i !== sessionName(keep))) {
-    const state = readSession(profile.root, name);
-    if (!state || (!ended(state.id ?? name) && (Date.now() - state.touched < STALE_MS || sessionAlive(state.id ?? name)))) continue;
-    landInto(profile, name, startRun);
-    warn(keptNotices(profile.root, close(profile, name)));
-  }
+function closeEnded(profile: Profile, id: string): string[] {
+  const state = readSession(profile.root, id);
+  if (state && backendFor().isTree(profile.root, state.dir) && hasWork(state)) landInto(profile, id, startRun);
+  return close(profile, id);
 }
 
 /**
- * Makes the worktree of a session, at the state of the main checkout. A session that has a worktree lands its change first.
+ * Makes the worktree of a session, at the state of the main checkout. A session that has a worktree lands its change first. The checkouts of ended sessions go, see {@link sweepSessions}.
  * @param profile The profile of the main checkout.
  * @param id The session id.
  * @returns The lines for the agent that tell the checkout of the session. No lines when hk cannot make a worktree.
@@ -116,8 +109,8 @@ export function startSession(profile: Profile, id: string): string[] {
   const opened = open(profile, id);
   if (!opened) return [];
   const lines = landInto(profile, id, startRun);
-  sweep(profile, id);
-  return [where(opened.dir), ...opened.warnings.map((w) => `Warning: ${w}`), 'hk lands your change in the main checkout at the end of each turn and merges conflicts itself. Do not merge and do not tell the user to merge.', ...lines];
+  const kept = sweepSessions(profile.root, id, (name) => closeEnded(profile, name));
+  return [where(opened.dir), ...opened.warnings.map((w) => `Warning: ${w}`), 'hk lands your change in the main checkout at the end of each turn and merges conflicts itself. Do not merge and do not tell the user to merge.', ...lines, ...kept];
 }
 
 /**
@@ -147,18 +140,18 @@ export function endSession(profile: Profile, id: string, run: (root: string) => 
 }
 
 /**
- * Checks a tool call of a session. The first call that names a file of the main checkout makes the worktree when the session start did not.
+ * Checks a tool call of a session. The first call that changes the main checkout makes the worktree when the session start did not. A read makes no worktree.
  * @param profile The profile of the main checkout.
  * @param id The session id.
  * @param call The tool call.
- * @returns The message that denies the call, or null when the call can run.
+ * @returns The correction of the call, the message that denies it, or null when the call can run.
  */
-export function guardSession(profile: Profile, id: string, call: SessionCall): string | null {
-  if (!isMainCheckout(profile.root)) return null;
-  const state = readSession(profile.root, id);
-  const dir = state && existsSync(state.dir) ? state.dir : sessionDir(profile.root, id);
-  if (!guardMessage(profile.root, dir, call)) return null;
-  const mine = state && existsSync(state.dir) ? dir : open(profile, id)?.dir;
+export function guardSession(profile: Profile, id: string, call: SessionCall): ReturnType<SessionHooks['guard']> {
+  const dir = sessionDir(profile.root, id);
+  if (process.env['HK_TICKET']) return null;
+  if (readsOnly(call.tool)) return existsSync(join(dir, '.git')) ? guardMessage(profile.root, dir, call) : null;
+  if (!guardMessage(profile.root, dir, call) || !isMainCheckout(profile.root)) return null;
+  const mine = existsSync(dir) && readSession(profile.root, id) ? dir : open(profile, id)?.dir;
   return mine ? guardMessage(profile.root, mine, call) : null;
 }
 

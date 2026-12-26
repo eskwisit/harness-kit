@@ -11,6 +11,8 @@ import { list } from '../src/store.ts';
 
 const FILE = 'a\nb\nc\nd\ne\n';
 
+const says = (verdict: ReturnType<typeof guardSession>): string => (typeof verdict === 'string' ? verdict : (verdict?.reason ?? ''));
+
 function setup() {
   const r = repo({ 'a.txt': FILE, 'b.txt': 'b\n' });
   const profile = r.profile();
@@ -67,23 +69,23 @@ test('two sessions that change the same line: the second goes to a merger ticket
   assert.equal(git(r.root, ['status', '--porcelain']).includes('<<<<'), false);
 });
 
-test('guardSession denies a file of the main checkout and gives the path in the session worktree', () => {
+test('guardSession stops a file of the main checkout and gives the path in the session worktree', () => {
   const { r, profile, dir } = setup();
   startSession(profile, 's1');
   const edit = guardSession(profile, 's1', { tool: 'Edit', paths: [join(r.root, 'a.txt')] });
-  assert.match(edit ?? '', new RegExp(`Use ${join(dir('s1'), 'a.txt')} instead of ${join(r.root, 'a.txt')}`));
+  assert.match(says(edit), new RegExp(`Use ${join(dir('s1'), 'a.txt')} instead of ${join(r.root, 'a.txt')}`));
   assert.equal(guardSession(profile, 's1', { tool: 'Edit', paths: [join(dir('s1'), 'a.txt')] }), null);
   assert.equal(guardSession(profile, 's1', { tool: 'Edit', paths: ['/elsewhere/a.txt'] }), null);
-  assert.match(guardSession(profile, 's1', { tool: 'Bash', command: 'pnpm test', cwd: r.root }) ?? '', /cd .* && <command>/);
+  assert.match(says(guardSession(profile, 's1', { tool: 'Bash', command: 'pnpm test', cwd: r.root })), /cd .* && <command>/);
   assert.equal(guardSession(profile, 's1', { tool: 'Bash', command: 'pnpm test', cwd: dir('s1') }), null);
   assert.equal(guardSession(profile, 's1', { tool: 'Bash', command: `cd ${dir('s1')} && ls`, cwd: r.root }), null);
 });
 
-test('guardSession makes the worktree at the first denied change when the session start did not', () => {
+test('guardSession makes the worktree at the first change of the main checkout when the session start did not', () => {
   const { r, profile, dir } = setup();
   assert.equal(guardSession(profile, 's9', { tool: 'Edit', paths: ['/elsewhere/x'] }), null);
   assert.equal(existsSync(dir('s9')), false);
-  assert.match(guardSession(profile, 's9', { tool: 'Edit', paths: [join(r.root, 'a.txt')] }) ?? '', /Your checkout is/);
+  assert.match(says(guardSession(profile, 's9', { tool: 'Edit', paths: [join(r.root, 'a.txt')] })), /Your checkout is/);
   assert.equal(existsSync(dir('s9')), true);
 });
 

@@ -1,18 +1,21 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, realpathSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative } from 'node:path';
-import { gitLimits, SESSIONS_DIR, type SessionCall } from '@eskwisit/core';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { isAbsolute, join, relative, sep } from 'node:path';
+import { gitLimits, SESSIONS_DIR, type SessionCall, type SessionHooks } from '@eskwisit/core';
+import { guardShell } from './guard-shell.ts';
+import { inside, real } from './real-path.ts';
 
-function real(path: string): string {
-  if (existsSync(path)) return realpathSync(path);
-  const parent = dirname(path);
-  return parent === path ? path : join(real(parent), basename(path));
-}
+type Verdict = ReturnType<SessionHooks['guard']>;
 
-const inside = (dir: string, path: string): boolean => {
-  const rel = relative(dir, path);
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
-};
+const READS = new Set(['Read', 'Grep', 'Glob']);
+
+/**
+ * Tells if a tool only reads files.
+ * @param tool The tool name.
+ * @returns True for Read, Grep and Glob.
+ */
+export const readsOnly = (tool: string): boolean => READS.has(tool);
 
 const ignored = (main: string, path: string): boolean => {
   try {
@@ -23,38 +26,65 @@ const ignored = (main: string, path: string): boolean => {
   }
 };
 
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 const where = (dir: string) => `Your checkout is ${dir}.`;
 
-function pathMessage(main: string, dir: string, call: SessionCall): string | null {
-  const root = real(main);
-  const mine = real(dir);
-  for (const file of call.paths) {
-    const abs = real(isAbsolute(file) ? file : join(call.cwd ?? main, file));
-    if (!inside(root, abs) || inside(mine, abs) || ignored(main, abs)) continue;
-    const rel = relative(root, abs);
-    if (rel.startsWith(SESSIONS_DIR)) return `${where(dir)} ${file} is in the checkout of another session. Read and edit files only in ${dir}.`;
-    return `${where(dir)} Use ${join(dir, rel)} instead of ${file}. Read and edit files only in ${dir}.`;
-  }
-  return null;
+const use = (dir: string, target: string, file: string) => `${where(dir)} Use ${target} instead of ${file}. Read and edit files only in ${dir}.`;
+
+function absolute(main: string, call: SessionCall, file: string): string {
+  if (file.startsWith('~/')) return join(homedir(), file.slice(2));
+  return isAbsolute(file) ? file : join(call.cwd ?? main, file);
 }
 
-function shellMessage(main: string, dir: string, call: SessionCall): string | null {
-  const command = call.command ?? '';
-  if (command.includes(dir) || command.includes(real(dir))) return null;
-  if (call.cwd && inside(real(dir), real(call.cwd))) return null;
-  const inMain = call.cwd ? inside(real(main), real(call.cwd)) : false;
-  const named = new RegExp(`${escape(main)}/(?!${escape(SESSIONS_DIR)})`).test(command);
-  return inMain || named ? `${where(dir)} Run every command in ${dir}: start the command with: cd ${dir} && <command>` : null;
+const top = (rel: string) => rel.split(sep)[0] ?? '';
+
+function guardRead(main: string, dir: string, call: SessionCall): Verdict {
+  const root = real(main);
+  const mine = real(dir);
+  const files = call.paths.length || call.tool === 'Read' ? call.paths : [call.cwd ?? main];
+  let reason = '';
+  const paths = files.map((file) => {
+    const abs = real(absolute(main, call, file));
+    const rel = relative(root, abs);
+    const target = join(dir, rel);
+    if (!inside(root, abs) || inside(mine, abs) || [SESSIONS_DIR, '.git'].includes(top(rel))) return file;
+    if (!existsSync(target) || real(target) === abs) return file;
+    reason ||= use(dir, target, file);
+    return target;
+  });
+  return reason ? { reason, paths } : null;
+}
+
+function guardWrite(main: string, dir: string, call: SessionCall): Verdict {
+  const root = real(main);
+  const mine = real(dir);
+  const paths: string[] = [];
+  let reason = '';
+  for (const file of call.paths) {
+    const abs = real(absolute(main, call, file));
+    if (!inside(root, abs) || inside(mine, abs) || ignored(main, abs)) {
+      paths.push(file);
+      continue;
+    }
+    const rel = relative(root, abs);
+    if (top(rel) === SESSIONS_DIR) return `${where(dir)} ${file} is in the checkout of another session. Read and edit files only in ${dir}.`;
+    const target = join(dir, rel);
+    const unclear = top(rel) === '.git' || file.startsWith('@') || (existsSync(abs) && !existsSync(target));
+    if (unclear) return use(dir, target, file);
+    reason ||= use(dir, target, file);
+    paths.push(target);
+  }
+  return reason ? { reason, paths } : null;
 }
 
 /**
- * Tells why a tool call must not run: it reads or changes a file of the main checkout, or runs a command there, outside the session worktree.
+ * Checks where a tool call works: it must read and change the files of the session worktree, and run commands there, not in the main checkout.
+ * A read of a file that only the main checkout has can run.
  * @param main The main checkout.
  * @param dir The session worktree.
  * @param call The tool call.
- * @returns The message for the agent with the path inside the session worktree, or null when the call can run.
+ * @returns The correction of the call, the message that denies it when no correction is clear, or null when the call can run.
  */
-export const guardMessage = (main: string, dir: string, call: SessionCall): string | null =>
-  call.tool === 'Bash' ? shellMessage(main, dir, call) : pathMessage(main, dir, call);
+export function guardMessage(main: string, dir: string, call: SessionCall): Verdict {
+  if (call.tool === 'Bash') return guardShell(main, dir, call);
+  return readsOnly(call.tool) ? guardRead(main, dir, call) : guardWrite(main, dir, call);
+}

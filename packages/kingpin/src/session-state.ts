@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { sessionName } from '@eskwisit/core';
 import { hkDir } from './store.ts';
 
-/** What hk keeps for one session worktree: its folder, the tree of the main checkout that the worktree last matched, the time of the last landing, the branch that the main checkout was on at the start, the commit that the session worktree last matched, and the session id of the agent. Old states have no branch, no base commit and no id. */
-export type SessionState = { dir: string; base: string; touched: number; branch?: string; baseCommit?: string; id?: string };
+/** What hk keeps for one session worktree: its folder, the tree of the main checkout that the worktree last matched, the time of the last landing, the branch that the main checkout was on at the start, the commit that the session worktree last matched, the session id of the agent, and the time when a sweep last kept the worktree. Old states have no branch, no base commit and no id. */
+export type SessionState = { dir: string; base: string; touched: number; branch?: string; baseCommit?: string; id?: string; swept?: number };
 
 const folder = (root: string) => join(hkDir(root), 'sessions');
 
