@@ -1,4 +1,5 @@
-import ts from 'typescript';
+import type ts from 'typescript';
+import { loadTypescript } from './load-typescript.ts';
 
 const MAX_CACHED = 200;
 const cache = new Map<string, ts.SourceFile>();
@@ -13,6 +14,7 @@ export function parse(path: string, text: string): ts.SourceFile {
   const hit = cache.get(path);
   if (hit && hit.text === text) return hit;
   if (cache.size >= MAX_CACHED) cache.clear();
+  const ts = loadTypescript();
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   cache.set(path, source);
   return source;

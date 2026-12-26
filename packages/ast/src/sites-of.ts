@@ -1,5 +1,6 @@
-import ts from 'typescript';
+import type ts from 'typescript';
 import type { MarkerSite } from '@eskwisit/core';
+import { loadTypescript } from './load-typescript.ts';
 
 /** One part of a code file that can hold a bypass marker: its kind, its text and its start position. */
 export type Site = { site: MarkerSite; text: string; pos: number };
@@ -10,6 +11,7 @@ export type Site = { site: MarkerSite; text: string; pos: number };
  * @returns The sites, each comment one time.
  */
 export function sitesOf(source: ts.SourceFile): Site[] {
+  const ts = loadTypescript();
   const text = source.text;
   const out: Site[] = [];
   const seen = new Set<number>();
@@ -33,6 +35,7 @@ export function sitesOf(source: ts.SourceFile): Site[] {
 }
 
 function siteOf(node: ts.Node): Site | null {
+  const ts = loadTypescript();
   if (ts.isStringLiteral(node) || ts.isTemplateLiteralToken(node) || ts.isJsxText(node)) return { site: 'string', text: node.getText(), pos: node.getStart() };
   if (ts.isCallExpression(node)) return { site: 'call', text: `${node.expression.getText()}(`, pos: node.getStart() };
   if (node.kind === ts.SyntaxKind.AnyKeyword) return { site: 'any', text: 'any', pos: node.getStart() };
