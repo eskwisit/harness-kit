@@ -1,15 +1,17 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { dirtyHashes, git, hkCommand, load, loadPlugins, PROFILE_FILE, readBaseline, resolveBase, snapshot, splitByBaseline, type Command } from '@eskwisit/core';
+import { git, hkCommand, load, loadPlugins, PROFILE_FILE, resolveBase, snapshot, type Command } from '@eskwisit/core';
 import { checkProse, defaultLexicon, dictionaryPath, extract, isCodeFile, SOFTWARE_TERMS } from '@eskwisit/ste';
 import { agentHook, type RawInput } from './adapters/index.ts';
 import { approve, commandKey, grant } from './approvals.ts';
 import { failureOutput } from './hook-warning.ts';
 import { failureWarning } from './install-hint.ts';
 import { gate } from './gate.ts';
+import { gateFiles } from './gate-files.ts';
 import { startJob, waitJob } from './gate-job.ts';
 import { withGateLock } from './gate-lock.ts';
+import { releaseGotchas, resetGotchas } from './gotcha-seen.ts';
 import { learnFromGate } from './learn-from-gate.ts';
 import { psCommand } from './ps-command.ts';
 
@@ -29,7 +31,7 @@ const gateCommand: Command = async (args, ctx) => {
   const plugins = await loadPlugins(profile.root, profile.plugins);
   const checks = Object.assign({}, ...plugins.map((p) => p.checks ?? {}));
   const progress = (line: string) => void process.stderr.write(`${line}\n`);
-  const files = ticket ? undefined : gateFiles(profile.root, role, base, positionals.slice(1), ctx.out);
+  const files = ticket ? undefined : gateFiles(profile, { role, base, given: positionals.slice(1) }, ctx.out);
   const run = () => gate(profile, { role, base, files, ref: ticket ? 'HEAD' : undefined, scope: ticket?.paths, commands: !values['no-commands'], fast: values.fast, checks, progress });
   const proof = ticket ? await run() : await withGateLock(profile.root, role, () => snapshot(profile.root, base).tree, run, ctx.out);
   if (values.json) ctx.out(JSON.stringify(proof));
@@ -50,15 +52,6 @@ function background(root: string, args: string[], out: (line: string) => void, c
   const id = startJob(root, args.filter((a) => a !== '--background'));
   out(`gate job ${id} started. Wait with: ${cli} gate --wait ${id}`);
   return 0;
-}
-
-function gateFiles(root: string, role: string, base: string, given: string[], out: (line: string) => void): string[] | undefined {
-  if (given.length) return given.map((f) => relative(root, resolve(f)));
-  const baseline = readBaseline(root, role, base);
-  if (!baseline) return undefined;
-  const { skipped, checked } = splitByBaseline(baseline, dirtyHashes(root, base));
-  out(`gate ${role}: skipped ${skipped.length} pre-existing change${skipped.length === 1 ? '' : 's'} from the baseline of hk context`);
-  return checked;
 }
 
 const ticketFile = (root: string, name: string) => join(git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'hk', 'tickets', name);
@@ -96,9 +89,12 @@ const hookCommand: Command = async (args, ctx) => {
   const agent = values.agent ?? 'claude';
   const text = readFileSync(0, 'utf8').trim();
   try {
-    const out = await agentHook(agent, (text ? JSON.parse(text) : {}) as RawInput, ctx.root());
+    const raw = (text ? JSON.parse(text) : {}) as RawInput;
+    resetGotchas(raw);
+    const out = await agentHook(agent, raw, ctx.root());
     if (out) ctx.out(JSON.stringify(out));
   } catch (e) {
+    releaseGotchas();
     const reason = e instanceof Error ? e.message : String(e);
     process.stderr.write(`hk hook: ${reason}\n`);
     const warning = failureOutput(agent, text, failureWarning(ctx.root(), reason.split('\n')[0] ?? reason));
@@ -125,7 +121,7 @@ const approveCommand: Command = async (args, ctx) => {
 
 /** The hk subcommands of the gate harness. */
 export const commands: Record<string, Command> = {
-  gate: Object.assign(gateCommand, { help: 'hk gate [role] [files...] [--background] [--fast]: Run the checks of the gate for a role. Give files to check only those files. Without files, the gate does not check the changes that existed when hk context --role started. Exit 1 if a check fails. --fast runs only format, style and lint, not test and build; it has no effect for role all. --background starts a job and returns at once. hk gate --wait <id> waits at most 40 s; exit 75 means the job still runs.' }),
+  gate: Object.assign(gateCommand, { help: 'hk gate [role] [files...] [--background] [--fast]: Run the checks of the gate for a role. Give files to check only those files. Without files, the gate does not check the changes that existed when hk context --role started, or the files that another agent changed. Exit 1 if a check fails. --fast runs only format, style and lint, not test and build; it has no effect for role all. --background starts a job and returns at once. hk gate --wait <id> waits at most 40 s; exit 75 means the job still runs.' }),
   ps: Object.assign(psCommand, { help: 'hk ps [--json] [--kill <pid>]: List the processes that hk started for this repo. --kill stops one of them.' }),
   ste: Object.assign(steCommand, { help: 'hk ste [files]: Check the prose of files against the ASD-STE100 rules. Code files are not checked.' }),
   hook: Object.assign(hookCommand, { help: 'hk hook: Run as an agent hook. Read the hook event from stdin.' }),

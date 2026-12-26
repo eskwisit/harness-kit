@@ -43,5 +43,8 @@ export async function agentHook(agent: string, raw: RawInput, root: string): Pro
   process.env['HK_AGENT_BY'] ||= agent;
   const n = adapter.input(raw);
   const out = await claudeHook(n.input, n.root ?? root);
-  return adapter.output(NO_ASK.has(agent) && granted(out, n.input, n.root ?? root) ? null : out, n.input, raw);
+  const next = parts(out).updated;
+  const input = next ? { ...n.input, tool_input: next } : n.input;
+  if (!NO_ASK.has(agent) || !granted(out, input, n.root ?? root)) return adapter.output(out, input, raw);
+  return adapter.output(next ? { hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: next } } : null, input, raw);
 }

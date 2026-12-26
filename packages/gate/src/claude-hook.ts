@@ -9,7 +9,7 @@ import { steEditFindings } from './ste-edit-findings.ts';
 import { steRules } from './ste-rules.ts';
 import { postTool } from './post-tool.ts';
 import { syncClaudeProject } from './sync-claude-project.ts';
-import { openSession, sessionEnd, sessionGuard, sessionLand, sessionStart, takeSessionNews, workProfile } from './session-hook.ts';
+import { guardedCall, openSession, sessionEnd, sessionLand, sessionStart, takeSessionNews, workProfile } from './session-hook.ts';
 import { CHANGE_TOOLS, WRITE_TOOLS } from './tool-sets.ts';
 import { agentNews, agentStart, withNews } from './agent-hook.ts';
 import { delegateHint } from './delegate-hint.ts';
@@ -17,7 +17,7 @@ import { delegateGuard } from './delegate-guard.ts';
 import { contextGuard, contextSeen } from './context-guard.ts';
 import { endSessionTemp } from './end-session-temp.ts';
 
-/** The JSON that Claude Code sends to a command hook on stdin. */
+/** The JSON that Claude Code sends to a command hook on stdin. The hk adapters add `rewrites`: it tells if the agent uses `updatedInput` of the hook output. */
 export type HookInput = {
   hook_event_name?: string;
   session_id?: string;
@@ -27,6 +27,7 @@ export type HookInput = {
   tool_use_id?: string;
   tool_response?: unknown;
   cwd?: string;
+  rewrites?: boolean;
 };
 
 export { postTool, type HookState };
@@ -121,7 +122,7 @@ const contextOutput = (event: string, parts: (string | null)[]) => {
 
 /**
  * Handles one Claude Code hook event for the repo: SessionStart, PreToolUse, PostToolUse, UserPromptSubmit, Stop or SessionEnd.
- * With session worktrees, the agent works in the worktree of its session: the checks run there, a tool call outside it is denied,
+ * With session worktrees, the agent works in the worktree of its session: the checks run there, a tool call outside it is corrected or denied,
  * the Stop event lands its change into the main checkout and SessionEnd removes it.
  * @param input - The hook input.
  * @param root - The repo root. In a session worktree, the main checkout is used.
@@ -138,13 +139,8 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
     endSessionTemp(input.session_id ?? 'default', [input.cwd ?? root, sess?.dir, main.root]);
     return null;
   }
+  if (event === 'PreToolUse') return guardedCall(sess, input, (call) => beforeTool(workProfile(sess, main, user), call));
   const profile = workProfile(sess, main, user);
-  if (event === 'PreToolUse') {
-    baseline(profile, input);
-    const out = sessionGuard(sess, input) ?? contextGuard(profile, input) ?? preTool(profile, input) ?? delegateGuard(profile, input);
-    if (!out) contextSeen(input);
-    return out ?? agentStart(profile.root, input);
-  }
   if (!['SessionStart', 'PostToolUse', 'UserPromptSubmit', 'Stop'].includes(event)) return null;
   const session = input.session_id ?? 'default';
   const state = readState(session);
@@ -164,6 +160,13 @@ export async function claudeHook(input: HookInput, root: string): Promise<object
   }
   writeState(session, state);
   return out;
+}
+
+function beforeTool(profile: Profile, input: HookInput): object | null {
+  baseline(profile, input);
+  const out = contextGuard(profile, input) ?? preTool(profile, input) ?? delegateGuard(profile, input);
+  if (!out) contextSeen(input);
+  return out ?? agentStart(profile.root, input);
 }
 
 function context(profile: Profile, plugins: Plugin[], input: HookInput, state: HookState, checks: Record<string, Check>): object | null {

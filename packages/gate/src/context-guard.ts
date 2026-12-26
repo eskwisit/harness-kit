@@ -7,7 +7,16 @@ import { WRITE_TOOLS } from './tool-sets.ts';
 
 const CONTEXT_COMMAND = /^(?:\w+=\S*\s+)*(?:(?:pnpm|npx|yarn)\s+(?:exec\s+)?(?:--\S+\s+)*)?(?:\S*\/)?hk\s+context(?:\s|$)|^(?:\w+=\S*\s+)*node\s+(?:\S+\s+)*\S*cli\.[cm]?[jt]s\s+context(?:\s|$)/;
 
-const isContext = (command: string) => command.split(/&&|\|\||[;|&\n]/).some((part) => CONTEXT_COMMAND.test(part.trim()));
+const contextParts = (command: string) => command.split(/&&|\|\||[;|&\n]/).filter((part) => CONTEXT_COMMAND.test(part.trim()));
+
+const isContext = (command: string) => contextParts(command).length > 0;
+
+/**
+ * Gives the roles that a shell command takes with `hk context --role`.
+ * @param command - The shell command.
+ * @returns The role ids.
+ */
+export const contextRoles = (command: string): string[] => contextParts(command).flatMap((part) => /--role[=\s]+["']?([\w-]+)/.exec(part)?.[1] ?? []);
 
 const sessionOf = (input: HookInput) => input.session_id ?? 'default';
 

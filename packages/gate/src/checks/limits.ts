@@ -1,6 +1,7 @@
-import ts from 'typescript';
+import type ts from 'typescript';
 import { git, llmMarkdown } from '@eskwisit/core';
 import type { Limits } from '@eskwisit/core';
+import { loadTypescript } from '../load-typescript.ts';
 import { finding, live, type Check, type Finding } from './types.ts';
 
 export function kindOf(path: string): keyof Limits | null {
@@ -39,6 +40,7 @@ function baseText(input: Parameters<Check>[0], path: string): string {
 
 function functions(path: string, text: string, max: number, input: Parameters<Check>[0]): Finding[] {
   const touched = new Set((input.snap.added.get(path) ?? []).map((a) => a.line));
+  const ts = loadTypescript();
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   const out: Finding[] = [];
   const visit = (node: ts.Node) => {
@@ -56,6 +58,7 @@ function functions(path: string, text: string, max: number, input: Parameters<Ch
 }
 
 function isFunction(node: ts.Node): boolean {
+  const ts = loadTypescript();
   return (
     ts.isFunctionDeclaration(node) ||
     ts.isMethodDeclaration(node) ||
@@ -68,6 +71,7 @@ function isFunction(node: ts.Node): boolean {
 }
 
 function isSpecBlock(node: ts.Node): boolean {
+  const ts = loadTypescript();
   const call = node.parent;
   if (!call || !ts.isCallExpression(call)) return false;
   const callee = call.expression.getText();

@@ -18,25 +18,30 @@ function fake() {
   return { calls, ended, plugins };
 }
 
+type Denied = { deny: { hookSpecificOutput: { permissionDecision: string; permissionDecisionReason: string } } };
+
 const edit = (file_path: string) => ({ hook_event_name: 'PreToolUse', session_id: 's1', tool_name: 'Edit', tool_input: { file_path } });
 
 test('sessionGuard denies an edit outside the session worktree with the message of the session hook', () => {
   const { calls, plugins } = fake();
   const session = openSession(repo().profile(), plugins, edit('/main/a.ts'));
-  const out = sessionGuard(session, edit('/main/a.ts')) as { hookSpecificOutput: { permissionDecision: string; permissionDecisionReason: string } };
+  const { deny: out } = sessionGuard(session, edit('/main/a.ts')) as Denied;
   assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
   assert.equal(out.hookSpecificOutput.permissionDecisionReason, 'use /w/s1/a.ts');
   assert.deepEqual(calls[0]?.paths, ['/main/a.ts']);
-  assert.equal(sessionGuard(session, edit('/w/s1/a.ts')), null);
+  const good = edit('/w/s1/a.ts');
+  assert.deepEqual(sessionGuard(session, good), { input: good });
 });
 
-test('sessionGuard sends the command and the folder of a Bash call, and ignores Read', () => {
+test('sessionGuard sends the command and the folder of a Bash call, checks Read, and ignores other tools', () => {
   const { calls, plugins } = fake();
   const session = openSession(repo().profile(), plugins, edit('/x'));
   sessionGuard(session, { tool_name: 'Bash', tool_input: { command: 'ls' }, cwd: '/main' });
   assert.deepEqual(calls[0], { tool: 'Bash', paths: [], command: 'ls', cwd: '/main' });
-  assert.equal(sessionGuard(session, { tool_name: 'Read', tool_input: { file_path: '/main/a.ts' } }), null);
-  assert.equal(calls.length, 1);
+  assert.ok('deny' in sessionGuard(session, { tool_name: 'Read', tool_input: { file_path: '/main/a.ts' } }));
+  assert.equal(calls.length, 2);
+  assert.ok('input' in sessionGuard(session, { tool_name: 'Task', tool_input: { prompt: '/main/a.ts' } }));
+  assert.equal(calls.length, 2);
 });
 
 test('openSession gives no session when worktrees.sessions is false, worktrees.exclude has **, or the agent gives no session id', () => {
@@ -47,7 +52,7 @@ test('openSession gives no session when worktrees.sessions is false, worktrees.e
   assert.equal(openSession({ ...profile, worktrees: { ...profile.worktrees, exclude: ['**'] } }, plugins, edit('/x')), null);
   assert.equal(openSession(profile, plugins, { hook_event_name: 'Stop' }), null);
   assert.equal(openSession(profile, [{}], edit('/x')), null);
-  assert.equal(sessionGuard(null, edit('/main/a.ts')), null);
+  assert.ok('input' in sessionGuard(null, edit('/main/a.ts')));
 });
 
 test('the start gives the checkout, the landing waits for the next prompt, and the end calls the hook', () => {
@@ -69,5 +74,5 @@ test('a subagent call with the session id of its parent opens the same session a
   const child = openSession(main, plugins, { ...edit('/main/a.ts'), agent_id: 'sub-1' } as ReturnType<typeof edit>);
   assert.equal(child?.id, parent?.id);
   assert.equal(child?.dir, parent?.dir);
-  assert.ok(sessionGuard(child, edit('/main/a.ts')));
+  assert.ok('deny' in sessionGuard(child, edit('/main/a.ts')));
 });

@@ -1,4 +1,5 @@
-import ts from 'typescript';
+import type ts from 'typescript';
+import { loadTypescript } from '../load-typescript.ts';
 import { attachedJsdoc } from './jsdoc.ts';
 import { finding, live, type Check, type Finding } from './types.ts';
 
@@ -21,6 +22,7 @@ function lineOf(text: string, pos: number): number {
 }
 
 function scanTs(path: string, text: string): Finding[] {
+  const ts = loadTypescript();
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   const seen = new Map<number, string>();
   const collect = (pos: number) => {

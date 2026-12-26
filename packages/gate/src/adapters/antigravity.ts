@@ -23,7 +23,7 @@ function event(raw: RawInput): string {
 
 const inject = (text: string) => (text ? { injectSteps: [{ systemMessage: { systemMessage: text } }] } : null);
 
-/** The hook adapter of Antigravity. Antigravity uses camelCase fields, its own tool names and steps that it injects before a model call. */
+/** The hook adapter of Antigravity. Antigravity uses camelCase fields, its own tool names and steps that it injects before a model call. hk has no proof that Antigravity uses a changed tool input, so the session guard denies. */
 export const antigravity: Adapter = {
   input(raw) {
     const call = (raw['toolCall'] ?? {}) as { id?: string; name?: string; args?: Record<string, unknown> };
@@ -36,6 +36,7 @@ export const antigravity: Adapter = {
       ...(call.id ? { tool_use_id: call.id } : {}),
       ...(str(raw, 'error') ? { tool_response: { error: str(raw, 'error') } } : {}),
       stop_hook_active: raw['continuationActive'] === true,
+      rewrites: false,
     };
     return { input, ...(root ? { root } : {}) };
   },

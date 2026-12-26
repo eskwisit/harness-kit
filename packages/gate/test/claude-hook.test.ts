@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { load, sync } from '@eskwisit/core';
 import { repo } from '@eskwisit/core/testing';
@@ -34,30 +35,33 @@ test('postTool gives the gotchas of a folder one time in a session', () => {
   const r = repo();
   const profile = r.profile();
   const state: HookState = { folders: [], blocks: 0 };
-  const read = { hook_event_name: 'PostToolUse', tool_name: 'Read', tool_input: { file_path: `${r.root}/src/a.ts` } };
-  assert.match(postTool(profile, read, state, (paths) => [`- gotcha for ${paths[0]}`]) ?? '', /Gotchas for src:\n- gotcha for src\/a\.ts/);
-  assert.equal(postTool(profile, read, state, () => ['- x']), null);
+  const lines = (paths: string[]) => [`- gotcha for ${paths[0]}`];
+  const read = { hook_event_name: 'PostToolUse', session_id: randomUUID(), tool_name: 'Read', tool_input: { file_path: `${r.root}/src/a.ts` } };
+  assert.match(postTool(profile, read, state, lines) ?? '', /Gotchas for src:\n- gotcha for src\/a\.ts/);
+  assert.equal(postTool(profile, read, state, lines), null);
   assert.equal(postTool(profile, { ...read, tool_name: 'Grep' }, { folders: [], blocks: 0 }, () => ['- x']), null);
 });
 
 test('postTool gives the gotchas of the repo files that a Bash command names', () => {
   const r = repo({ 'src/a.ts': '', 'lib/b.ts': '' });
-  const bash = (command: string) => ({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command } });
+  const session_id = randomUUID();
+  const lines = (paths: string[]) => paths.map((p) => `- for ${p}`);
+  const bash = (command: string) => ({ hook_event_name: 'PostToolUse', session_id, tool_name: 'Bash', tool_input: { command } });
   const state: HookState = { folders: [], blocks: 0 };
-  const out = postTool(r.profile(), bash('cat src/a.ts; sed -n 1p lib/b.ts > /dev/null'), state, (paths) => paths.map((p) => `- for ${p}`));
+  const out = postTool(r.profile(), bash('cat src/a.ts; sed -n 1p lib/b.ts > /dev/null'), state, lines);
   assert.equal(out, 'Gotchas for src, lib:\n- for src/a.ts\n- for lib/b.ts');
-  assert.equal(postTool(r.profile(), bash('cat src/a.ts'), state, () => ['- x']), null);
+  assert.equal(postTool(r.profile(), bash('cat src/a.ts'), state, lines), null);
   assert.equal(postTool(r.profile(), bash('echo hello -n'), { folders: [], blocks: 0 }, () => ['- x']), null);
 });
 
-test('postTool prints a gotcha line one time in a session, also for ancestor gotchas and an old state', () => {
+test('postTool prints a gotcha line one time in a session, also for ancestor gotchas', () => {
   const r = repo({ 'src/a.ts': '', 'lib/b.ts': '' });
-  const read = (f: string) => ({ hook_event_name: 'PostToolUse', tool_name: 'Read', tool_input: { file_path: `${r.root}/${f}` } });
+  const session_id = randomUUID();
+  const read = (f: string) => ({ hook_event_name: 'PostToolUse', session_id, tool_name: 'Read', tool_input: { file_path: `${r.root}/${f}` } });
   const state = { folders: [], blocks: 0 } as HookState;
   const lines = (paths: string[]) => ['- root', ...(paths[0]?.startsWith('lib') ? ['- lib'] : [])];
   assert.equal(postTool(r.profile(), read('src/a.ts'), state, lines), 'Gotchas for src:\n- root');
   assert.equal(postTool(r.profile(), read('lib/b.ts'), state, lines), 'Gotchas for lib:\n- lib');
-  assert.deepEqual(state.folders, ['src', 'lib']);
   assert.equal(postTool(r.profile(), read('src/a.ts'), state, lines), null);
 });
 

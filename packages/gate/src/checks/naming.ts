@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import ts from 'typescript';
+import { loadTypescript } from '../load-typescript.ts';
 import { finding, type Check, type Finding } from './types.ts';
 
 const SKIP = /(\.spec|\.test|\.d|\.cy|\.config)\.ts$|\/i18n\/|(^|\/)(index|main|test-setup|polyfills)\.ts$/;
@@ -30,6 +30,7 @@ function check(path: string, text: string): Finding[] {
 }
 
 function exportsOf(path: string, text: string): { name: string; kind: string }[] {
+  const ts = loadTypescript();
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   return source.statements.flatMap((s) => {
     const exported = ts.canHaveModifiers(s) && ts.getModifiers(s)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);

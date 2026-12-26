@@ -18,9 +18,9 @@ function tool(input: HookInput): HookInput {
   return { ...input, tool_name: 'Agent', tool_input: { ...t, description: str(t, 'description', 'message', 'prompt', 'task'), subagent_type: str(t, 'agent_type', 'agent') } };
 }
 
-/** The hook adapter of Codex. Codex sends Claude Code hook data, with `apply_patch` and `spawn_agent` tools and no `ask` decision. */
+/** The hook adapter of Codex. Codex sends Claude Code hook data, with `apply_patch` and `spawn_agent` tools and no `ask` decision. hk has no proof that Codex uses a changed tool input, so the session guard denies. */
 export const codex: Adapter = {
-  input: (raw: RawInput) => ({ input: tool(raw as HookInput) }),
+  input: (raw: RawInput) => ({ input: { ...tool(raw as HookInput), rewrites: false } }),
   output(out, input) {
     const p = parts(out);
     if (input.hook_event_name !== 'PreToolUse' || p.permission !== 'ask') return out;

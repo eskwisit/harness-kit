@@ -2,9 +2,11 @@ import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import type { Profile } from '@eskwisit/core';
 import type { HookInput } from './claude-hook.ts';
+import { claimGotcha } from './gotcha-seen.ts';
 import type { HookState } from './hook-state.ts';
 import { filePaths, relPath } from './paths.ts';
 import { READ_TOOLS } from './tool-sets.ts';
+import { recordWork } from './write-ledger.ts';
 
 function toolPaths(root: string, input: HookInput): string[] {
   if (input.tool_name !== 'Bash') return READ_TOOLS.has(input.tool_name ?? '') ? filePaths(input.tool_input) : [];
@@ -13,28 +15,25 @@ function toolPaths(root: string, input: HookInput): string[] {
 }
 
 /**
- * Gives the gotchas of the folders of the files that the agent reads or changes, one time for each folder in a session. A line that the session printed before is not printed again.
+ * Records the work of the agent in the write ledger, and gives the gotchas of the folders of the files that the agent reads or changes.
+ * Each agent of a session gets a gotcha one time: again when its text changes, after a context compaction, or after 2 hours when the host does not tell hk about a compaction.
  * For a Bash call, the files are the words of the command that are files of the repo.
  * @param profile - The repo profile.
  * @param input - The hook input.
- * @param state - The session state. The new folders are added to it.
+ * @param _state - The session state. The gotchas shown are not in it, because all the agents of a session share it.
  * @param gotchas - Gives the context lines of the plugins for some paths.
  * @returns The context text, or null when there is no new gotcha.
  */
-export function postTool(profile: Profile, input: HookInput, state: HookState, gotchas: (paths: string[]) => string[]): string | null {
+export function postTool(profile: Profile, input: HookInput, _state: HookState, gotchas: (paths: string[]) => string[]): string | null {
+  recordWork(profile.root, input);
   const rels = toolPaths(profile.root, input).flatMap((p) => relPath(profile.root, p) ?? []);
-  const fresh = rels.filter((r, i) => !state.folders.includes(dirname(r)) && rels.findIndex((o) => dirname(o) === dirname(r)) === i);
-  if (!fresh.length) return null;
-  state.folders.push(...fresh.map((r) => dirname(r)));
-  const printed = (state.lines ??= []);
+  const folders = rels.filter((r, i) => rels.findIndex((o) => dirname(o) === dirname(r)) === i);
+  const printed = new Set<string>();
   const heads: string[] = [];
-  const out: string[] = [];
-  for (const r of fresh) {
-    const added = [...new Set(gotchas([r]))].filter((l) => !printed.includes(l));
-    if (!added.length) continue;
-    printed.push(...added);
-    heads.push(dirname(r));
-    out.push(...added);
+  for (const r of folders) {
+    const added = [...new Set(gotchas([r]))].filter((l) => !printed.has(l) && claimGotcha(input, l));
+    if (added.length) heads.push(dirname(r));
+    added.forEach((l) => printed.add(l));
   }
-  return out.length ? `Gotchas for ${heads.join(', ')}:\n${out.join('\n')}` : null;
+  return printed.size ? `Gotchas for ${heads.join(', ')}:\n${[...printed].join('\n')}` : null;
 }

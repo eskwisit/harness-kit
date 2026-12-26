@@ -1,15 +1,20 @@
-import ts from 'typescript';
+import type ts from 'typescript';
+import { loadTypescript } from '../load-typescript.ts';
 
 export type Doc = { node: ts.Node; name: string; jsdoc: ts.JSDoc | null; params: string[]; returns: boolean; line: number };
 
 const LIFECYCLE = /^ng(OnInit|OnChanges|DoCheck|AfterContentInit|AfterContentChecked|AfterViewInit|AfterViewChecked|OnDestroy)$/;
 
-const isExported = (n: ts.Node) =>
-  ts.canHaveModifiers(n) && !!ts.getModifiers(n)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+const isExported = (n: ts.Node) => {
+  const ts = loadTypescript();
+  return ts.canHaveModifiers(n) && !!ts.getModifiers(n)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+};
 
-const isHidden = (n: ts.Node) =>
-  ts.canHaveModifiers(n) &&
-  !!ts.getModifiers(n)?.some((m) => [ts.SyntaxKind.PrivateKeyword, ts.SyntaxKind.ProtectedKeyword, ts.SyntaxKind.OverrideKeyword].includes(m.kind));
+const isHidden = (n: ts.Node) => {
+  const ts = loadTypescript();
+  const hiding = [ts.SyntaxKind.PrivateKeyword, ts.SyntaxKind.ProtectedKeyword, ts.SyntaxKind.OverrideKeyword];
+  return ts.canHaveModifiers(n) && !!ts.getModifiers(n)?.some((m) => hiding.some((kind) => kind === m.kind));
+};
 
 export function jsdocOf(n: ts.Node): ts.JSDoc | null {
   const docs = (n as ts.Node & { jsDoc?: ts.JSDoc[] }).jsDoc;
@@ -30,6 +35,7 @@ function entry(source: ts.SourceFile, node: ts.Node, name: string, fn?: ts.Signa
 }
 
 export function publicApi(source: ts.SourceFile): Doc[] {
+  const ts = loadTypescript();
   const out: Doc[] = [];
   for (const s of source.statements) {
     if (!isExported(s)) continue;
@@ -42,11 +48,13 @@ export function publicApi(source: ts.SourceFile): Doc[] {
 }
 
 function arrowOf(d: ts.VariableDeclaration): ts.SignatureDeclaration | undefined {
+  const ts = loadTypescript();
   const init = d.initializer;
   return init && (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) ? init : undefined;
 }
 
 function members(source: ts.SourceFile, cls: ts.ClassDeclaration): Doc[] {
+  const ts = loadTypescript();
   return cls.members
     .filter((m): m is ts.MethodDeclaration => ts.isMethodDeclaration(m) && !isHidden(m) && !m.name.getText().startsWith('#'))
     .filter((m) => !LIFECYCLE.test(m.name.getText()))
@@ -54,6 +62,7 @@ function members(source: ts.SourceFile, cls: ts.ClassDeclaration): Doc[] {
 }
 
 export function attachedJsdoc(source: ts.SourceFile): Set<number> {
+  const ts = loadTypescript();
   const out = new Set<number>();
   const visit = (n: ts.Node) => {
     const doc = jsdocOf(n);

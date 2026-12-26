@@ -10,7 +10,7 @@ type Part = { type?: string; text?: string };
 type Event = { toolName?: string; toolCallId?: string; input?: Record<string, unknown>; content?: Part[]; systemPrompt?: string; messageType?: string };
 type Ui = { select?: (title: string, options: string[], opts?: Record<string, unknown>) => Promise<string | undefined>; confirm?: (title: string, message: string) => Promise<boolean>; notify?: (text: string, kind: string) => void };
 type Ctx = { cwd?: string; ui?: Ui };
-type Output = { decision?: string; reason?: string; systemMessage?: string; hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string; additionalContext?: string } };
+type Output = { decision?: string; reason?: string; systemMessage?: string; hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string; additionalContext?: string; updatedInput?: Record<string, unknown> } };
 type Pi = {
   on: (event: string, handler: (event: Event, ctx: Ctx) => unknown) => void;
   sendUserMessage?: (text: string, options?: { deliverAs?: string }) => unknown;
@@ -19,7 +19,7 @@ type Pi = {
   registerCommand?: (name: string, def: { description: string; handler: (args: string, ctx: Ctx) => Promise<void> }) => void;
 };
 
-const TOOL_NAMES: Record<string, string> = { bash: 'Bash', read: 'Read', edit: 'Edit', write: 'Write', subagent: 'Task' };
+const TOOL_NAMES: Record<string, string> = { bash: 'Bash', read: 'Read', edit: 'Edit', write: 'Write', grep: 'Grep', find: 'Glob', ls: 'Glob', subagent: 'Task' };
 const STOP_TIMEOUT = 28_000;
 const TOOL_TIMEOUT = 10_000;
 
@@ -97,13 +97,22 @@ async function allowed(ctx: Ctx, question: string): Promise<boolean> {
   return Boolean(await ui?.confirm?.('hk: approval', question));
 }
 
+const changesInPlace = (e: Event) => Boolean(e.input) && Object.hasOwn(TOOL_NAMES, e.toolName ?? '');
+
+function change(e: Event, updated: Record<string, unknown> | undefined): undefined {
+  const input = e.input;
+  if (!input || !updated) return undefined;
+  for (const key of ['command', 'path', 'file_path', 'pattern']) if (key in updated && (key in input || key === 'path')) input[key] = updated[key];
+  return undefined;
+}
+
 async function onToolCall(root: string, session: string, e: Event, ctx: Ctx, warn: Warn) {
-  const res = await runHook(root, hookInput('PreToolUse', session, e, root), TOOL_TIMEOUT, warn);
+  const res = await runHook(root, { ...hookInput('PreToolUse', session, e, root), rewrites: changesInPlace(e) }, TOOL_TIMEOUT, warn);
   tell(ctx, res);
   const out = res?.hookSpecificOutput;
-  if (!out?.permissionDecision) return undefined;
+  if (!out?.permissionDecision) return change(e, out?.updatedInput);
   const reason = out.permissionDecisionReason ?? 'hk stopped this tool call.';
-  if (out.permissionDecision === 'ask' && (await allowed(ctx, reason))) return undefined;
+  if (out.permissionDecision === 'ask' && (await allowed(ctx, reason))) return change(e, out.updatedInput);
   return { block: true, reason };
 }
 
@@ -135,6 +144,7 @@ function warner(): { warn: (ctx: Ctx) => Warn; reset: () => void } {
 
 /**
  * The agent extension of hk for the desktop app and the pi CLI: it runs `hk hook` of the repo at the start of a session, and at each tool call, tool result, request and end of turn.
+ * The pi CLI runs a tool with the input that the extension changed in place. The desktop app gives the extension a copy and its tool names start with a capital letter, so hk denies there.
  * When hk is missing or fails, it never blocks a tool call: it tells the user once for each session.
  * A subagent process that pi starts directly shares the session of its parent, so its edits go to the worktree of the parent. It only runs the guard before tool calls.
  * Other processes with HK_SESSION in their environment get their own session.

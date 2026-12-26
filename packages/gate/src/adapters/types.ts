@@ -16,21 +16,22 @@ type ClaudeOut = {
   decision?: string;
   reason?: string;
   systemMessage?: string;
-  hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string; additionalContext?: string };
+  hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string; additionalContext?: string; updatedInput?: Record<string, unknown> };
 };
 
 /**
  * Gives the parts of a Claude Code hook output.
  * @param out - The hook output, or null.
- * @returns The permission decision, the stop reason and the context text.
+ * @returns The permission decision, the stop reason, the context text and the corrected tool input.
  */
-export function parts(out: object | null): { permission?: string; why: string; block?: string; context: string } {
+export function parts(out: object | null): { permission?: string; why: string; block?: string; context: string; updated?: Record<string, unknown> } {
   const o = (out ?? {}) as ClaudeOut;
   const h = o.hookSpecificOutput ?? {};
   return {
     ...(h.permissionDecision ? { permission: h.permissionDecision } : {}),
     why: h.permissionDecisionReason ?? '',
     ...(o.decision === 'block' ? { block: o.reason ?? '' } : {}),
+    ...(h.updatedInput ? { updated: h.updatedInput } : {}),
     context: [h.additionalContext, o.systemMessage].filter(Boolean).join('\n'),
   };
 }

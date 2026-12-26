@@ -1,5 +1,6 @@
 import { matchesGlob } from 'node:path';
-import ts from 'typescript';
+import type ts from 'typescript';
+import { loadTypescript } from '../load-typescript.ts';
 import { publicApi, type Doc } from './jsdoc.ts';
 import { finding, live, type Check, type Finding } from './types.ts';
 
@@ -13,6 +14,7 @@ export const docs: Check = (input) => {
     .filter(({ path }) => path.endsWith('.ts') && !SKIP.test(path) && globs.some((g) => matchesGlob(path, g)))
     .flatMap(({ path, status }) => {
       const touched = new Set((input.snap.added.get(path) ?? []).map((a) => a.line));
+      const ts = loadTypescript();
       const source = ts.createSourceFile(path, input.read(path), ts.ScriptTarget.Latest, true);
       return publicApi(source)
         .filter((d) => status === 'A' || changed(source, d, touched))
@@ -27,6 +29,7 @@ function changed(source: ts.SourceFile, d: Doc, touched: Set<number>): boolean {
 }
 
 function review(path: string, d: Doc): Finding[] {
+  const ts = loadTypescript();
   const at = (m: string) => finding('docs', path, `${d.name}: ${m}`, d.line);
   if (!d.jsdoc) return [at('add a JSDoc: one summary sentence, then @param and @returns')];
   const summary = ts.getTextOfJSDocComment(d.jsdoc.comment)?.trim() ?? '';

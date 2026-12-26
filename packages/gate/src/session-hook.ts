@@ -2,11 +2,13 @@ import { existsSync } from 'node:fs';
 import { load, sessionDir, sessionsOn, type Plugin, type Profile, type SessionHooks, type UserSettings } from '@eskwisit/core';
 import type { HookInput } from './claude-hook.ts';
 import type { HookState } from './hook-state.ts';
-import { filePaths } from './paths.ts';
-import { CHANGE_TOOLS, WRITE_TOOLS } from './tool-sets.ts';
+import { applyFix, canRewrite, needsRead, onlyReads, sessionCall, withInput } from './session-fix.ts';
 
 /** The worktree of one agent session: its id, the profile of the main checkout, its folder and the session hooks of the harness. */
 export type Session = { id: string; main: Profile; dir: string; hooks: SessionHooks };
+
+/** The result of the session guard: the hook output that denies the call, or the hook input that the later guards check. */
+export type Guarded = { deny: object } | { input: HookInput };
 
 /**
  * Finds the session of a hook call.
@@ -39,19 +41,38 @@ function safe<T>(fallback: T, run: () => T): T {
   }
 }
 
+const denied = (reason: string): Guarded => ({ deny: { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } } });
+
 /**
- * Denies a tool call that works in the main checkout outside the session worktree.
+ * Corrects a tool call that works in the main checkout, so that it works in the session worktree.
+ * It denies the call when no correction is clear, or when the agent cannot use the correction. A read or search that the agent cannot correct runs as it is.
  * @param session - The session, or null.
  * @param input - The hook input of a PreToolUse event.
- * @returns The hook output that denies the call with the path inside the session worktree, or null when the call can run.
+ * @returns The hook output that denies the call, or the hook input to use: the same object when the call needs no correction.
  */
-export function sessionGuard(session: Session | null, input: HookInput): object | null {
-  const tool = input.tool_name ?? '';
-  if (!session || !CHANGE_TOOLS.has(tool)) return null;
-  const paths = WRITE_TOOLS.has(tool) ? filePaths(input.tool_input) : [];
-  const command = String(input.tool_input?.['command'] ?? '');
-  const reason = safe(null, () => session.hooks.guard(session.main, session.id, { tool, paths, command, ...(input.cwd ? { cwd: input.cwd } : {}) }));
-  return reason ? { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } } : null;
+export function sessionGuard(session: Session | null, input: HookInput): Guarded {
+  const call = session && sessionCall(input);
+  if (!call) return { input };
+  const verdict = safe(null, () => session.hooks.guard(session.main, session.id, call));
+  if (!verdict) return { input };
+  if (typeof verdict === 'string') return denied(verdict);
+  if (!canRewrite(input) && onlyReads(input)) return { input };
+  const fixed = canRewrite(input) && !needsRead(input, verdict) ? applyFix(input, call, verdict) : null;
+  return fixed ? { input: fixed } : denied(verdict.reason);
+}
+
+/**
+ * Runs the session guard, then the other guards on the final tool input.
+ * @param session - The session, or null.
+ * @param input - The hook input of a PreToolUse event.
+ * @param next - Runs the other guards on the hook input that it gets.
+ * @returns The hook output, with the changed tool input when the session guard corrected the call.
+ */
+export function guardedCall(session: Session | null, input: HookInput, next: (input: HookInput) => object | null): object | null {
+  const guarded = sessionGuard(session, input);
+  if ('deny' in guarded) return guarded.deny;
+  const out = next(guarded.input);
+  return guarded.input === input ? out : withInput(out, guarded.input);
 }
 
 /**
