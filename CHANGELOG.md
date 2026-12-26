@@ -1,14 +1,15 @@
-## 0.9.27 (2026-12-23)
+## 0.9.28 (2026-12-26)
 
 ### 🚀 Features
 
-- **core:** pin found models in harness.json, drop default pins ([dc72435](https://github.com/eskwisit/harness-kit/commit/dc72435))
-- **gate:** pin found models and sync desktop subagents at start ([674ddca](https://github.com/eskwisit/harness-kit/commit/674ddca))
-- **kingpin:** find usable desktop subagent models at session start ([5e41d73](https://github.com/eskwisit/harness-kit/commit/5e41d73))
+- **gate:** scope findings by agent and rewrite session calls ([46b63e9](https://github.com/eskwisit/harness-kit/commit/46b63e9))
+- **kingpin:** correct session calls and sweep ended checkouts ([0604241](https://github.com/eskwisit/harness-kit/commit/0604241))
+- **mumble:** shrink JSON tool output by line and keep errors ([852c756](https://github.com/eskwisit/harness-kit/commit/852c756))
 
-### 🩹 Fixes
+### 🔥 Performance
 
-- **tools:** use the agent default model in bench without --model ([94028c5](https://github.com/eskwisit/harness-kit/commit/94028c5))
+- **ast:** load typescript only on first use ([a2f6c71](https://github.com/eskwisit/harness-kit/commit/a2f6c71))
+- **core:** load commit rules and typescript only when a hook needs them ([f2a8a8b](https://github.com/eskwisit/harness-kit/commit/f2a8a8b))
 
 ### ❤️ Thank You
 
