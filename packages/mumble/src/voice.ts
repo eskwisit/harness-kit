@@ -56,7 +56,7 @@ export function section(voice: Voice, shrinkNote: string): string {
 }
 
 export const SHRINK_NOTE = `## Mumble: shrunk tool output
-"${MARK} N lines elided" marks a cut in a long tool result. Errors stay. The last line gives the path of the full original: read it when you need it.`;
+"${MARK} N lines elided" marks a cut in a long tool result. Errors stay. The "${MARK} original" line gives the path of the full original: read it when you need it.`;
 
 const REMIND: Record<Voice, string> = {
   ste: `${MARK} Voice STE: answer first, short active sentences, approved words, no filler or recap.`,

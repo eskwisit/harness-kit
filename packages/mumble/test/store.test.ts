@@ -4,7 +4,8 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, ut
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { localRoot, shrinkWithOriginal, store } from '../src/shrink.ts';
+import { shrinkWithOriginal } from '../src/shrink.ts';
+import { localRoot, store } from '../src/store.ts';
 
 const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000;
 

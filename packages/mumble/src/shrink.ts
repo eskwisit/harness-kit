@@ -1,18 +1,19 @@
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { isEnvelope, readable, readEnvelopes, STREAMS, type Envelope, type Wrapped } from './envelope.ts';
+import { headTail, IMPORTANT } from './excerpt.ts';
+import { store } from './store.ts';
 import { MARK } from './voice.ts';
 
+/** The limits of a shrink: the smallest text to shrink, the lines at the start and the end, and the most important lines between them. */
 export type ShrinkOptions = { min: number; head: number; tail: number; keep: number };
-export const DEFAULTS: ShrinkOptions = { min: 1200, head: 40, tail: 40, keep: 60 };
 
-const IMPORTANT = /\b(error|errors|fail(ed|ure|s)?|exception|warn(ing)?|denied|not found|cannot|unable|panic|traceback|assert(ion)?|expected|received|TS\d{4}|ERR!?)\b|✗|✘|×/i;
+/** The limits when the caller gives none. */
+export const DEFAULTS: ShrinkOptions = { min: 1200, head: 40, tail: 40, keep: 60 };
 
 const SUMMARY = /^\s*(ℹ (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms) \d|Test Files\s+\d|Tests:?\s+\d|Test Suites:|\d+ passing\b|\d+ pending\b|# (tests|pass|fail) \d)/;
 const PASSED = /ℹ pass [1-9]|\b\d+ passed\b|\b\d+ passing\b|# pass [1-9]/;
 const FAILED = /ℹ fail [1-9]|\b[1-9]\d* failed\b|\b[1-9]\d* failing\b|# fail [1-9]|✖|\bFAIL\b|^not ok\b/m;
 const ERROR = /\berror\b/i;
+const HAS_ORIGINAL = /\[mumble\] original \(\d+ chars\): [^\n]+\n?$/;
 
 /**
  * Makes the log of a test run with no failure short: only the summary lines stay.
@@ -28,9 +29,7 @@ export function compactPassingTests(text: string): string | null {
   return `${kept.join('\n')}\n${MARK} ${lines.length - kept.length} lines of passing tests elided`;
 }
 
-export function shrinkText(text: string, opts: ShrinkOptions = DEFAULTS): string | null {
-  const tests = compactPassingTests(text);
-  if (tests) return tests;
+function shrinkPlain(text: string, opts: ShrinkOptions): string | null {
   if (text.length < opts.min) return null;
   const lines = text.split('\n');
   if (lines.length <= opts.head + opts.tail + 1) return headTail(text, opts.min);
@@ -49,94 +48,94 @@ export function shrinkText(text: string, opts: ShrinkOptions = DEFAULTS): string
   return result.length < text.length ? result : null;
 }
 
-function headTail(text: string, min: number): string | null {
-  const half = Math.floor(min / 2);
-  if (text.length <= min * 2) return null;
-  return `${text.slice(0, half)}\n${MARK} ${text.length - 2 * half} characters elided\n${text.slice(-half)}`;
+function shrinkStream(text: string, opts: ShrinkOptions, failed: boolean): string | null {
+  const tests = failed ? null : compactPassingTests(text);
+  if (tests) return tests;
+  if (text.length < opts.min) return null;
+  const lines = (shrinkPlain(text, opts) ?? text).split('\n');
+  const result = lines.map((line) => headTail(line, opts.min) ?? line).join('\n');
+  return result === text ? null : result;
 }
 
-const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
-
-const folder = (session: string) => session.replace(/[^\w-]/g, '_');
-
-function save(root: string, session: string, text: string): string {
-  const dir = join(root, folder(session));
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const file = join(dir, `${createHash('sha256').update(text).digest('hex').slice(0, 12)}.txt`);
-  writeFileSync(file, text, { mode: 0o600 });
-  return file;
+function shrinkEnvelope(value: Envelope, opts: ShrinkOptions): Envelope | null {
+  const failed = typeof value['exitCode'] === 'number' && value['exitCode'] !== 0;
+  const streams = STREAMS.flatMap((key) => {
+    const text = value[key];
+    if (typeof text !== 'string') return [];
+    const short = shrinkStream(text, opts, failed);
+    return short === null ? [] : [[key, short] as const];
+  });
+  return streams.length ? { ...value, ...Object.fromEntries(streams) } : null;
 }
 
-function prune(root: string, session: string): void {
-  try {
-    const limit = Date.now() - KEEP_MS;
-    for (const name of readdirSync(root)) {
-      if (name === '.gitignore' || name === folder(session)) continue;
-      try {
-        if (statSync(join(root, name)).mtimeMs < limit) rmSync(join(root, name), { recursive: true, force: true });
-      } catch {
-        continue;
-      }
-    }
-  } catch {
-    return;
-  }
+type Note = () => string | null;
+
+function withNote(original: Envelope, short: Envelope, line: string): Envelope {
+  const key = STREAMS.find((k) => short[k] !== original[k])!;
+  return { ...short, [key]: `${String(short[key])}\n${line}` };
 }
+
+function shrinkWrapped({ parts, tail }: Wrapped, opts: ShrinkOptions, note?: Note): Wrapped | null {
+  if (parts.some(({ value }) => STREAMS.some((key) => HAS_ORIGINAL.test(String(value[key]))))) return null;
+  const shorts = parts.map(({ value }) => shrinkEnvelope(value, opts));
+  const first = shorts.findIndex(Boolean);
+  if (first === -1) return null;
+  const line = note?.();
+  if (line === null) return null;
+  const next = parts.map((part, i) => {
+    const short = shorts[i];
+    if (!short) return part;
+    const value = line && i === first ? withNote(part.value, short, line) : short;
+    return { value, source: `${/^\s*/.exec(part.source)![0]}${JSON.stringify(value)}` };
+  });
+  return { parts: next, tail };
+}
+
+const joined = ({ parts, tail }: Wrapped) => `${parts.map((part) => part.source).join('')}${tail}`;
 
 /**
- * Gives the folder of the full tool output in the working folder of the agent.
+ * Makes a long text short. The start, the end and the important lines stay.
+ * In a shell result in JSON, it makes `stdout` and `stderr` short and keeps the other fields and the text after the JSON.
  *
- * @param cwd - The working folder of the agent.
- * @returns The absolute path of `<cwd>/.hk/mumble`.
+ * @param text - A tool result.
+ * @param opts - The shrink options.
+ * @returns The short text, or null when the text stays.
  */
-export function localRoot(cwd: string = process.cwd()): string {
-  return join(resolve(cwd), '.hk', 'mumble');
+export function shrinkText(text: string, opts: ShrinkOptions = DEFAULTS): string | null {
+  const wrapped = readEnvelopes(text);
+  if (!wrapped) return compactPassingTests(text) ?? shrinkPlain(text, opts);
+  const short = shrinkWrapped(wrapped, opts);
+  return short && joined(short);
+}
+
+function originalLine(session: string, text: string, cwd?: string): string | null {
+  const file = store(session, text, cwd);
+  return file && `${MARK} original (${text.length} chars): ${file}`;
 }
 
 /**
- * Writes the full tool output to `<cwd>/.hk/mumble/<session>/<hash>.txt`. The folder ignores itself in git, and session folders older than 7 days go away.
- * When the working folder is not writable, it writes to the temporary folder of the system.
- *
- * @param session - The session of the agent.
- * @param text - The full tool output.
- * @param cwd - The working folder of the agent. Default: the working folder of the process.
- * @returns The absolute path of the file, or null when no write is possible.
- */
-export function store(session: string, text: string, cwd: string = process.cwd()): string | null {
-  const root = localRoot(cwd);
-  try {
-    mkdirSync(root, { recursive: true, mode: 0o700 });
-    if (!existsSync(join(root, '.gitignore'))) writeFileSync(join(root, '.gitignore'), '*\n');
-    const file = save(root, session, text);
-    prune(root, session);
-    return file;
-  } catch {
-    try {
-      return save(join(tmpdir(), 'mumble'), session, text);
-    } catch {
-      return null;
-    }
-  }
-}
-
-/**
- * Makes a long text short and keeps the full text on disk.
+ * Makes a long text short and keeps the full text on disk. It does not change a text that is already short.
  *
  * @param session - The session of the agent.
  * @param text - The full text.
  * @param opts - The shrink options.
  * @param cwd - The working folder of the agent.
- * @returns The short text with the path of the full text on the last line, or null when the text stays.
+ * @returns The short text, or null when the text stays. The path of the full text is on the last line. In a shell result in JSON, it is on the last line of the first short stream.
  */
-export function shrinkWithOriginal(session: string, text: string, opts?: ShrinkOptions, cwd?: string): string | null {
+export function shrinkWithOriginal(session: string, text: string, opts: ShrinkOptions = DEFAULTS, cwd?: string): string | null {
+  const wrapped = readEnvelopes(text);
+  if (wrapped) {
+    const result = shrinkWrapped(wrapped, opts, () => originalLine(session, readable(wrapped), cwd));
+    return result && joined(result);
+  }
+  if (HAS_ORIGINAL.test(text)) return null;
   const short = shrinkText(text, opts);
-  if (!short) return null;
-  const file = store(session, text, cwd);
-  return file ? `${short}\n${MARK} original (${text.length} chars): ${file}` : null;
+  const line = short && originalLine(session, text, cwd);
+  return line ? `${short}\n${line}` : null;
 }
 
 /**
- * Makes each long string in a value short and keeps the shape of the value.
+ * Makes each long string in a value short and keeps the shape of the value. A shell result changes as in {@link shrinkWithOriginal}.
  *
  * @param session - The session of the agent.
  * @param value - The tool output.
@@ -144,10 +143,15 @@ export function shrinkWithOriginal(session: string, text: string, opts?: ShrinkO
  * @param cwd - The working folder of the agent.
  * @returns The new value and true when a string changed.
  */
-export function shrinkDeep<T>(session: string, value: T, opts?: ShrinkOptions, cwd?: string): { value: T; changed: boolean } {
+export function shrinkDeep<T>(session: string, value: T, opts: ShrinkOptions = DEFAULTS, cwd?: string): { value: T; changed: boolean } {
   if (typeof value === 'string') {
     const s = shrinkWithOriginal(session, value, opts, cwd);
     return s ? { value: s as T, changed: true } : { value, changed: false };
+  }
+  if (isEnvelope(value)) {
+    const wrapped = { parts: [{ value, source: '' }], tail: '' };
+    const short = shrinkWrapped(wrapped, opts, () => originalLine(session, readable(wrapped), cwd));
+    return short ? { value: short.parts[0]!.value as T, changed: true } : { value, changed: false };
   }
   if (!value || typeof value !== 'object') return { value, changed: false };
   let changed = false;
