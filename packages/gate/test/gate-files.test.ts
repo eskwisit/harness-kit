@@ -137,3 +137,24 @@ test('gate all ignores a baseline', async () => {
   saveBaseline(r.root, 'HEAD', 'all');
   assert.equal((await gate(r, 'all')).code, 1);
 });
+
+test('a second hk context of the same role does not hide the files that the role wrote', async () => {
+  const r = repo();
+  begin(r, 'ui', ui);
+  edit(r, ui, BRAIN);
+  begin(r, 'ui', ui);
+  const { code, text } = await gate(r, 'ui');
+  assert.equal(code, 1);
+  assert.match(text, /decision_log\.py scope: outside the ticket scope/);
+  assert.match(text, /skipped 0 pre-existing changes/);
+});
+
+test('an agent that takes a second role does not get the files of its first role', async () => {
+  const r = repo();
+  begin(r, 'implementer', dev);
+  edit(r, dev, BRAIN);
+  begin(r, 'ui', dev);
+  const { code, text } = await gate(r, 'ui');
+  assert.equal(code, 0, text);
+  assert.match(text, /skipped 1 pre-existing change /);
+});

@@ -1,6 +1,6 @@
 import { relative, resolve } from 'node:path';
 import { BASELINE_TTL_MS, dirtyHashes, readBaseline, splitByBaseline, type Profile } from '@eskwisit/core';
-import { splitByOwner, type Owned } from './split-by-owner.ts';
+import { splitByOwner, writtenAsRole, type Owned } from './split-by-owner.ts';
 
 const MAX_NAMES = 20;
 
@@ -28,10 +28,15 @@ export function gateFiles(profile: Profile, query: { role: string; base: string;
   if (role === 'all') return undefined;
   const baseline = readBaseline(profile.root, role, base);
   const current = dirtyHashes(profile.root, base);
-  const { skipped, checked } = baseline ? splitByBaseline(baseline, current) : { skipped: [], checked: Object.keys(current) };
+  const split = baseline ? splitByBaseline(baseline, current) : { skipped: [], checked: Object.keys(current) };
+  const dayAgo = Date.now() - BASELINE_TTL_MS;
+  const mine = new Set(split.skipped.length ? writtenAsRole(profile.root, { role, since: dayAgo }, Object.fromEntries(split.skipped.map((path) => [path, current[path] ?? null]))) : []);
+  const skipped = split.skipped.filter((path) => !mine.has(path));
+  const checked = split.checked;
   if (baseline) out(`gate ${role}: skipped ${skipped.length} pre-existing change${skipped.length === 1 ? '' : 's'} from the baseline of hk context`);
-  const since = baseline ? Date.parse(baseline.at) : Date.now() - BASELINE_TTL_MS;
+  const since = baseline ? Date.parse(baseline.at) : dayAgo;
   const owned = splitByOwner(profile, { role, base, since }, Object.fromEntries(checked.map((path) => [path, current[path] ?? null])));
+  owned.checked.push(...mine);
   report(role, owned, out);
   return baseline || owned.checked.length < checked.length ? owned.checked : undefined;
 }

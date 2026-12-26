@@ -73,3 +73,21 @@ export function splitByOwner(profile: Profile, query: OwnerQuery, current: Recor
   }
   return out;
 }
+
+/**
+ * Finds the files that an agent wrote while it had a role and that did not change after that.
+ * A second `hk context` of the same agent puts these files in the baseline, but the gate of the role must check them.
+ * @param root - The root of the checkout.
+ * @param query - The role, and the start of the search in milliseconds.
+ * @param current - The changed files with their content hashes.
+ * @returns The paths that the role wrote.
+ */
+export function writtenAsRole(root: string, query: Pick<OwnerQuery, 'role' | 'since'>, current: Record<string, string | null>): string[] {
+  const active = new Map<string, string>();
+  const last = new Map<string, { role?: string | undefined; hash?: string | null | undefined }>();
+  for (const e of workEvents(root)) {
+    if (e.role) active.set(e.agent, e.role);
+    if (e.path && e.at >= query.since) last.set(e.path, { role: active.get(e.agent), hash: e.hash });
+  }
+  return Object.keys(current).filter((path) => last.get(path)?.role === query.role && last.get(path)?.hash === current[path]);
+}
