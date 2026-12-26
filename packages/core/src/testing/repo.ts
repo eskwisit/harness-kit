@@ -18,6 +18,8 @@ function template(): string {
   run('config', 'user.email', 't@t');
   run('config', 'user.name', 't');
   run('config', 'commit.gpgsign', 'false');
+  run('config', 'maintenance.auto', 'false');
+  run('config', 'gc.auto', '0');
   writeFileSync(join(dir, 'package.json'), '{"name":"demo"}\n');
   run('add', '-A');
   run('commit', '-qm', 'chore: init');
