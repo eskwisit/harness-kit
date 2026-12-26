@@ -62,7 +62,10 @@ const builtins: Record<string, Command> = {
   mcp: mcpCommand,
 };
 
-const plugins = (ctx: CommandContext): Promise<Plugin[]> => loadPlugins(ctx.root(), load(ctx.root()).plugins, undefined, listedPlugins(ctx.root()));
+const plugins = (ctx: CommandContext): Promise<Plugin[]> => {
+  const root = ctx.root();
+  return loadPlugins(root, load(root).plugins, undefined, listedPlugins(root));
+};
 
 async function find(name: string, ctx: CommandContext): Promise<Command | null> {
   if (builtins[name]) return builtins[name];

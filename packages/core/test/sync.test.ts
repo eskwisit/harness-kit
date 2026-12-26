@@ -131,6 +131,13 @@ test('a PI-Desktop subagent gets its first model and the next models as fallback
   assert.doesNotMatch(piSubagent(profile, role('explorer', profile), []), /model/);
 });
 
+test('a PI-Desktop subagent that writes runs its gate in one command and does not poll', () => {
+  const profile = repo().profile();
+  const text = piSubagent(profile, role('implementer', profile), []);
+  assert.match(text, /timeout of 1800 s: `hk gate implementer --fast`/);
+  assert.match(text, /Do not use `--background` or `--wait`/);
+});
+
 test('sync writes the hook config and subagent files of Codex, Cursor and Antigravity', () => {
   const r = repo({ 'pnpm-lock.yaml': '' });
   const stale = sync(r.profile(), false);

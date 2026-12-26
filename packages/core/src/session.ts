@@ -8,10 +8,13 @@ export const SESSIONS_DIR = '.hk-sessions';
 /** One tool call of an agent, as the session guard sees it: the tool, the files it names, the shell command and the folder it runs in. */
 export type SessionCall = { tool: string; paths: string[]; command?: string; cwd?: string };
 
-/** What a harness does for the worktree of one agent session. Each hook gets the profile of the main checkout and the session id. `lock` takes the land lock of the repo for a writer to the main checkout and gives the function that releases it. */
+/** The correction of a tool call that works in the main checkout: the command or the paths (in the order of the call) that work in the session worktree, and the message for an agent that cannot change the call. A Grep or Glob call without a path gets one path. */
+export type SessionFix = { reason: string; command?: string; paths?: string[] };
+
+/** What a harness does for the worktree of one agent session. `guard` gives the correction of a call, the message that denies it, or null when the call can run. Each hook gets the profile of the main checkout and the session id. `lock` takes the land lock of the repo for a writer to the main checkout and gives the function that releases it. */
 export type SessionHooks = {
   start: (profile: Profile, id: string) => string[];
-  guard: (profile: Profile, id: string, call: SessionCall) => string | null;
+  guard: (profile: Profile, id: string, call: SessionCall) => SessionFix | string | null;
   lock?: (profile: Profile) => () => void;
   land: (profile: Profile, id: string) => string[];
   end: (profile: Profile, id: string) => void;

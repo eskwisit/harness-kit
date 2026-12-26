@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { commitlintRules } from './commitlint-rules.ts';
+import { lazyCommit } from './lazy-commit.ts';
 import { detectE2e } from './detect-e2e.ts';
 import { detectStack } from './detect-stack.ts';
 import { detectTools } from './detect-tools.ts';
@@ -70,8 +70,6 @@ export const DEFAULT_LIMITS: Limits = { ts: 200, fn: 40, html: 80, scss: 120, sp
 /** The models that hk uses when harness.json does not set them: none. The agent finds its models at the start of a session and hk writes them to harness.json. */
 export const DEFAULT_MODELS: Record<string, string | string[]> = {};
 
-export const COMMIT_TYPES = ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test'];
-
 export const DEFAULT_PROTECTED = [
   'harness.json',
   'AGENTS.md',
@@ -98,6 +96,7 @@ const readJson = (file: string): Record<string, unknown> | null =>
 
 /**
  * Finds the profile of a repo from its files: the workspace, the package manager, the tools, the UI libraries, the plugins and the commands.
+ * The types, scopes and header limit of the commit rules are read from commitlint at their first use.
  * @param root - The repo root.
  * @returns The detected profile.
  */
@@ -123,7 +122,7 @@ export function detect(root: string): Profile {
     design: [],
     base: existsSync(root) ? defaultBase(root) : 'origin/main',
     commands: { ...commands, ...(e2e.command ? { e2e: e2e.command } : {}) },
-    commit: detectCommit(root),
+    commit: lazyCommit(root),
     limits: DEFAULT_LIMITS,
     ste: { globs: ['**/*.md'], terms: [] },
     checks: DEFAULT_CHECKS,
@@ -154,11 +153,6 @@ function detectPrefix(root: string): string {
   return projects.find((p) => p.prefix)?.prefix ?? '';
 }
 
-function detectCommit(root: string): Profile['commit'] {
-  const rules = commitlintRules(root);
-  return { types: rules.types ?? COMMIT_TYPES, scopes: rules.scopes ?? [], sign: true, ...(rules.headerMax ? { headerMax: rules.headerMax } : {}) };
-}
-
 /**
  * Reads the profile of a repo. Without harness.json, the profile is the detected default.
  * The plugins of harness.json add to the found plugins. The settings of the user go between the defaults and harness.json.
@@ -173,7 +167,7 @@ export function load(root: string, user: UserSettings = {}): Profile {
     ...base,
     ...file,
     root,
-    commit: { ...base.commit, ...(file['commit'] as object) },
+    commit: lazyCommit(root, { ...(file['commit'] as object) }),
     limits: { ...base.limits, ...(file['limits'] as object) },
     ste: { ...base.ste, ...(file['ste'] as object) },
     roles: { ...base.roles, ...(file['roles'] as object) },

@@ -135,7 +135,7 @@ export function piSubagent(profile: Profile, r: Role, models: string[] = pluginM
     `You are the \`${r.id}\` role of hk. Your work: ${r.does}.`,
     '',
     `- Before you start, run: ${run(`context <paths> --role ${r.id}`)}. It gives the files that you can change and the rules of the repo. Follow each line.`,
-    ...(r.write.length ? [`- Before you stop, run: ${run(`gate ${r.id}`)}. Correct each finding.`] : ['- Do not change files.']),
+    ...(r.write.length ? [`- Before you stop, run as one Bash command with a timeout of 1800 s: ${run(`gate ${r.id} --fast`)}. Do not use \`--background\` or \`--wait\`, also when \`hk context\` tells you to. Correct each finding.`] : ['- Do not change files.']),
   ];
   return [...head, '', ...lines, ''].join('\n');
 }

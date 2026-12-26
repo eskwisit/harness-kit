@@ -5,7 +5,7 @@ import { git } from './git.ts';
 /** The kind of one event: `start` makes a new row, `update` and `end` change it. */
 export type AgentKind = 'start' | 'update' | 'end';
 
-/** One event of the agent activity log. The later events of one id change the fields that they give. */
+/** One event of the agent activity log. `root` is the checkout where the agent started. The later events of one id change the fields that they give. */
 export type AgentEvent = {
   at: string;
   kind: AgentKind;
@@ -17,6 +17,7 @@ export type AgentEvent = {
   model?: string;
   goal?: string;
   where?: string;
+  root?: string;
   attempt?: number;
   note?: string;
   costUsd?: number;
@@ -45,7 +46,7 @@ const cursorFile = (root: string, reader: string) => join(dirname(agentsFile(roo
  * @returns The event as written.
  */
 export function logAgent(root: string, input: AgentInput): AgentEvent {
-  const ev: AgentEvent = { ...input, at: input.at ?? new Date().toISOString() };
+  const ev: AgentEvent = { ...(input.kind === 'start' ? { root } : {}), ...input, at: input.at ?? new Date().toISOString() };
   const file = agentsFile(root);
   mkdirSync(dirname(file), { recursive: true });
   appendFileSync(file, `${JSON.stringify(ev)}\n`);

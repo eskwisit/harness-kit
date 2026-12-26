@@ -7,6 +7,8 @@ const CONFIG = /^(\.commitlintrc(\.(json|ya?ml|[cm]?[jt]s))?|commitlint\.config\
 /** The commit limits that the commitlint config of a repo sets. A field is absent when the config does not set it. */
 export type CommitRules = { types?: string[]; scopes?: string[]; headerMax?: number };
 
+const TIMEOUT_MS = 10_000;
+
 type Rule = [number, string, unknown?];
 
 /**
@@ -24,7 +26,7 @@ function printed(root: string): Record<string, Rule> | null {
   const bin = join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'commitlint.cmd' : 'commitlint');
   if (!existsSync(bin)) return null;
   try {
-    const out = execFileSync(bin, ['--cwd', root, '--print-config', 'json'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const out = execFileSync(bin, ['--cwd', root, '--print-config', 'json'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: TIMEOUT_MS, killSignal: 'SIGKILL' });
     return (JSON.parse(out) as { rules?: Record<string, Rule> }).rules ?? null;
   } catch {
     return null;
@@ -55,7 +57,7 @@ const cache = new Map<string, CommitRules>();
 
 /**
  * Reads the type, scope and header limits of the commitlint config of a repo.
- * It runs `commitlint --print-config` of the repo for the rules with their extends. Without that binary, it reads the rules of `.commitlintrc` or `.commitlintrc.json`.
+ * It runs `commitlint --print-config` of the repo for the rules with their extends. Without that binary, or when it fails or passes the time limit of 10 s, it reads the rules of `.commitlintrc` or `.commitlintrc.json`.
  * @param root - The repo root.
  * @returns The limits, empty when the repo has no commitlint config.
  */
